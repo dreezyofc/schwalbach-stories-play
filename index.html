@@ -180,7 +180,7 @@
 .dartScores div{flex:1;display:flex;align-items:center;justify-content:space-between;border:1px solid #43424b;padding:5px 10px;color:#c2ccda;border-radius:5px;background:#10151d;font-weight:800}
 .dartScores .turn{border-color:#f6bf65;color:#ffe4ae;background:#473124}
 .dartScores strong{font:900 23px Consolas,monospace}
-#counter .dartFace{max-width:min(390px,calc((96dvh - 315px)*1.22));min-width:min(100%,190px)}
+#counter .dartFace{max-width:min(414px,calc((96dvh - 315px)*1.04));min-width:min(100%,190px)}
 #counter.cabinet .cabinetScore{font-size:13px;overflow-wrap:anywhere}
 @media(max-height:520px) and (min-width:540px){
  #counter.cabinet{width:min(690px,98vw);padding:10px 15px}
@@ -190,7 +190,7 @@
  .dartScores div{padding:1px 9px}
  #counter.cabinet #choices{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:6px}
  #counter.cabinet #choices canvas{grid-row:1/4;max-width:min(300px,calc((96dvh - 147px)*1.22));min-width:0}
- #counter.cabinet.match #choices canvas{grid-row:1/3}
+ #counter.cabinet.match #choices canvas{grid-row:1/3;max-width:min(300px,calc((96dvh - 147px)*1.04))}
  #counter.cabinet #closeCounter{margin:4px 0 0;padding:5px}
  #counter.cabinet #choices button{padding:9px 6px}
 }
@@ -895,6 +895,16 @@
 #splash #introAudio{position:absolute;z-index:8;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));background:#271631ec;color:#ffddab;border:1px solid #ff92bb;font:800 13px system-ui;border-radius:22px;padding:10px 15px;cursor:pointer}
 
 /* Handy · lokale Wirtschaft */
+.ravenWin svg{display:block;width:100%;max-height:51dvh;border-radius:10px}
+#gamePhone #immo .propertyOffer{padding:12px;border-radius:13px;background:linear-gradient(125deg,#432e4c,#1c192d)}
+#immo .propertyOffer>strong{display:block;font:850 16px/1.2 system-ui}
+#immo .propertyOffer>small{display:block;margin-top:3px;color:#dfcce4;font-size:12px}
+#immo .propertyValues{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0 0}
+#immo .propertyValues>span{display:flex;flex-direction:column;justify-content:space-between;background:#261b26;color:#ffca76;border-radius:8px;padding:8px;border-bottom:2px solid currentColor}
+#immo .propertyValues .positive{color:#8cf0c5;background:#122e30}
+#immo .propertyValues .negative{color:#ff95a7;background:#401e31}
+#immo .propertyValues small{font:650 12px/1.2 system-ui;color:#fff4e8}
+#immo .propertyValues b{margin-top:4px;font:950 clamp(19px,5vw,24px)/1.1 system-ui;font-variant-numeric:tabular-nums}
 #immoTab b{background:linear-gradient(145deg,#ffba66,#e44c72 58%,#8138a5)}
 #schaffTab b{background:linear-gradient(140deg,#53dbb1,#2275a4 67%,#522e77)}
 #gamePhone #phoneApps:has(#schaffTab){grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 3px;padding:18px 6px}
@@ -952,7 +962,11 @@
 #start #storyPanel .newsCard button,#newsPage .newsCard button{width:100%;border:0;border-radius:8px;color:#311630;background:linear-gradient(115deg,#ffd388,#f789a9);padding:11px 6px;font:850 14px system-ui;margin-bottom:6px;cursor:pointer}
 #newsPage .newsCard button:disabled{background:#503753;color:#efd9ef}
 @media(min-width:950px){#counter:has(.cupTree),#counter.cupLeg{margin-left:4vw;width:min(450px,44vw)}}
-#gamePhone #phoneApps #albumTab b{background:linear-gradient(130deg,#ffcb70,#ad327d 55%,#561494);color:#fff4ab}
+#gamePhone #phoneApps #albumTab b{position:relative;isolation:isolate;background:radial-gradient(circle at 23% 12%,#ffb052,transparent 46%),linear-gradient(145deg,#fc447e,#71228c 62%,#260d55)}
+#albumTab b i{position:absolute;box-sizing:border-box;width:48%;height:68%;left:26%;top:16%;border-radius:11%;border:2px solid #ffdc88;box-shadow:0 0 0 1px #461039,1px 3px 4px #25072299;background:repeating-linear-gradient(45deg,#32236d 0 3px,#814aab 3px 5px);transform:translateX(-27%) rotate(-20deg)}
+#albumTab b i:nth-child(2){transform:rotate(-5deg);background:linear-gradient(135deg,#fc497f,#832283)}
+#albumTab b .autoArt{transform:translateX(24%) rotate(12deg);background-size:1200% 542%;background-position:6.25% 38%;background-color:#832283}
+#albumTab b:after{content:'✦';position:absolute;right:4%;top:0;color:#fffbcb;font:900 20px/1 system-ui;text-shadow:0 0 4px #ffae29,0 1px 2px #461039}
 #albumPage{padding-bottom:20px;color:#ffe8cd}
 #albumPage h2,#albumPage h3{margin:12px 0 6px;font:italic 950 18px system-ui;color:#ffca80}
 #albumPage p{font:500 14px/1.45 system-ui}
@@ -975,6 +989,35 @@
 .newsCard .buildingList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 .newsCard .buildingList button{font-size:12px!important;margin:0!important}
 #gamePhone #phoneApps #newsTab b{background:linear-gradient(135deg,#fd9440,#b72268);font:italic 1000 21px system-ui}
+
+#welcomeNews[open]{display:flex;flex-direction:column;box-sizing:border-box;width:min(510px,94vw);max-height:88vh;max-height:88dvh;margin:auto;padding:clamp(12px,3vh,24px);background:linear-gradient(145deg,#50204a,#1e142d 62%);color:#fff2da;border:2px solid #ffb774;border-radius:20px;box-shadow:0 12px 60px #13051c99;overflow:hidden}
+#welcomeNews::backdrop{background:#10091edb}
+#welcomeNews h2{font:italic 1000 clamp(22px,6vw,34px)/1 system-ui;margin:0 0 10px}
+#welcomeNews>div{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:#b55282 transparent}
+#welcomeNews h3{margin:10px 0 3px;color:#ffbb70;font:900 15px system-ui;letter-spacing:.08em}
+#welcomeNews details{border-bottom:1px solid #ffffff23}
+#welcomeNews summary{padding:10px 2px;cursor:pointer;font:800 16px system-ui}
+#welcomeNews summary::marker{color:#ff81ab}
+#welcomeNews p{margin:0 5px 12px 20px;font:500 14px/1.45 system-ui}
+#welcomeNews button{flex:none;padding:12px;margin-top:12px;border:0;border-radius:11px;background:linear-gradient(110deg,#ffcf78,#ff859c);color:#27142b;font:italic 900 17px system-ui;cursor:pointer}
+
+#jobSummary{display:none!important}
+#phoneApps{background:radial-gradient(#230d3975 .8px,transparent 1px) 0 0/5px 5px,linear-gradient(155deg,#410d5873 7%,#ae275346 62%,#ffab4052 62.3%,#160923de 80%),var(--phoneCover) center 38%/cover,linear-gradient(160deg,#ec774b,#a3256a,#241643);background-attachment:local}
+#gamePhone #phoneApps button{text-shadow:0 2px 3px #10071f,0 0 7px #10071f}
+#gamePhone #phoneApps #knarreTab b{display:flex;justify-content:center;align-items:center;gap:0;transform:rotate(-4deg);font:italic 1000 29px/1 system-ui;background:repeating-linear-gradient(130deg,#621040 0 3px,#84154d 3px 6px);color:#fff4bb;border:2px solid #ff74bf;text-shadow:3px 3px #240728}
+#knarreTab span{color:#ffae41;font-size:21px}
+#knarre header{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;color:#fff4bf;background:linear-gradient(125deg,#a51167,#321034);font:italic 1000 21px system-ui;padding:10px;border-bottom:3px solid #ffb84c}
+#knarre header strong{font:850 16px system-ui}
+#knarre article{margin:12px 0;border-radius:13px;border:2px solid #e34f9c;overflow:hidden;background:#2c1132}
+.k24pic{aspect-ratio:1.95;background-repeat:no-repeat}
+#knarre h3{margin:0;padding:7px;color:#35112a;background:#ffca73;font:italic 1000 18px system-ui}
+#knarre p{font:600 14px/1.35 system-ui;color:#ffe1cb;margin:9px}
+.k24stats{display:flex;justify-content:space-around;text-align:center;color:#edb3cb;font:600 12px system-ui}
+.k24stats b{display:block;color:#ffdf91;font-size:17px}
+#gamePhone #knarre button{width:94%;margin:12px 3%;padding:11px 6px;background:#ffbc5e;color:#32102e;border:0;font:900 15px system-ui}
+#gamePhone #knarre button:disabled{background:#523358;color:#ffe4cc}
+#trafficCap{display:flex;gap:8px;align-items:center;justify-content:space-between;font:750 14px system-ui;padding:9px 0}
+#trafficCap select{max-width:45%;background:#342245;color:#ffdf95;padding:6px;border-radius:7px}
 /* END AKTIONEN */
 </style><style>
     #bootNote{position:absolute;z-index:4;top:6%;padding:10px 20px;background:#1a1025ef;border-radius:20px;color:#ffe1a4;font-weight:800;pointer-events:none}
@@ -1136,4 +1179,4 @@
  window.ssLoadError=()=>{status.textContent='Laden fehlgeschlagen · Tippe zum Neuladen';splash.onclick=()=>location.reload()};
 })();
 </script>
-<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-15074f831507.js" onerror="ssLoadError()"></script></body></html>
+<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-301b4e0c067f.js" onerror="ssLoadError()"></script></body></html>
