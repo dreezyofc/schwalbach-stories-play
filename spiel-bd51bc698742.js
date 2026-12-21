@@ -6616,16 +6616,17 @@ function createStickerNetwork({teams,total,choose,completed,refresh,place}){
       <p class="privacy">Nur fürs Spiel. Kein echter Name, keine E-Mail nötig. Andere sehen Spielnamen, Verein, Klebestellen und Zeiten im Verlauf. Supabase speichert diese Daten und eine Spieler-ID. Technische Verbindungsdaten können protokolliert werden.</p>
       <div id="loginFields">
         <label>Spielername<input name="nickname" autocomplete="off" maxlength="24" placeholder="Dein Spitzname"></label>
-        <label id="loginTeam">Verein auswählen<select name="team"><option value="">Bitte wählen …</option></select></label>
-        <p id="teamTip">Name und Verein bleiben fest. Die Anmeldung wird in diesem Browser gespeichert.</p>
+        <label id="loginPass">Spielpasswort<input name="gamepass" type="password" autocomplete="current-password" placeholder="Für bestehende Profile"></label>
+        <label id="loginTeam">Nur für neue Profile · Verein<select name="team"><option value="">Bitte wählen …</option></select></label>
+        <p id="teamTip">Neues Profil? Lass das Passwort leer, wähle den Verein und lege danach dein Spielpasswort fest. Die Anmeldung bleibt im Browser.</p>
       </div>
       <div id="restoreFields" hidden>
         <label>Privater Einmalcode<input name="secret" type="password" maxlength="48" autocomplete="off" placeholder="Code einfügen"></label>
-        <p>Der Code überträgt dein Profil auf diesen Browser. Die alte Anmeldung verliert den Zugriff. Ohne Code brauchst du Hilfe vom Spielbetreiber.</p>
+        <p>Der Code überträgt dein Profil auf diesen Browser und setzt dein Spielpasswort zurück. Die alte Anmeldung verliert den Zugriff. Ohne Code brauchst du Hilfe vom Spielbetreiber.</p>
       </div>
       <div role="status"></div>
       <button class="primary" type="submit">Online anmelden</button>
-      <button type="button" id="restoreSwitch">Bestehendes Profil wiederherstellen</button>
+      <button type="button" id="restoreSwitch">Kein Passwort? Einmalcode verwenden</button>
       <button type="button" id="stayLocal">Lokal spielen · nur auf diesem Gerät</button>
     </form>`;
   document.body.append(popup);
@@ -6634,9 +6635,38 @@ function createStickerNetwork({teams,total,choose,completed,refresh,place}){
   for(const [i,t] of teams.entries())team.add(new Option(t[1],String(i)));
   const backup=document.createElement('details');
   backup.id='profileBackup';
-  backup.innerHTML='<summary>Profil sichern · Einmalcode</summary><p>Für einen Browserwechsel. Bewahre den Code privat auf. Ein neuer Code ersetzt den alten.</p><button type="button">Neuen Code erstellen</button><input readonly hidden aria-label="Privater Einmalcode"><p role="status"></p>';
+  backup.innerHTML='<summary>Profil sichern · Einmalcode</summary><p>Notfallcode für vergessene Passwörter. Bewahre ihn privat auf. Ein neuer Code ersetzt den alten.</p><button type="button">Neuen Code erstellen</button><input readonly hidden aria-label="Privater Einmalcode"><p role="status"></p>';
   $('changeClub').after(backup);backup.hidden=true;
   const issue=backup.querySelector('button'),output=backup.querySelector('input'),hint=backup.querySelector('[role=status]');
+  const password=form.elements.gamepass;
+  const setup=document.createElement('form');
+  setup.innerHTML='<label>Spielpasswort festlegen<input type="password" name="first" autocomplete="new-password" placeholder="Mindestens 10 Zeichen" required></label><input type="password" name="second" aria-label="Passwort wiederholen" autocomplete="new-password" placeholder="Passwort wiederholen" required><button>Passwort speichern</button><p role="status"></p>';
+  backup.querySelector('summary').after(setup);
+  const saved=setup.querySelector('p');
+  setup.onsubmit=async e=>{
+    e.preventDefault();
+    const pass=setup.elements.first.value,epoch=generation;
+    if(!profile||setup.querySelector('button').disabled)return;
+    if([...pass.trim()].length<10||new TextEncoder().encode(pass).length>72){saved.textContent='Mindestens 10 Zeichen, höchstens 72 UTF-8-Bytes.';return}
+    if(pass!==setup.elements.second.value){saved.textContent='Passwörter stimmen nicht überein.';return}
+    setup.querySelector('button').disabled=true;
+    try{
+      unwrap(await db.rpc('ss_password',{p_pass:pass}));
+      if(epoch===generation){setup.reset();setup.hidden=true;backup.querySelector('summary').textContent='Passwort gespeichert · Notfallcode'}
+    }catch{saved.textContent='Passwort konnte nicht gespeichert werden. Prüfe die Supabase-Einrichtung.'}
+    finally{setup.querySelector('button').disabled=false}
+  };
+  async function checkPassword(epoch){
+    setup.reset();saved.textContent='';setup.hidden=true;backup.open=false;
+    const title=backup.querySelector('summary');
+    title.textContent='Profil sichern · Einmalcode';
+    try{
+      const set=unwrap(await db.rpc('ss_password',{}));
+      if(epoch!==generation)return;
+      setup.hidden=set;backup.open=!set;
+      title.textContent=set?'Passwort aktiv · Notfallcode':'Jetzt Spielpasswort festlegen'
+    }catch{}
+  }
   issue.onclick=async()=>{
     if(!profile||issue.disabled)return;
     const epoch=generation;
@@ -6655,12 +6685,12 @@ function createStickerNetwork({teams,total,choose,completed,refresh,place}){
     restore=recover;
     const resume=hasSession&&!restore;
     $('loginFields').hidden=resume;
-    $('loginTeam').hidden=$('teamTip').hidden=restore;
+    $('loginPass').hidden=$('loginTeam').hidden=$('teamTip').hidden=restore;
     $('restoreFields').hidden=!restore;
     $('restoreSwitch').hidden=resume;
-    $('restoreSwitch').textContent=restore?'Zurück zur Anmeldung':'Bestehendes Profil wiederherstellen';
+    $('restoreSwitch').textContent=restore?'Zurück zur Anmeldung':'Kein Passwort? Einmalcode verwenden';
     submit.textContent=restore?'Profil übernehmen':resume?(remembered?'Online weiter als '+remembered:'Gespeichertes Profil laden'):'Online anmelden';
-    status.textContent='';secret.value=''
+    status.textContent='';secret.value='';password.value=''
   }
   function promptMode(auto=false){
     if(popup.open||active)return;
@@ -6673,7 +6703,7 @@ function createStickerNetwork({teams,total,choose,completed,refresh,place}){
     generation++;clearInterval(timer);live=false;profile=null;rows=[];
     if(channel)db.removeChannel(channel);channel=null;db?.auth.stopAutoRefresh();
     backup.hidden=true;backup.open=false;output.value='';output.hidden=true;hint.textContent='';
-    secret.value='';popup.close()
+    secret.value='';password.value='';setup.reset();popup.close()
   }
   menu.querySelector('button').onclick=()=>promptMode();
   $('stayLocal').onclick=stop;
@@ -6711,21 +6741,29 @@ function createStickerNetwork({teams,total,choose,completed,refresh,place}){
       if(!user&&hasSession){
         hasSession=false;
         if(!remembered){fields(false);return}
-        nick.value=remembered;remembered='';fields(true);
-        status.textContent='Deine Sitzung ist abgelaufen. Stelle dein Profil mit dem Einmalcode wieder her.';return
+        nick.value=remembered;remembered='';fields(false);
+        status.textContent='Bitte melde dich mit deinem Spielpasswort an. Ohne Passwort nutze den Einmalcode.';return
       }
       if(!user){
-        if(!restore&&team.value===''){
+        if(!restore&&password.value){
+          const result=unwrap(await db.rpc('ss_signin',{p_name:name,p_pass:password.value}));
+          if(epoch!==generation)return;
+          if(result.error){
+            status.textContent=result.error==='wait'?'Bitte warte nach fünf Fehlversuchen fünf Minuten.':'Name oder Passwort stimmt nicht. Ohne eingerichtetes Passwort nutze den Einmalcode.';
+            return
+          }
+          user=result
+        }else if(!restore&&team.value===''){
           status.textContent='Für ein neues Profil bitte deinen Verein auswählen. Schon dabei? Nutze die Wiederherstellung.';return
         }
-        user=unwrap(restore?await db.rpc('ss_restore',{p_name:name,p_code:code}):
+        if(!user)user=unwrap(restore?await db.rpc('ss_restore',{p_name:name,p_code:code}):
           await db.rpc('ss_profile',{p_name:name,p_club:Number(team.value)}))
       }
       if(epoch!==generation)return;
       secret.value='';
-      try{localStorage.setItem('schwalbach.stickers.name',user.nickname)}catch{}
+      password.value='';try{localStorage.setItem('schwalbach.stickers.name',user.nickname)}catch{}
       const initial=await snapshot();if(epoch!==generation)return;
-      rows=initial;profile=user;backup.hidden=false;popup.close();choose(user.club);
+      rows=initial;profile=user;backup.hidden=false;popup.close();choose(user.club);checkPassword(epoch);
       channel=db.channel('schwalbach-stickers-'+epoch)
         .on('postgres_changes',{event:'UPDATE',schema:'public',table:'ss_stickers'},e=>{
           if(epoch===generation)merge([e.new])
@@ -6737,9 +6775,9 @@ function createStickerNetwork({teams,total,choose,completed,refresh,place}){
     }catch(e){
       if(epoch!==generation)return;
       if(e.code==='23505'){
-        fields(true);status.textContent='Dieser Name gehört schon zu einem Profil. Ist es deins? Gib deinen Einmalcode ein. Für einen anderen Namen gehe zurück.';secret.focus()
+        fields(false);team.value='';status.textContent='Name vergeben. Melde dich mit Spielpasswort oder Einmalcode an.';password.focus()
       }else status.textContent=e.message==='Code ungueltig'?'Name oder Einmalcode stimmt nicht. Wurde der Code schon verwendet?':
-        e.code==='PGRST202'?'Wiederherstellung ist noch nicht eingerichtet.':
+        e.code==='PGRST202'?'Das SQL-Update fehlt noch. Die bisherige Anmeldung bleibt verfügbar.':
         /anonymous/i.test(e.message||e.code)?'Anonyme Anmeldung ist deaktiviert.':'Verbindung fehlgeschlagen. Bitte erneut versuchen oder lokal spielen.'
     }finally{busy=submit.disabled=$('restoreSwitch').disabled=false}
   }
@@ -8122,7 +8160,7 @@ function createMainMenu(guideSteps,patchNotes,patchButton){
       button(panel,'Spiel starten',()=>begin());
       button(panel,'Lokal spielen',()=>{stickers.reset();selected=null;view('play')})
     }else{
-      line('p','Dein Online-Profil bleibt in diesem Browser angemeldet. Für einen Gerätewechsel brauchst du einen privaten Einmalcode. Dein Spielername ist öffentlich.');
+      line('p','Dein Online-Profil bleibt in diesem Browser angemeldet. Melde dich auf anderen Geräten mit Name und Spielpasswort an. Die alte Anmeldung verliert dabei den Zugriff. Dein Spielername ist öffentlich.');
       button(panel,'Online-Profil öffnen',()=>{accountLogin=true;net.promptMode(true)});
       line('p','Lokal spielst du ohne Anmeldung. Jeder Verein hat seinen eigenen Fortschritt.')
     }
@@ -8137,7 +8175,7 @@ function createMainMenu(guideSteps,patchNotes,patchButton){
       ['Online und Konto',
         ['Lokal','Deine Aufkleber sind nur in diesem Browser sichtbar.'],
         ['Online','Alle teilen sich 360 Klebestellen. Überklebe andere Spieler und verfolge Ranglisten und Verlauf im Handy. Andere Spielfiguren siehst du nicht live.'],
-        ['Mein Account','Erstelle dort einen Einmalcode, bevor du den Browser wechselst. Bei der Wiederherstellung ziehen dein Online-Profil und deine Aufkleber um. Lokale Spielstände bleiben auf dem alten Gerät.']],
+        ['Mein Account','Lege dein Spielpasswort fest. Bei einem Browserwechsel reichen dann Name und Passwort. Sichere dir für den Notfall einen Einmalcode. Bei der Wiederherstellung ziehen dein Online-Profil und deine Aufkleber um. Lokale Spielstände bleiben auf dem alten Gerät.']],
       ...guideSteps(),['Orte und Besonderheiten',...patchNotes.filter(([k])=>!['Hauptmenü','Fehler behoben','Lokal oder online'].includes(k))]
     ];
     const sections=chapters.map(([title,...rows])=>{
@@ -8198,6 +8236,135 @@ function createMainMenu(guideSteps,patchNotes,patchButton){
   main();
   return {main,tick(){if(active&&performance.now()-lastSave>15000){lastSave=performance.now();save()}}}
 }
+
+
+// Original title theme and outdoor ambience. Nothing to download.
+const townSound=(()=>{
+  let ctx,master,music,street,engine,passing,pan,road,noise,next=0,step=0,last=-1,chirp=0,bell=0,enabled=true;
+  const intro=$('splash'),toggle=document.createElement('button'),pref=document.createElement('button');
+  try{enabled=localStorage.getItem('schwalbach.audio')!=='off'}catch{}
+  toggle.id='introAudio';toggle.type=pref.type='button';
+  intro.append(toggle);$('quickKeys').before(pref);
+  function labels(){
+    toggle.textContent=enabled&&ctx?.state==='running'?'♫ Ton aus':'♫ Intro mit Ton';
+    pref.textContent=enabled?'Intro & Stadtgeräusche · An':'Intro & Stadtgeräusche · Aus'
+  }
+  function gain(out,v=0){const g=ctx.createGain();g.gain.value=v;g.connect(out);return g}
+  function osc(out,type,hz,at){
+    const o=ctx.createOscillator();o.type=type;o.frequency.value=hz;o.connect(out);o.start(at);return o
+  }
+  function noiseBand(out,freq){
+    const s=ctx.createBufferSource(),f=ctx.createBiquadFilter();s.buffer=noise;s.loop=true;f.type='bandpass';f.frequency.value=freq;f.Q.value=.75;
+    s.connect(f);f.connect(out);s.start();return f
+  }
+  function start(){
+    if(!enabled||document.hidden)return;
+    try{
+      if(!ctx){
+        const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
+        ctx=new Audio();master=gain(ctx.destination,.58);music=gain(master);street=gain(master);
+        noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);
+        const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+        noiseBand(gain(street,.08),450);
+        pan=ctx.createStereoPanner?ctx.createStereoPanner():ctx.createGain();pan.connect(street);
+        road=gain(pan);noiseBand(road,1200);
+        engine=voice(street);passing=voice(pan);
+        ctx.onstatechange=labels;next=ctx.currentTime+.05
+      }
+      if(ctx.state!=='running')ctx.resume().catch(()=>{});
+      master.gain.setTargetAtTime(.58,ctx.currentTime,.04)
+    }catch{enabled=false}
+    labels()
+  }
+  function voice(out){
+    const level=gain(out);
+    return {level,low:osc(level,'triangle',54),high:osc(gain(level,.28),'sine',109)}
+  }
+  function motor(v,hz,vol,t){
+    v.low.frequency.setTargetAtTime(hz,t,.1);v.high.frequency.setTargetAtTime(hz*2.013,t,.1);
+    v.level.gain.setTargetAtTime(vol,t,.11)
+  }
+  function tone(out,at,hz,end,len,vol,type='sine',attack=.012){
+    const g=gain(out),o=osc(g,type,hz,at);
+    o.frequency.setValueAtTime(hz,at);o.frequency.exponentialRampToValueAtTime(end,at+len*.72);
+    g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+attack);
+    g.gain.exponentialRampToValueAtTime(.0001,at+len);o.stop(at+len+.01)
+  }
+  function hat(at,level,duration){
+    const s=ctx.createBufferSource(),g=gain(music),f=ctx.createBiquadFilter();
+    s.buffer=noise;f.type='highpass';f.frequency.value=duration>.12?1550:5700;
+    s.connect(f);f.connect(g);g.gain.setValueAtTime(level,at);g.gain.exponentialRampToValueAtTime(.0001,at+duration);
+    s.start(at);s.stop(at+duration)
+  }
+  const key=n=>440*2**((n-69)/12);
+  function play(at,i){
+    const k=i%16,bar=Math.floor(i/16)%8,root=[45,41,48,43,45,41,38,40][bar];
+    const third=[3,4,4,4,3,4,3,4][bar];
+    if(k===0)for(const n of [12,12+third,19,26]){
+      const f=key(root+n);
+      tone(music,at,f,f*1.004,3.8,.047,'triangle',.24);
+      tone(music,at,f*.995,f,3.5,.034,'sine',.28)
+    }
+    if([0,3,6,8,11,14].includes(k)){
+      const f=key(root-12+(k===11?7:0));tone(music,at,f*1.04,f,.55,.18,'triangle')
+    }
+    if(k%4===0)tone(music,at,136,36,.28,.29,'sine',.003);
+    if(k%8===4){hat(at,.115,.21);tone(music,at,210,134,.16,.07)}
+    if(k%2===0)hat(at,k%4?.043:.014,.085);
+    const lead=[[7,12,14,15,12],[16,14,12,11,7],[12,16,19,14,12],[11,7,9,7,2],
+      [19,15,14,12,7],[7,9,12,16,14],[15,12,10,7,5],[8,12,16,11,8]][bar][[0,3,6,10,12].indexOf(k)];
+    if(lead!==undefined){
+      const f=key(root+12+lead);
+      tone(music,at,f*.98,f,.85,.089,'triangle',.024);tone(music,at+.41,f,f,.72,.027)
+    }
+  }
+  function tick(){
+    if(!ctx||ctx.state!=='running'||!enabled)return;
+    const t=ctx.currentTime;
+    if(t-last<.065)return;last=t;
+    const outside=active&&!pubRoom.inside&&!mapOpen;
+    music.gain.setTargetAtTime(active?0:intro.hidden ? .36 : .85,t,.28);
+    street.gain.setTargetAtTime(outside?1:0,t,.17);
+    if(!active){
+      if(next<t)next=t+.015;
+      while(next<t+.22){play(next,step++);next+=60/108/4}
+    }
+    if(!outside)return;
+    const speed=Math.abs(carSpeed);
+    motor(engine,47+Math.min(speed,35)*3.1,driving ? .12+Math.min(.08,speed*.004):0,t);
+    let near=null,dist=39;
+    for(const a of city.actors){
+      if(a.walk||a.speed<.5)continue;
+      const r=Math.hypot(a.x-pos.x,a.y-pos.y);
+      if(r<dist){dist=r;near=a}
+    }
+    const v=near?Math.min(1,near.speed/10):0,level=(1-dist/39)**2;
+    if(pan.pan)pan.pan.setTargetAtTime(near?Math.tanh((near.x-pos.x)/10):0,t,.14);
+    motor(passing,54+v*60,level*.135,t);
+    road.gain.setTargetAtTime(level*v*.28+(driving?Math.min(.16,speed*.006):0),t,.13);
+    if(t>chirp){
+      chirp=t+4+Math.random()*10;
+      const f=2100+Math.random()*1100;
+      for(let j=0;j<3;j++)tone(street,t+j*.16,f*(j===1?1.18:1),f*.76,.14,.026)
+    }
+    if(t>bell){
+      bell=t+42+Math.random()*45;
+      if(t>8)for(const gap of [0,1.35])for(const f of [440,668,899])tone(street,t+gap,f,f,3.5,.018)
+    }
+  }
+  function switchSound(e){
+    e.stopPropagation();
+    enabled=e.currentTarget===toggle&&ctx?.state!=='running'?true:!enabled;
+    try{localStorage.setItem('schwalbach.audio',enabled?'on':'off')}catch{}
+    if(enabled)start();else if(ctx){master.gain.setTargetAtTime(0,ctx.currentTime,.025);ctx.suspend().catch(()=>{})}
+    labels()
+  }
+  toggle.onclick=pref.onclick=switchSound;
+  function unlock(e){if(enabled&&e.target!==toggle&&e.target!==pref&&ctx?.state!=='running')start()}
+  document.addEventListener('pointerdown',unlock,true);document.addEventListener('keydown',unlock,true);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)ctx?.suspend().catch(()=>{});else if(ctx)start()});
+  labels();if(navigator.userActivation?.hasBeenActive)start();return {tick}
+})();
 
 
 // The supplied cover is embedded in the HTML, so the opening also works offline.
@@ -8343,6 +8510,7 @@ const controls=(()=>{
     requestAnimationFrame(()=>{if(!active&&!tutorial.open)mainMenu.main()});
   }
   function introKey(e){
+    if(e.target.id==='introAudio'&&e.key!=='Escape')return;
     if(['Enter','Escape',' '].includes(e.key)){
       e.preventDefault();e.stopPropagation();skip()
     }
@@ -8463,6 +8631,8 @@ const controls=(()=>{
     ]
   }
   const patchNotes=[
+    ['Intro und Stadtklang','Mit „Intro mit Ton“ startest du die Titelmusik. Draußen hörst du Motoren, vorbeifahrende Autos, Vögel und Glocken. In den Einstellungen kannst du den Ton für Intro und Stadt umschalten.'],
+    ['Spielpasswort','Lege unter „Mein Account“ ein eigenes Passwort fest. Auf einem neuen Gerät reichen dann Name und Spielpasswort. Ein Einmalcode setzt dein Passwort zurück.'],
     ['Schwalbacher Kiosk','Kaufe links bei Buggy und Bagira ein. Die DPD-Pakete liegen rechts neben dem Ausgang.'],
     ['Historisches Rathaus','Geh vom Flur nach rechts. Setz dich unten an einen der drei Tische. Die Bedienung nimmt deine Bestellung auf. Iss und trink mit Aktion oder bestelle direkt am Tresen.'],
     ['Hauptmenü','Starte ein Spiel, lade einen lokalen Spielstand oder suche im Wiki. Über die Vereinsfarben oben rechts öffnest du dein Profil.'],
@@ -8672,7 +8842,7 @@ const controls=(()=>{
     el.style.setProperty('--notice-bottom',(innerHeight-Math.min(edge,hint.height?hint.top:innerHeight)+7)+'px')
   }
   function sync(){
-    mainMenu.tick();
+    mainMenu.tick();townSound.tick();
     if(active&&!introduced){
       introduced=true;
       if(onPhone&&Number.isFinite(prefs.zoom))zoom=framedZoom(prefs.zoom);
