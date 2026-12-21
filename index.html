@@ -288,7 +288,18 @@
 
 
 .phoneUI .mapbox{top:8px;right:9px;padding:4px;width:auto;z-index:2}
-.phoneUI .mapbox canvas{width:clamp(74px,20vw,107px);height:auto}
+@media(min-width:681px) and (min-height:521px){
+ body:not(.phoneUI) .mapbox{width:248px}
+ body:not(.phoneUI) .mapbox canvas{width:230px;height:230px}
+ body:not(.phoneUI) .tools{top:288px;max-height:calc(100dvh - 302px)}
+}
+@media(max-width:680px) and (min-height:521px){
+ body:not(.phoneUI) .mapbox{width:154px}
+ body:not(.phoneUI) .mapbox canvas{width:136px;height:136px}
+ body:not(.phoneUI) .tools{top:188px;max-height:calc(100dvh - 200px)}
+}
+.phoneUI{--miniSize:clamp(90px,27vw,132px)}
+.phoneUI .mapbox canvas{width:var(--miniSize);height:auto}
 .phoneUI #missionHUD,.phoneUI #target,.phoneUI .hud,.phoneUI #loadout{left:max(9px,env(safe-area-inset-left));right:auto;transform:none;bottom:auto;max-width:60vw}
 .phoneUI #missionHUD{top:8px;padding:6px 9px;font-size:10px}
 .phoneUI #target{top:99px;font-size:11px;padding:6px 9px}
@@ -401,7 +412,7 @@
 #vitals span:nth-of-type(3) i{background:linear-gradient(to right,#c0aec7 var(--level),#50444a var(--level))}
 .inPub #personal{top:68px}
 .inPub #fanProgress{display:none}
-.phoneUI #personal{top:clamp(98px,calc(20vw + 26px),130px);left:auto;right:9px;width:112px}
+.phoneUI #personal{top:calc(var(--miniSize) + 24px);left:auto;right:9px;width:112px}
 .phoneUI #personal button,.phoneUI #layerShortcuts button{min-height:36px;font-size:11px;padding:6px 8px}
 .phoneUI #vitals i{width:51%}
 .phoneUI #layerShortcuts.visible{display:flex;position:absolute;left:9px;top:117px;flex-direction:column;gap:5px;z-index:3}
@@ -625,16 +636,16 @@
 #zoomKeys.teaching button,#zoomKeys button:active{background:#ffc36a;color:#291426;box-shadow:0 0 10px #ffae525c}
 @media (max-height:540px) and (orientation:landscape){
  .phoneUI:not(.inPub) .mapbox{display:block;top:6px;right:max(8px,env(safe-area-inset-right));padding:3px}
- .phoneUI .mapbox canvas{width:74px}
- .phoneUI:not(.inPub) #personal{right:calc(138px + env(safe-area-inset-right));width:97px}
+ .phoneUI .mapbox canvas{width:92px}
+ .phoneUI:not(.inPub) #personal{right:calc(156px + env(safe-area-inset-right));width:97px}
  .phoneUI #zoomKeys button{height:38px;min-width:38px}
- .phoneUI #target,.phoneUI:has(#loadout:not([hidden])) #target{left:calc(50% - 35px);max-width:calc(100vw - 482px)}
+ .phoneUI #target,.phoneUI:has(#loadout:not([hidden])) #target{left:calc(50% - 35px);max-width:calc(100vw - 518px)}
 }
 @media (max-width:650px) and (orientation:landscape){
  .phoneUI #target,.phoneUI:has(#loadout:not([hidden])) #target{max-width:32vw;top:89px;left:50%;font-size:10px}
 }
 @media(max-width:375px) and (orientation:portrait){
- .phoneUI #missionHUD,.phoneUI .hud,.phoneUI .hud.driving,.phoneUI #loadout:not([hidden]){max-width:calc(100vw - 156px)}
+ .phoneUI #missionHUD,.phoneUI .hud,.phoneUI .hud.driving,.phoneUI #loadout:not([hidden]){max-width:calc(100vw - var(--miniSize) - 74px)}
 }
 #quickGuide{width:min(510px,95vw);max-height:92dvh;overflow:hidden;padding:0;background:#191720;color:#fff4da;border:2px solid #e29758;border-radius:16px;box-shadow:0 12px 60px #080611ab}
 #quickGuide[open]{display:flex;flex-direction:column}
@@ -1182,4 +1193,4 @@
  window.ssLoadError=()=>{status.textContent='Laden fehlgeschlagen · Tippe zum Neuladen';splash.onclick=()=>location.reload()};
 })();
 </script>
-<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-70a4410d02ed.js" onerror="ssLoadError()"></script></body></html>
+<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-d70b6ae6149d.js" onerror="ssLoadError()"></script></body></html>
