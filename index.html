@@ -1380,10 +1380,10 @@ body.phoneUI.inPub #sip{display:none}
  #travelWelcome .entryStrip svg{height:min(37dvh,76vw);width:100%}
  #travelWelcome .entryStrip strong{padding:12px;align-self:stretch}
 }
-@media(prefers-reduced-motion:no-preference){
- #travelWelcome[open] .entryStrip{animation:comicArrival .38s ease-out both}
-}
-@keyframes comicArrival{from{transform:translateX(-100vw) rotate(-5deg);opacity:.2}to{transform:none;opacity:1}}
+#travelWelcome[open] .entryStrip{opacity:1;visibility:visible;pointer-events:auto}
+@media(prefers-reduced-motion:no-preference){#travelWelcome[open] .entryStrip{animation:comicArrival .3s ease-out}}
+@keyframes comicArrival{from{transform:translateX(-85vw) rotate(-4deg)}to{transform:none}}
+#travelWelcome footer button{touch-action:manipulation}
 /* END AKTIONEN */
 </style><style>
     #bootNote{position:absolute;z-index:4;top:6%;padding:10px 20px;background:#1a1025ef;border-radius:20px;color:#ffe1a4;font-weight:800;pointer-events:none}
@@ -1545,4 +1545,4 @@ body.phoneUI.inPub #sip{display:none}
  window.ssLoadError=()=>{status.textContent='Laden fehlgeschlagen · Tippe zum Neuladen';splash.onclick=()=>location.reload()};
 })();
 </script>
-<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-7f0aa9c6b6ba.js" onerror="ssLoadError()"></script></body></html>
+<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-12877762ba35.js" onerror="ssLoadError()"></script></body></html>

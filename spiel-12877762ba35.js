@@ -7064,7 +7064,7 @@ function makeLocalRooms(rectDist){
   const kiosk={title:'Schwalbacher Kiosk',origin:[15,8],bounds:[432,413],floorParts:[[40,40,420,390]],
     plan:new Path2D('M40 40H420V390H40Z'),circles:[],surfaces:[],spawn:[245,345],
     fixtures:[[40,40,150,350],[190,40,230,40],[380,80,40,238],[302,322,118,68]],
-    get label(){return 'Buggy & Bagira'},hint:'Kasse links · DPD rechts vom Ausgang'};
+    get label(){return 'Buggy & Bagira'},hint:'Buggy links · Aktion für Job oder Einkauf · DPD rechts'};
   const tables=[430,534,638];
   const hall={title:'Historisches Rathaus',origin:[14,8],bounds:[720,365],spawn:[315,289],
     floorParts:[[40,92,302,196],[262,168,360,330],[360,166,380,244],[380,40,706,330]],
@@ -7115,7 +7115,7 @@ function makeLocalRooms(rectDist){
     if(room===kiosk){
       if(y>356&&x<295)return 'exit';
       if(rectDist(x,y,kiosk.fixtures[3])<34)return 'parcel';
-      if(x<238)return 'checkout';
+      if(x<238||x<=270&&y>=190&&y<=356)return 'checkout';
       if(y<115||x>343&&y<315)return 'shelf';
       return
     }
@@ -7719,7 +7719,7 @@ const pubRoom=(()=>{
     if(kebap||room===hall){adventure.packTray();seated=null}
     glasses.clear();drinkName='';sips=0;sipTime=0;$('sip').hidden=$('glassDown').hidden=true;
     if(room===office)adventure.travelOffice.stop();
-    adventure.dismissEntry();if(source)stopMusic();
+    if(source)stopMusic();
     inside=false;eiche=kebap=false;room=raven;keys.clear();bg=null;removeEventListener('keydown',changeView);
     $('comic').hidden=true;document.body.classList.remove('inPub');nearest()
   }
@@ -8514,6 +8514,7 @@ const pubRoom=(()=>{
     if(!inside)return 'Aktion';
     if(sips)return 'Trinken';
     const kind=actionKind();
+    if(room===kiosk&&kind==='checkout')return mission?.type==='buggy'&&!mission.pickup?'Abgeben':'Buggy';
     if(kind==='meal')return needs.isDrink(adventure.tray[0])?'Trinken':'Essen';
     return kind==='put'?'Abstellen':kind==='pick'?'Nehmen':kind==='sit'?'Hinsetzen':'Aktion'
   }
@@ -9116,10 +9117,6 @@ const adventure=(()=>{
 
     else if(serve)open('SPEISEKARTE',name,'Gerichte und Getränke werden direkt am Tisch serviert.');
     else open(delivery?'PIZZERIA  /  THEKE':'BESTELLUNG',name,'Wähle einen Artikel und bestätige den Kauf. Alle Preise sind Spielpreise.');
-    if(pubRoom.kiosk){
-      if(!mission&&!city.wanted&&suppliers.length)item('Buggy helfen','Einkaufsfahrt →',kioskJob,'special');
-      if(mission?.type==='buggy')item('Dein Einkaufszettel',mission.street,()=>story('buggy',mission.street,'„Hol bitte '+mission.cargo+' mit dem Auto. Ich zahle dir '+mission.pay+' € hier an der Kasse!“'))
-    }
     if(delivery)item('Pizza ausliefern','Auftrag  ↗',()=>{shut();dispatch('pizza')},'special');
     for(const [label,cost] of items){
       const suffix=label==='Zigaretten'?' · 10 Stück':needs.shots.has(label)&&(serve||(pubRoom.inside&&!pubRoom.shell&&!pubRoom.kiosk)||['Kümmel','Linie'].includes(label))?' · 2 cl':
@@ -9305,7 +9302,7 @@ const adventure=(()=>{
       mission=job;offer=null;lastSupplier=chain(job.market);
       try{localStorage.setItem('ss.buggy.last',lastSupplier)}catch{}
       shut();city.updatePanel();say('BUGGYS EINKAUF','Verlass den Kiosk. Fahr zu '+job.street+' und halte am gelben Ziel.')
-    },true)
+    },()=>store('Schwalbacher Kiosk',menus.market))
   }
   function kioskProgress(){
     const job=mission,d=Math.hypot(pos.x-job.x,pos.y-job.y);
@@ -9328,16 +9325,20 @@ const adventure=(()=>{
       story('buggyPay','Danke! +'+pay+' €','„Shabash, yaar! Genau rechtzeitig. Bagira hat schon die letzten Chips versteckt. Hier sind deine '+pay+' €. Wenn du wieder Zeit hast, frag mich einfach!“');
       return
     }
-    store('Schwalbacher Kiosk',menus.market)
+    if(!mission&&!city.wanted&&suppliers.length)return kioskJob();
+    const note=mission?.type==='buggy'?'Dein Auftrag: '+mission.cargo+' bei '+mission.street+' abholen.':city.wanted?'Warte, bis die Fahndung vorbei ist.':mission?'Beende zuerst deinen laufenden Auftrag.':'Aktuell ist kein Markt erreichbar.';
+    story('buggy','Buggy',note,'Weiter',null,()=>store('Schwalbacher Kiosk',menus.market))
   }
   const welcome=document.createElement('dialog');
   welcome.id='travelWelcome';document.body.append(welcome);
+  welcome.setAttribute('closedby','none');
   welcome.oncancel=e=>e.preventDefault();
+  welcome.onkeydown=e=>{e.stopPropagation();if(e.repeat||e.key==='Escape')e.preventDefault()};
   function dismissEntry(){
     if(welcome.open)welcome.close();
     welcome.replaceChildren();keys.clear()
   }
-  function story(scene,name,line,label='Weiter',after=null,optional=false){
+  function story(scene,name,line,label='Weiter',after=null,shopping=null){
     if(welcome.open)return;
     keys.clear();city.unhold();
     const strip=document.createElement('div'),caption=document.createElement('strong');
@@ -9346,29 +9347,33 @@ const adventure=(()=>{
     caption.textContent=name;
     const bubble=document.createElement('em');bubble.textContent=line;
     const footer=document.createElement('footer');
-    if(optional){
-      const back=document.createElement('button');back.textContent='Später';back.onclick=dismissEntry;footer.append(back)
+    if(shopping){
+      const shop=document.createElement('button');shop.type='button';shop.textContent='Einkaufen';
+      shop.onclick=()=>{dismissEntry();shopping()};footer.append(shop);
+      if(after){
+        const back=document.createElement('button');back.type='button';back.textContent='Später';back.onclick=dismissEntry;footer.append(back)
+      }
     }
     const next=document.createElement('button');next.textContent=label;
-    next.onclick=()=>{dismissEntry();after?.()};
+    next.type='button';next.onclick=e=>{e.stopPropagation();if(!welcome.open||!next.isConnected)return;dismissEntry();after?.()};
     footer.append(next);caption.append(bubble,footer);strip.append(caption);
     welcome.setAttribute('aria-label',name);welcome.replaceChildren(strip);welcome.showModal();
     welcome.scrollTop=0;next.focus({preventScroll:true})
   }
   function enterPlace(p,after){
-    pubRoom.enter(p.kind);entryComic(p,after)
+    entryComic(p,()=>{pubRoom.enter(p.kind);after?.()})
   }
   function entryComic(p,after){
     const [scene,line]=({
-      kiosk:['buggy',mission?.type==='buggy'&&!mission.pickup?'Buggy · „Da bist du ja! Bring die Ware zur Kasse!“':'Buggy · „Namaste! Pakete rechts. Suchst du Arbeit? Frag mich an der Kasse!“'],
+      kiosk:['buggy',mission?.type==='buggy'&&!mission.pickup?'Buggy · „Da bist du ja! Bring die Ware zur Kasse!“':'Buggy · „Namaste! Drück an der Theke auf Buggy. Ich brauche Nachschub!“'],
       shell:['bag','„Gude! Die Kasse ist links.“'],
       reise:['luckyCat','Dirk · „'+travelOffice.phrase+'“'],
       pub:['marina','Marina: „Gude!“'],eiche:['diana','Diana: „Was darf’s sein?“'],
       kebap:['mehmet','Mehmet: „Mit allem?“'],pizza:['pizza','Frisch aus dem Ofen!'],
       hira:['Handkäs','Handkäs mit Musik!'],forst:['Schnitzel','Guten Appetit!']
     })[p.kind]||['bag','Was fehlt noch?'];
-    if(p.kind==='reise')travelOffice.announce();
-    story(scene,p.name,line,'Weiter',after)
+    story(scene,p.name,line,'Weiter',after);
+    if(p.kind==='reise')travelOffice.announce()
   }
   function spot(){
     return places.find(p=>Math.hypot(pos.x-p.x,pos.y-p.y)<((p.kind==='market'||p.kind==='kiosk')?6:5.25))
@@ -9410,7 +9415,7 @@ const adventure=(()=>{
     if(interiors.has(p.kind)){
       enterPlace(p);return
     }
-    store(p.name,menus[p.kind],p.kind==='pizza',false,p.kind==='hira'||p.kind==='forst');entryComic(p)
+    entryComic(p,()=>store(p.name,menus[p.kind],p.kind==='pizza',false,p.kind==='hira'||p.kind==='forst'))
   }
   function hint(){
     const el=$('actHint'),verb=pubRoom.verb();
@@ -9476,7 +9481,7 @@ const adventure=(()=>{
     for(const entry of items)if(Array.isArray(entry)&&typeof entry[0]==='string'&&Number.isInteger(entry[1])&&entry[1]>0)inventory.set(entry[0],entry[1]);
     $('smoke').hidden=!inventory.has('Zigaretten');wallet()
   },hiraOrder,hiraCounter:()=>store('Hira',menus.hira,false,false,true),
-    kioskCounter,entryComic,shellCounter:()=>store('Shell Select',menus.market),travelOffice,endTaxi:end,dismissEntry,draw,action,hint,arrest,bag,talkPeter,smoke,
+    kioskCounter,entryComic,shellCounter:()=>store('Shell Select',menus.market),travelOffice,endTaxi:end,draw,action,hint,arrest,bag,talkPeter,smoke,
     kebapCounter,packTray,eatAtTable,get tray(){return tray},
     counter:marina=>store(pubRoom.eiche?'Kult Eiche':'Zum Raben',needs.drinks,false,marina),
     enrico:()=>rabenClub.cup.menu({open,panel,info,options,item,wallet,shut}),
@@ -12304,9 +12309,9 @@ function createMainMenu(guideSteps,releases,patchButton){
       if(id==='street')return placesArt.visit('shell');
       const site=id==='cup'||id==='pub'?'raben':id==='kebap'?'city':id;
       if(site==='hira')$('hallStart').click();else placesArt.visit(site);
-      pubRoom.enter(id);
       const place=adventure.mapPlaces.find(p=>p.kind===(id==='cup'?'pub':id));
-      if(place)adventure.entryComic(place,id==='cup'?()=>adventure.enrico():null)
+      const enter=()=>{pubRoom.enter(id);if(id==='cup')adventure.enrico()};
+      if(place)adventure.entryComic(place,enter);else enter()
     }
     const admin=line('details','',root);admin.className='newsCard';
     line('summary','Admin · Gebäudeübersicht',admin);
