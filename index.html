@@ -1276,6 +1276,41 @@ body:not(.phoneUI) #rideStats b{display:none}
 @media(max-width:480px){#counter.packed #choices{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #lcBay .lcParts i.part{background-image:var(--lcSheet)}
 #lcBay .lcParts i{box-shadow:inset 0 0 0 1px #ffffff38}
+#wantedStars{font:900 21px/1.1 system-ui;letter-spacing:.13em;color:#ffcd62;text-shadow:0 0 9px #f3983a91;animation:wantedPulse 1.4s ease-in-out infinite alternate}
+#pursuit.evade #wantedStars{color:#8adfff;animation:wantedPulse .55s infinite alternate}
+@keyframes wantedPulse{to{opacity:.55;transform:scale(.96)}}
+body.inPub #pursuit:not([hidden]){display:block!important}
+.arrestComic{grid-column:1/-1;overflow:hidden;border:2px solid #ffbc64;border-radius:12px;background:#28153a}
+.arrestComic svg{display:block;margin:auto;width:min(100%,36dvh);animation:arrestIn .35s ease-out}
+@keyframes arrestIn{from{transform:scale(1.4) rotate(-8deg)}}
+#atlasToggle{grid-column:1/-1;font:750 12px system-ui;padding:7px;border:1px solid #aa87fc;background:#241835;color:#efeaff;border-radius:9px}
+#atlasToggle:before{content:'○  '}
+#atlasToggle[aria-pressed=true]{background:#6936ac;color:#fff}
+#atlasToggle[aria-pressed=true]:before{content:'●  '}
+#results .mapHeading{display:block;padding:9px;color:#edc8ff;font-size:13px;background:#312243}
+@media(max-width:680px){
+ #mapOverlay .places{grid-template-rows:auto auto minmax(0,1fr)}
+ #mapOverlay .mapbody{grid-template-rows:minmax(0,1fr) min(190px,32dvh)}
+ #atlasToggle{padding:4px;font-size:11px}
+}
+#vitals span:last-of-type i{height:8px;background:linear-gradient(to right,#64e3af var(--level),#50444a var(--level))}
+#vitals span:last-of-type{color:#7ef4bb;font-weight:900}
+#vitals span.low,body.losingHealth #vitals span:last-of-type{color:#ff737e}
+#lowVitals{position:absolute;left:50%;top:67%;transform:translateX(-50%);background:#4a1025f2;color:#fff0eb;border:2px solid #ff566c;border-radius:12px;padding:7px 12px;font:800 clamp(11px,2vw,15px) system-ui;z-index:6;pointer-events:none;text-align:center}
+#lowVitals[hidden],#lowVitals:empty{display:none}
+body.losingHealth #vitals{animation:lifeAlert 1s ease-in-out alternate infinite}
+@keyframes lifeAlert{to{box-shadow:0 0 18px #ff244d;border-color:#ff617d}}
+#phoneApps #healthTab b{background:linear-gradient(145deg,#fff,#ffcedc);color:#e62557;font-size:29px}
+#healthPage{color:#fff3fa;padding:12px;background:#151224ed;border-radius:18px}
+#healthPage h2{margin:0;color:#ff87a6}
+#healthPage article{padding:12px;margin:9px 0;background:#30263e;border-radius:14px}
+#healthPage output{float:right;font-weight:900}
+#healthPage meter{display:block;width:100%;height:18px;accent-color:#51edac}
+#healthPage small{color:#ddd3f3}
+#healthPage .low{color:#ff879d;background:#42182d}
+body.phoneUI.inPub #glassDown:not([hidden]){display:block;position:static;z-index:6;font-size:12px;padding:8px}
+body.phoneUI.inPub #sip{display:none}
+@media(prefers-reduced-motion:reduce){#wantedStars,#pursuit.evade #wantedStars,body.losingHealth #vitals,.arrestComic svg{animation:none}}
 /* END AKTIONEN */
 </style><style>
     #bootNote{position:absolute;z-index:4;top:6%;padding:10px 20px;background:#1a1025ef;border-radius:20px;color:#ffe1a4;font-weight:800;pointer-events:none}
@@ -1437,4 +1472,4 @@ body:not(.phoneUI) #rideStats b{display:none}
  window.ssLoadError=()=>{status.textContent='Laden fehlgeschlagen · Tippe zum Neuladen';splash.onclick=()=>location.reload()};
 })();
 </script>
-<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-c81643e60a9c.js" onerror="ssLoadError()"></script></body></html>
+<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-5f76ca6076fd.js" onerror="ssLoadError()"></script></body></html>
