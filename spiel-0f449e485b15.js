@@ -2967,10 +2967,12 @@ const route3014=(()=>{
   const project=(x,y,z=0)=>[x-.34*z,y-.52*z];
   const plots=[[-8.3,-3.3,16.6,6.35],[-10.35,-.65,2.1,3.8],[8.25,-.65,2.1,3.8],
     [10,4,4,7.8],[10,12.4,4,10.2],[-9.4,26.8,9.5,3.8]];
-  function blocked(x,y){
+  const tables=[5,10.15,15.3,20.45].map(y=>[-9.65,y,2.56,4]);
+  function blocked(x,y,projectile=false){
     x-=stage[0];y-=stage[1];if(Math.abs(x)>36||Math.abs(y)>36)return false;
     const u=x*cos+y*sin,v=y*cos-x*sin;
-    return plots.some(([X,Y,w,h])=>u>X-.12&&u<X+w+.12&&v>Y-.12&&v<Y+h+.12)
+    const inside=([X,Y,w,h])=>u>X-.12&&u<X+w+.12&&v>Y-.12&&v<Y+h+.12;
+    return plots.some(inside)||(!projectile&&tables.some(inside))
   }
   let site;
   function buildSite(){
@@ -3020,6 +3022,17 @@ const route3014=(()=>{
     for(const x of [-9.7,1.6])rod([x,25,0],[x+8,25,0],'#e1ac58',.1);
     lettering(5.5,28,0,'OPEN AIR',1.45,'#9b8391',7);
     for(const [x,y,w,d] of plots)face([[x,y],[x+w,y],[x+w+1.15,y+d+1.2],[x+.5,y+d+1.2]],'#120e28a8',null);
+    for(const [x,y] of tables){
+      for(const X of [x+.05,x+1.97,x+.9]){
+        const middle=X===x+.9,z=middle?.86:.48,w=middle?.86:.54;
+        for(const Y of [y+.33,y+3.46])box(X,Y,0,w,.14,z,'#536253','#304e45');
+        box(X,y,z,w,4,.13,middle?'#df9654':'#be713f','#824328');
+        rod([X+w/2,y,z+.14],[X+w/2,y+4,z+.14],'#95532f',.034)
+      }
+      for(const Y of [y+.52,y+2.3,y+3.4]){
+        disc(x+1.32,Y,1.14,.135,'#fff5b4');disc(x+1.32,Y,1.18,.096,'#f3a322')
+      }
+    }
     // Stage riser, decking, LED backdrop and pitched canopy.
     box(-8.3,-3.3,0,16.6,6.35,1.22,'#382f46','#211931');
     for(let i=-8;i<=8;i++)rod([i,-3,1.24],[i,3,1.24],'#50455b',.046);
@@ -3085,7 +3098,8 @@ const route3014=(()=>{
         }
         face([[x+2,y,3.15],[x+3.15,y,4.18],[x+3.15,y+d,4.18],[x+2,y+d,3.15]],col);
         face([[x+3.15,y,4.18],[x+w+.18,y,3.15],[x+w+.18,y+d,3.15],[x+3.15,y+d,4.18]],roof);
-        lettering(x+3.04,y+d/2,3.95,txt,1.0,'#fff5cd',len-.35,true)
+        lettering(x+3.04,y+d/2,3.95,txt,.84,'#fff034',len-.35,true);
+        lettering(x+3.81,y+d/2,3.3,'ROCK CLUB SCHWALBACH',.45,'#ffec36',len-.35,true)
       }else{
         box(x,y,.15,w,.88,.95,'#db9247',col);
         for(const X of [-7.8,-2.3])drawCitizen(g,X,28.2,1.32,0,0,4,'#fff4d8');
@@ -3093,20 +3107,93 @@ const route3014=(()=>{
         for(let j=0;j<15;j++)rod([-6.22+j*.215,27.18,1.35],[-6.22+j*.215,28.3,1.35],ink,.067);
         for(let j=0;j<6;j++)rod([-6+j*.49,27.35,1.41],[-5.8+j*.49,28.1,1.41],'#ffc370',.17);
         box(x,y+2,1.3,w,1.72,1.84,roof,col);
-        for(let j=0;j<18;j+=2)box(x+j*.52,y+1.83,3.14,.52,1.94,.09,'#ffdea8');
-        lettering(x+w/2,y+2.8,3.31,txt,1.2,gold,7.7)
+        for(let j=0;j<18;j+=2)box(x+j*.52,y+1.83,3.14,.52,1.94,.09,'#ffffff');
+        lettering(x+w/2,y+2.8,3.31,txt,.86,'#fff',8.9)
       }
       for(let j=.48;j<len;j+=1.42)lamp(side?x+1.86:x+j,side?y+j:y+1.95,3.12,'#ffb238')
     }
-    stall(3,'MERCH','#892055','#df3677');stall(4,'GETRÄNKE','#19596f','#20a5b6');stall(5,'GRILL','#8f292b','#cf3d39');
+    stall(3,'MERCH','#19171c','#b3201d');stall(4,'GETRÄNKE','#19171c','#b3201d');stall(5,'BSC SCHWALBACH · GRILL','#101014','#141418');
     return img
   }
-  const people=[];
-  function fan(i){
-    const j=i%12;if(people[j])return people[j];
-    const sprite=document.createElement('canvas');sprite.width=sprite.height=44;
-    drawCitizen(sprite.getContext('2d'),22,22,32,0,j*.9,j,['#e18e49','#282538','#754157','#329596','#a54864','#41354d','#c2ad82','#1e2539','#8e6352','#454578','#be4939','#2b2940'][j]);
-    return people[j]=sprite
+  // Guests have their own population, independent of the street pedestrian toggle.
+  const guests=[],sprites=new Map(),shirts=['#e18e49','#282538','#754157','#329596','#a54864','#41354d','#c2ad82','#1e2539','#8e6352','#454578','#be4939','#2b2940'];
+  function place(a,u,v){
+    a.u=u;a.v=v;a.x=stage[0]+u*cos-v*sin;a.y=stage[1]+u*sin+v*cos
+  }
+  function guest(u,v,role,heading=0){
+    const id=guests.length,a={walk:true,id,role,heading,homeU:u,homeV:v,color:shirts[id%12],prop:id%6,gone:false};
+    place(a,u,v);guests.push(a)
+  }
+  for(let i=0;i<140;i++)guest(-5.3+i%10*1.39+.14*Math.sin(i*37),5+Math.floor(i/10)*1.39+.16*Math.cos(i*13),'dance');
+  for(const [,y] of tables)for(const side of [-1,1])for(const offset of [.7,2,3.3])
+    guest(-8.37+side*.96,y+offset,'seat',-side*Math.PI/2);
+  for(let i=0;i<12;i++)guest(i<6?8.5:2+(i-6)*1.22,i<6?7+i*2.7:24.6,'walk');
+  let beat=0;
+  function tickGuests(dt){
+    if(Math.abs(pos.x-stage[0])>110||Math.abs(pos.y-stage[1])>110)return;
+    beat+=dt*bands[position(nowPlaying).i].bpm*Math.PI/30;
+    for(const a of guests){
+      if(a.gone||a.role==='seat')continue;
+      const i=a.id;
+      if(a.role==='dance'){
+        a.heading=.22*Math.sin(beat*.27+i);
+        place(a,a.homeU+.13*Math.cos(beat*.43+i),a.homeV+.16*Math.sin(beat+i*.31))
+      }else{
+        const drink=i%12<6,track=drink?11:13,progress=(a.travel??0)+dt*1.12;
+        a.travel=progress%(track*2+8);
+        const d=Math.min(track,a.travel,track*2+4-a.travel),back=a.travel>track+4;
+        if(a.travel>=track&&a.travel<=track+4)a.prop=drink?0:3;
+        const sign=back?1:-1;
+        a.heading=drink?(back?Math.PI:0):sign*Math.PI/2;
+        if(d===track)a.heading=drink?Math.PI/2:Math.PI;
+        const n=i%6;
+        if(drink)place(a,8.52+.32*Math.sin(i),24-Math.max(0,d)*(1-.105*n));
+        else place(a,6.6-Math.max(0,d)*(1-.095*n),25.5+.28*Math.sin(i))
+      }
+    }
+  }
+  for(const a of guests)if(a.role==='walk')a.travel=(a.id%6)*5;
+  function nearStage(p,r=36){return Math.abs(p.x-stage[0])<r&&Math.abs(p.y-stage[1])<r}
+  function personAt(p){
+    if(nearStage(p))return guests.find(a=>!a.gone&&(p.x-a.x)**2+(p.y-a.y)**2<.36)
+  }
+  function sprite(a){
+    const step=a.role==='seat'?0:a.role==='walk'?Math.round(Math.sin(a.travel*7)*2):a.id%3-1;
+    const key=[a.id%12,a.prop,step].join('/');
+    if(sprites.has(key))return sprites.get(key);
+    const img=document.createElement('canvas');img.width=img.height=64;
+    const g=img.getContext('2d'),s=step*.65;
+    drawCitizen(g,32,32,39,0,s,a.id%12,a.color);
+    g.translate(32,32);g.scale(39,39);g.lineCap='round';
+    function line(x,y,X,Y,w,color){g.strokeStyle=color;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke()}
+    const f=Math.sin(s)*.17,L=.039+f,R=.039-f;
+    if([0,2,4,5].includes(a.prop)){
+      line(.35,R,.35,R-.18,.225,'#1c1120');line(.35,R,.35,R-.18,.173,a.prop===5?'#b82f26':'#ffaf26');
+      line(.287,R-.19,.413,R-.19,.084,'#fff6d8')
+    }
+    if(a.prop===1||a.prop===2){
+      line(-.32,L,-.52,L-.2,.063,'#272335');line(-.32,L,-.52,L-.2,.04,'white');
+      line(-.51,L-.19,-.55,L-.23,.058,'#ff5222');
+      line(-.55,L-.26,-.48,L-.47,.045,'#eeeefa99')
+    }
+    if(a.prop===3||a.prop===4){
+      line(-.42,L-.23,-.33,L+.06,.21,'#ffd57b');line(-.45,L-.29,-.32,L+.11,.108,'#942a16');
+      line(-.42,L-.2,-.36,L+.01,.034,'#ffce32')
+    }
+    sprites.set(key,img);return img
+  }
+  function drawGuests(){
+    for(const a of guests){
+      if(a.gone)continue;
+      c.save();c.translate(a.u,a.v);c.rotate(a.heading);
+      c.drawImage(sprite(a),-1,-1,2,a.role==='seat'?1.85:2);c.restore()
+    }
+  }
+  function counter(p){
+    if(!nearStage(p))return;
+    const x=p.x-stage[0],y=p.y-stage[1],u=x*cos+y*sin,v=y*cos-x*sin;
+    if(u>=-9.65&&u<=.5&&v>24.9&&v<27)return 'BSC Schwalbach · Grill';
+    if(u>8&&u<10.15&&v>12.2&&v<22.8)return 'Rock Club Schwalbach · Getränke'
   }
   function draw(){
     const x=sx(stage[0]),y=sy(stage[1]),m=zoom*36;
@@ -3126,11 +3213,7 @@ const route3014=(()=>{
     }
     c.fillStyle='#180e24';c.fillRect(-4,2.38,8,.95);
     c.textAlign='center';c.font='italic 900 .76px Arial';c.fillStyle='#ffd46c';c.fillText(b.name,0,3.13,7.6);
-    for(let i=0;i<85;i++){
-      const u=(i%10-4.5)*1.8+Math.sin(i*37)*.48+.18*Math.cos(t*2+i),
-        v=5+Math.floor(i/10)*2.34+.48*Math.cos(i*13)+.19*Math.sin(phase+i*.31);
-      c.drawImage(fan(i),u-.85,v-.85,1.7,1.7)
-    }
+    drawGuests();
     c.save();c.globalCompositeOperation='screen';
     for(const j of [-6,-2,2,6]){
       const [u,v]=project(j,.32,5.91),end=j*.78+4*Math.sin(t*.86+j),depth=11+4*Math.cos(j+t*.6);
@@ -3146,7 +3229,7 @@ const route3014=(()=>{
     }
     c.restore();c.restore()
   }
-  return {draw,blocked,sound,entrance}
+  return {draw,blocked,sound,entrance,counter,tickGuests,personAt,guests,nearStage,resetGuests(){for(const a of guests)a.gone=false}}
 })();
 
 
@@ -3759,7 +3842,7 @@ const city=(()=>{
   // Avoid allocating sets for each separate wheel, person and arcade projectile.
   function solid(x,y,projectile=false){
     // Der niedrige Brunnen vor dem Raben blockiert nur den Weg am Boden.
-    if(x<xmin+2||x>xmax-2||y<ymin+2||y>ymax-2||beyondMap(x,y)||(!projectile&&pubSite.blocked(x,y))||hallSite.blocked(x,y)||placesArt.blocked(x,y)||route3014.blocked(x,y))return true;
+    if(x<xmin+2||x>xmax-2||y<ymin+2||y>ymax-2||beyondMap(x,y)||(!projectile&&pubSite.blocked(x,y))||hallSite.blocked(x,y)||placesArt.blocked(x,y)||route3014.blocked(x,y,projectile))return true;
     const k=key(x,y,12);let q=bins.get(k);
     if(!q){
       const l=Math.floor(x/12)*12,t=Math.floor(y/12)*12,v=visible(l-1,t-1,l+13,t+13);
@@ -4582,7 +4665,7 @@ const city=(()=>{
     let dir=angle;
     if(aim)dir=Math.atan2(aim.x-sx(pos.x),sy(pos.y)-aim.y);
     else if(weapon!==1){
-      const best=actors.filter(a=>a.walk&&!a.gone&&dist(a,pos)<w.range)
+      const best=actors.concat(route3014.guests).filter(a=>a.walk&&!a.gone&&dist(a,pos)<w.range)
         .sort((a,b)=>dist(pos,a)-dist(pos,b))[0];
       if(best)dir=Math.atan2(best.x-pos.x,pos.y-best.y)
     }
@@ -4608,7 +4691,7 @@ const city=(()=>{
         }
         const unit=actors.find(a=>a.officer&&dist(a.officer,s)<.64);
         if(unit){officerHit(unit);blocked=true;break}
-        const person=actors.find(a=>a.walk&&!a.gone&&dist(a,s)<.6);
+        const person=actors.find(a=>a.walk&&!a.gone&&dist(a,s)<.6)||route3014.personAt(s);
         if(person){hit(person,false);blocked=true;break}
       }
       if(contact&&!blocked)shootCar(contact.vehicle,s);
@@ -4618,12 +4701,14 @@ const city=(()=>{
     while(fx.length&&time-fx[0].at>1.8)fx.shift();
   }
   function restart(){
+    route3014.resetGuests();
     actors.length=parked.length=fx.length=shots.length=0;playing=false;spawnTimer=0;
     held=false;aim=null;
   }
   function impact(x,y,angle,speed){
     if(Math.abs(speed)<=2.1)return;
     const body={x,y,a:angle};
+    if(route3014.nearStage(body))for(const a of route3014.guests)if(!a.gone&&contains(body,a.x,a.y,.18))hit(a,true);
     for(const a of actors){
       if(!a.gone&&a.walk&&contains(body,a.x,a.y,.18))hit(a,true);
       if(civil(a)&&!a.gone&&overlap(body,a))a.hold=time+.85;
@@ -4632,6 +4717,7 @@ const city=(()=>{
   }
   function tick(dt){
     time+=dt;arrestDelay=Math.max(0,arrestDelay-dt);
+    route3014.tickGuests(dt);
     if(!enabled){updatePanel();return;}
     if((spawnTimer-=dt)<=0){repopulate(!playing);playing=true;spawnTimer=.66}
     if(wanted&&(routeTimer-=dt)<=0){routes();routeTimer=.58}
@@ -7492,6 +7578,8 @@ const adventure=(()=>{
     if(mission){progress();return}
     if(gamePhone.dating.hint()){gamePhone.dating.meet();return}
     if(driving&&car.model==='taxi'){dispatch('taxi');return}
+    const stall=!driving&&route3014.counter(pos);
+    if(stall)return store(stall,stall.endsWith('Grill')?[['Bratwurst',4],['Rindswurst',5]]:needs.drinks);
     const patch=stickers.close();if(patch){stickers.paste(patch);return}
     const p=spot();
     if(!p){
@@ -7521,6 +7609,7 @@ const adventure=(()=>{
     else if(mission)t='';
     else if(gamePhone.dating.hint())t=gamePhone.dating.hint();
     else if(driving&&car.model==='taxi')t='Taxifahrt annehmen';
+    else if(!driving&&route3014.counter(pos))t=route3014.counter(pos)+' · Bestellen';
     else if(!(t=stickers.nearbyLabel())&&p&&!driving)t=p.kind==='kiosk'?'Schwalbacher Kiosk betreten':p.kind==='hira'?'Historisches Rathaus betreten':p.kind==='shell'?'Shell Select betreten':p.kind==='reise'?'Selected Travel betreten':p.kind==='pub'?'Zum Raben betreten':p.kind==='eiche'?'Kult Eiche betreten':p.kind==='kebap'?'City Kebap Haus betreten':p.name+(p.kind==='market'?' · Einkaufen':' · Bestellen');
     if(!t){
       const info=pubRoom.inside?pubRoom.ownStickerInfo():stickers.ownLabel();
@@ -10315,7 +10404,7 @@ const controls=(()=>{
   const releases={
     '21.12.2026':[
     ['Minikarte','Die größere Karte zeigt deine Umgebung mit 2,2-fachem Zoom. Der gelbe Pfeil zeigt deine Position und Blick- oder Fahrtrichtung. Tippe auf die Minikarte für den Stadtplan.'],
-    ['Route 3014 Rock Open Air','Neu sind die 3D-Bühne mit Soundtürmen, Grill, Getränke- und Merchstand sowie drei Heavy-Metal-Stücke. Auf dem Continental-Parkplatz spielen Taunusfunken, Asphaltfüchse und Limesdonner. Je näher du der Bühne kommst, desto deutlicher hörst du Gitarren, Jubel und Bandansagen. Schalte dafür den Stadtton ein.'],
+    ['Route 3014 Rock Open Air','176 Festivalgäste tanzen, sitzen an Biertischen oder gehen zu den Ständen. Am BSC-Grill und beim Rock Club kaufst du mit der Aktionstaste Würstchen und Getränke für deine Tasche. Neu sind die 3D-Bühne mit Soundtürmen, Grill, Getränke- und Merchstand sowie drei Heavy-Metal-Stücke. Auf dem Continental-Parkplatz spielen Taunusfunken, Asphaltfüchse und Limesdonner. Je näher du der Bühne kommst, desto deutlicher hörst du Gitarren, Jubel und Bandansagen. Schalte dafür den Stadtton ein.'],
     ['Abendlicht','Warme Fenster, leuchtende Plätze und Fahrzeuglichter in der Dämmerung. Im Menü kannst du jederzeit auf klassische Beleuchtung zurückschalten.'],
     ['Verkehr','Fünf Fahrertypen mit geplanten Routen, Vorfahrt, Abständen, Blinkern und Hupe. Stelle im Menü die Höchstzahl ziviler Autos ein. Verkehr bleibt abschaltbar.'],
     ['Knarre24','Du startest mit der Holzpistole. Kaufe fünf weitere Waffen mit Spielgeld im Handy. Wechsle per Q oder Waffenanzeige. Besitz und Auswahl werden lokal gespeichert.'],
