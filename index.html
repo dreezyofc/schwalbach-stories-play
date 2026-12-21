@@ -1132,18 +1132,48 @@ body .mapbox #mini{display:block;aspect-ratio:12/7;border-radius:10px}
 .nineUI summary{cursor:pointer;padding:9px;color:#ffc2ef}
 .nineTabs{display:flex;gap:6px}
 #choices .nineTabs button{flex:1;justify-content:center;padding:8px 4px}
-.ninePitch{position:relative;isolation:isolate;overflow:hidden;height:clamp(188px,36dvh,290px);border-radius:14px;background:linear-gradient(#171128 0 7%,transparent 7%),repeating-linear-gradient(90deg,#512c4d 0 6px,#b33b6b 6px 11px,#f6c173 11px 14px) 0 0/100% 52% no-repeat,repeating-linear-gradient(#2c6655 0 22px,#2a584d 22px 44px)}
-.nineNet{display:grid;grid-template-columns:repeat(3,1fr);position:absolute;inset:5% 5% 40%;border:5px solid white;border-bottom:1px solid white;box-shadow:0 6px 13px #160a25aa;background:repeating-linear-gradient(90deg,#ffffff30 0 1px,transparent 1px 11px),repeating-linear-gradient(#ffffff30 0 1px,transparent 1px 11px),#151326d9}
-#choices .nineNet button{position:relative;z-index:3;justify-content:center;padding:3px;text-align:center;border-radius:0;background:#35184733;border:1px solid #ffffff47;font:850 13px system-ui;color:white;text-shadow:0 1px 3px black}
-#choices .nineNet button:hover{background:#ff479370}
+#counter:has(.nineUI){width:min(920px,97vw);max-width:98vw;max-height:96dvh;padding:clamp(10px,2vw,20px);box-sizing:border-box;border-radius:20px;box-shadow:0 12px 64px #090317cc,0 0 25px #bd42fe66}
+#counter:has(.nineUI) h2{font:italic 950 clamp(19px,3vw,32px)/1.1 system-ui;margin:9px 0}
+#counter:has(.nineUI) #counterInfo{margin:5px 0 10px;color:#ffe4ad}
+.nineComic{width:min(100%,51dvh);margin:auto;overflow:hidden;border:3px solid #ffc669;box-shadow:6px 6px #10071f;transform:rotate(-1deg);border-radius:15px}
+.nineComic svg,.qScene svg{display:block;width:100%}
+.nineFace,.nineLift,.nineStrike{transform-box:fill-box;transform-origin:center}
+.nineWin .nineFace,.nineCup .nineFace{animation:nJump .75s ease-out 3}
+.nineLoss .nineFace{animation:nDrop 1s ease-out forwards}
+.nineDraw .nineFace{animation:nJump 1s}
+.nineLift{animation:nLift 1.3s cubic-bezier(.15,.83,.26,1.3)}
+.nineStrike{animation:nKick .9s ease-out}
+@keyframes nKick{from{transform:translate(-370px,300px) scale(.3) rotate(-300deg)}}
+@keyframes nJump{50%{transform:translateY(-32px) rotate(4deg)}}
+@keyframes nDrop{to{transform:translateY(50px) rotate(-9deg)}}
+@keyframes nLift{from{transform:translateY(370px) scale(.55)}}
+.ninePitch{position:relative;isolation:isolate;overflow:hidden;height:clamp(265px,53dvh,525px);border-radius:15px;background:linear-gradient(180deg,#200c38 30%,transparent 80%),repeating-linear-gradient(#286449 0 30px,#347552 30px 60px);box-shadow:inset 0 -12px 32px #15163070}
+.ninePitch:after{content:'';position:absolute;inset:72% 3% -6%;border:3px solid #fff9;border-bottom:none;transform:perspective(100px) rotateX(29deg);pointer-events:none}
+.nineCrowd{width:100%;height:62%;display:block}
+.nineFlag{position:absolute;top:11%;border:3px solid;padding:2px 8px;transform:skew(-8deg);font:italic 1000 clamp(14px,3vw,26px) system-ui;animation:nWave 1.8s alternate infinite ease-in-out}
+@keyframes nWave{to{transform:translateY(7px) skew(8deg) rotate(5deg)}}
+.nineNet{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;position:absolute;inset:26% 5% 27%;border:clamp(4px,.75vw,9px) solid #fff;border-bottom:2px solid #fff;box-shadow:2px 6px 12px #100820ad;background:repeating-linear-gradient(90deg,#ffffff47 0 1px,transparent 1px 14px),repeating-linear-gradient(#ffffff47 0 1px,transparent 1px 14px),#15132685}
+#choices .nineNet button{position:relative;z-index:3;justify-content:center;min-height:0;padding:2px;text-align:center;border-radius:0;background:#35184718;border:1px dashed #fff6;font:850 clamp(11px,1.7vw,17px) system-ui;color:white;text-shadow:0 2px 3px #10011b,1px 0 4px #000;touch-action:manipulation}
+#choices .nineNet button:hover,#choices .nineNet button.chosen{background:#ff47935c;box-shadow:inset 0 0 0 2px #ffc565}
 #choices .nineNet button:disabled{color:transparent;text-shadow:none;background:none;border-color:transparent}
 .nineKeeper,.nineBall{position:absolute;pointer-events:none;transform:translate(-50%,-50%);left:50%;z-index:2;transition:top .42s ease-out,left .42s ease-out,transform .42s ease-out}
-.nineKeeper{top:43%;width:21px;height:40px;border-radius:7px;background:linear-gradient(#f9be39 60%,#21223a 60%);box-shadow:0 0 0 2px #170e20}
-.nineKeeper:before,.nineKeeper:after{content:'';position:absolute}
-.nineKeeper:before{width:18px;height:18px;top:-19px;left:1px;border-radius:50%;background:#df925d;box-shadow:inset 0 5px #291325}
-.nineKeeper:after{width:60px;height:9px;top:3px;left:-20px;background:linear-gradient(90deg,white 14%,#ffb517 14% 86%,white 86%);border-radius:6px}
-.nineBall{top:85%;font:26px/1 system-ui;filter:drop-shadow(0 6px 3px #160c25a6)}
-@media(max-height:520px){#counter:has(.nineUI){padding:10px}#counter:has(.nineUI) h2{font-size:18px;margin:2px}#counter:has(.nineUI) p{font-size:12px;margin:3px}.ninePitch{height:184px}}
+.nineKeeper{top:56%;height:34%;aspect-ratio:13/14;filter:drop-shadow(3px 4px 3px #09152880)}
+.nineKeeper svg{height:100%;display:block}
+.nineBall{top:88%;font:clamp(26px,5dvh,48px)/1 system-ui;filter:drop-shadow(0 6px 3px #160c25a6);z-index:4}
+#counter .nineResult{font-size:18px;text-align:center;color:#ffdc85;margin:0}
+.nineResult:empty{display:none}
+@media(max-height:520px){#counter:has(.nineUI){padding:8px}#counter:has(.nineUI) h2{font-size:18px;margin:2px}#counter:has(.nineUI) #counterInfo{font-size:12px;margin:3px}.ninePitch{height:max(202px,54dvh)}}
+.qScene{display:grid;grid-template-columns:minmax(0,1fr) 1.4fr;align-items:center;gap:12px;margin:16px 0}
+.qScene>div:first-child{border:3px solid #ffbc65;border-radius:12px;overflow:hidden;transform:rotate(-3deg)}
+.qScene p{position:relative;background:#fff2cf;color:#281436;padding:12px;margin:6px 0;border-radius:18px;box-shadow:3px 4px #160d27;animation:qPop .42s ease-out}
+.qScene p:first-child:before{content:'';position:absolute;top:50%;left:-13px;border:8px solid transparent;border-right-color:#fff2cf}
+.qScene p svg{display:inline-block;width:29px;vertical-align:middle}
+@media(max-width:570px){.qScene{display:block;font-size:13px}.qScene>div:first-child{width:min(42vw,23dvh);margin:auto}.qScene p{padding:9px}}
+.phoneUI #touchDeck #rideStats{position:absolute;right:0;bottom:calc(100% + 8px);width:min(54%,calc(var(--key)*4.65));box-sizing:border-box;pointer-events:none;padding:6px;background:#1a102beb;border:1px solid #bb75f5;border-radius:11px;box-shadow:0 4px 14px #12062488}
+.phoneUI #rideStats b{color:#ffd492;display:block;font-size:11px}
+body:not(.phoneUI) #rideStats b{display:none}
+@media(orientation:landscape) and (max-height:420px){.phoneUI #touchDeck #rideStats{right:116px;width:200px;padding:4px}}
+@media(prefers-reduced-motion:reduce){.nineComic *,.nineFlag,.qScene p{animation:none!important}}
 #oakQuiz{box-sizing:border-box;width:min(790px,97vw);max-width:98vw;max-height:96dvh;overflow:auto;overscroll-behavior:contain;border:2px solid #ffc96a;border-radius:22px;padding:clamp(8px,2vw,20px);color:#fff7d9;background:radial-gradient(ellipse at 42% 0,#443190,transparent 58%),linear-gradient(155deg,#10285a,#230d37 75%);box-shadow:0 12px 60px #0e001c;font:600 15px system-ui}
 #oakQuiz::backdrop{background:#180d2285}
 #oakQuiz header,#oakQuiz footer{display:flex;align-items:center;justify-content:center;text-align:center;gap:12px}
@@ -1407,4 +1437,4 @@ body .mapbox #mini{display:block;aspect-ratio:12/7;border-radius:10px}
  window.ssLoadError=()=>{status.textContent='Laden fehlgeschlagen · Tippe zum Neuladen';splash.onclick=()=>location.reload()};
 })();
 </script>
-<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-d943c94a0ae4.js" onerror="ssLoadError()"></script></body></html>
+<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-c81643e60a9c.js" onerror="ssLoadError()"></script></body></html>
