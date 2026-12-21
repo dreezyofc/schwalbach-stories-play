@@ -1160,6 +1160,72 @@ const hallSite=(()=>{
 })();
 // END RATHAUS
 // BEGIN ORTE
+// Coordinates follow the axis of the pedestrian precinct, centred on the spawn.
+const marketSquare=(()=>{
+  const a=Math.cos(.698132),b=Math.sin(.698132);
+  const xy=(u,v)=>[-179+a*u-b*v,16+b*u+a*v];
+  function tunnel(x,y){
+    x+=179;y-=16;
+    const u=a*x+b*y,v=a*y-b*x;
+    return u>169&&u<181&&v> -23&&v<5
+  }
+  function paint(g,l,t,r,d,signs){
+    if(r< -289||l> -20||d< -81||t>156)return;
+    g.save();g.translate(-179,16);g.rotate(.698132);
+    const rect=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+    function dot(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
+    function label(x,y,w,text,col,fg='#fff0ce'){
+      rect(x-w/2+.24,y-1.1,w,3.3,'#20162f99');rect(x-w/2,y-1.6,w,3.2,'#2b1938');
+      rect(x-w/2+.13,y-1.47,w-.26,2.94,col);rect(x-w/2+.15,y+1.24,w-.3,.2,'#ffb25d');
+      g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.font='900 1.65px system-ui';g.fillText(text,x,y,w-.7)
+    }
+    function tree(x,y){
+      dot(x+.64,y+1.1,2.2,'#3e213f55');dot(x,y,1.96,'#282338');dot(x,y-.15,1.8,'#315461');
+      dot(x-.3,y-.65,1.37,'#43867b');dot(x+.48,y-.94,.88,'#82b678');dot(x-.48,y-1.35,.56,'#b3c881')
+    }
+    function bench(x,y){
+      rect(x-1.85,y-.57,3.7,1.36,'#35253c');
+      for(let j=0;j<3;j++)rect(x-1.68,y-.45+j*.35,3.36,.25,'#ea9860')
+    }
+    if(!signs){
+      for(const [x,y,w,h] of [[-105,-10,86,14],[-22,-16,48,31],[-9,-32,33,18],[19,-17,43,26],[34,0,53,24],[83,-22,54,23],[79,0,33,35],[132,-19,30,18]]){
+        g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
+        rect(x,y,w,h,'#987880');
+        for(let i=0;i<w;i+=2)for(let j=0;j<h;j+=2)rect(x+i,y+j,1.94,1.94,['#d5af94','#d9b8a0','#d3ac99','#cda793'][(i*3+j)/2%4]);
+        rect(x,y+1,w,.35,'#f8ddad');rect(x,y+h-1.6,w,.34,'#ab7978');g.restore()
+      }
+      for(const x of [-99,-91,-84,-77,-69]){
+        const y=x< -80?-5.7:-3.7;
+        for(let i=-1;i<=1;i+=2)dot(x+1.6*i,y,.48,'#493044');
+        dot(x+.3,y+.45,1.65,'#35233966');dot(x,y,1.46,'#41233f');
+        for(let j=0;j<8;j++){g.fillStyle=j%2?'#ffebc4':x< -80?'#ce4465':'#3e9397';g.beginPath();g.moveTo(x,y);g.arc(x,y,1.34,j*Math.PI/4,(j+1)*Math.PI/4);g.fill()}
+      }
+      for(const [x,y] of [[-15,-12],[-7,-13],[1,-13],[9,-13],[17,-13],[-15,10],[-7,10],[1,10],[9,10],[17,10],[42,6],[56,6]])tree(x,y);
+      for(const x of [-12,3,14,42,55])bench(x,8);
+      rect(89,-16,41,12,'#946878');rect(89.5,-15.5,40,11,'#ebc59e');
+      for(let x=93;x<129;x+=8){tree(x,-14);tree(x,-6);bench(x,-10)}
+      for(const [radius,col] of [[16,'#54324d'],[15.6,'#ad7579'],[14,'#f7d29d'],[13.55,'#ce9e8d'],[9,'#f6cfaa'],[8.75,'#dfb798']])dot(96,18,radius,col);
+      for(let i=0;i<6;i++){let p=.25+i*.49;tree(96+14.8*Math.cos(p),18+14.8*Math.sin(p))}
+      for(let j=0;j<5;j++){rect(6+j*1.1,2,.22,2.1,'#483451');rect(6.1+j*1.1,2,.1,2,'#ffe9b6')}
+      for(const x of [6.6,9.9]){dot(x,2.4,.48,'#36233b');dot(x,3.7,.48,'#36233b');rect(x-.14,2.35,.28,1.45,'#f37862')}
+    }else{
+      for(const args of [[-94,-11,19,'PASTA LA VISTA','#9b354e'],[-72,-9,21,'✚ LIMES-APOTHEKE','#177363'],[-53,-7,11,'POST','#ffbd43','#331f3a'],[-68,4,15,'EISDIELE','#167584'],[-29,3,15,'BÄCKEREI','#9c503a'],[6,-32,17,'WOOLWORTH','#af2849'],[39,-18,12,'NETTO','#dd373d'],[74,-5,18,'STADTBÜCHEREI','#4c4079'],[93,-25,11,'NEW LOOK','#374961'],[106,-23,14,'JIMMY’S TREFF','#ac385f'],[125,-22,16,'MUSIKSCHULE','#614486'],[87,49,21,'RAT- & BÜRGERHAUS','#6c425e']])label(...args);
+      for(let i=0;i<16;i++)rect(99+i*.88,-21.5,.9,1.5,i%2?'#ffce99':'#b84269');
+      // Glass over the station entrance, including the old graffiti wall.
+      rect(22,12,10,26,'#36293e');rect(22.3,12.3,9.4,25.4,'#598294');
+      for(let i=0;i<9;i++)rect(22.3,12.4+i*3,9.4,.2,'#c6ebdd');
+      for(let x=22.6;x<32;x+=2.2)rect(x,12.3,.24,25.4,'#ecdaba');
+      label(27,16,12,'S  LIMES','#106959');label(26,35,10,'★  S T Y L E','#673379','#ff96b6');
+      rect(167,-19,16,20,'#38243d');rect(169,-21,12,24,'#534661');
+      for(let y=-20;y<3;y+=4)rect(174.86,y,.28,2,'#f5cb92');
+      for(const x of [168,181.4])for(let y=-19;y<2;y+=3)rect(x,y,.62,1.7,'#ffce81');
+      label(175,-18,15,'AVRILLÉSTR. ↓','#583251');label(175,-1,15,'↑ TUNNEL','#583251')
+    }
+    g.restore()
+  }
+  return {xy,tunnel,paint}
+})();
+
 // Modellstudien für Schwalbach Stories. Maße in lokalen Metern.
 // X entlang der Schauseite, Y zum Betrachter, Z nach oben.
 // Gemessene Gebäudehüllen aus dem örtlichen Spielbestand, Ausstattung als eigene Grafik.
@@ -2641,6 +2707,7 @@ const placesArt=(()=>{
     return false;
   }
   function passage(id,x,y){
+    if(marketSquare.tunnel(x,y))return true;
     if(id===shellRoof)return true;
     if(id!=='DEHE06200000jqRD'&&id!=='DEHE06200001UmK8')return false;
     const [X,Y]=owners.get(id).local(x,y);
@@ -2656,6 +2723,7 @@ const placesArt=(()=>{
     return s.image;
   }
   function paint(ctx,v,left,top,right,bottom){
+    marketSquare.paint(ctx,left,top,right,bottom,false);
     if(left< -249&&right> -286&&top<56&&bottom>12)v=drawShell(ctx,v);
     const hits=sites.filter(({box:b})=>b[0]<right&&b[1]<bottom&&b[2]>left&&b[3]>top);
     if(!hits.length)return v;
@@ -3902,6 +3970,147 @@ const city=(()=>{
 })();
 
 
+// A tournament lasts for the current game session, including breaks outside the pub.
+function createRabenCup({score,enricoAim,start}){
+  const friends=['Christian','André','Lars','Matthias','Dirk','Stefan'];
+  const names=['Viertelfinale','Halbfinale','Finale'];
+  const pot=80;
+  let rounds=[],current=null,winner='',rock,party=false,ui;
+  function simulate(pair){
+    const rest=[501,501];
+    for(let turn=0;turn<240;turn++){
+      const i=turn%2,base=rest[i];
+      for(let left=3;left;left--){
+        const [hit,,double]=score(...enricoAim(rest[i],left)),next=rest[i]-hit;
+        if(!next&&double)return pair[i];
+        if(next<2){rest[i]=base;break}
+        rest[i]=next
+      }
+    }
+    return pair[Number(rest[1]<rest[0])]
+  }
+  function advance(field){
+    const round=[];
+    rounds.push(round);current=null;
+    for(let i=0;i<field.length;i+=2){
+      const pair=field.slice(i,i+2),match={pair,winner:''};
+      round.push(match);
+      if(pair.includes('Du')){
+        current=match;match.opponent=pair.find(n=>n!=='Du')
+      }else match.winner=simulate(pair)
+    }
+    if(!current)next()
+  }
+  function next(){
+    const field=rounds[rounds.length-1].map(m=>m.winner);
+    if(field.length>1)return advance(field);
+    winner=field[0];current=null;
+    if(winner==='Du'){cash+=pot;ui.wallet();document.dispatchEvent(new Event('ss-save'))}
+  }
+  function join(){
+    if(current||cash<10)return;
+    const field=['Du','Enrico',...friends];
+    for(let i=7;i>0;i--){
+      const k=Math.floor(Math.random()*(i+1));[field[k],field[i]]=[field[i],field[k]]
+    }
+    cash-=10;ui.wallet();document.dispatchEvent(new Event('ss-save'));
+    rounds=[];winner='';advance(field);party=true;pubRoom.cupMusic();tree()
+  }
+  function play(){
+    const match=current;if(!match)return;
+    start('dart',{...ui,cupMatch:match,roundTitle:names[rounds.length-1],onFinish(won){
+      if(current!==match||match.winner)return;
+      match.winner=won?'Du':match.opponent;next()
+    },tree})
+  }
+  function tree(){
+    const {open,options,item,panel}=ui;
+    const headline=winner?(winner==='Du'?'Du holst den Pokal!':winner+' gewinnt!'):names[rounds.length-1];
+    open('ZUM RABEN  /  DARTTURNIER',headline,winner?(winner==='Du'?'80 € wurden dir gutgeschrieben.':winner+' bekommt die 80 € aus dem Topf.'):'Du gegen '+current.opponent+' · 1 Leg 501 · Double Out · 80 € im Topf');
+    const bracket=document.createElement('div');bracket.className='cupTree';
+    for(let r=0;r<3;r++){
+      const col=document.createElement('div');bracket.append(col);
+      const h=document.createElement('strong');h.textContent=names[r];col.append(h);
+      for(let i=0;i<(4>>r);i++){
+        const match=rounds[r]?.[i],card=document.createElement('div');col.append(card);
+        if(match&&match===current)card.className='upNext';
+        for(let side=0;side<2;side++){
+          const n=match?.pair[side]||rounds[r-1]?.[i*2+side]?.winner||'…';
+          const row=document.createElement('span');row.textContent=n;
+          if(n===match?.winner)row.className='cupWin';
+          else if(match?.winner)row.className='cupOut';
+          card.append(row)
+        }
+      }
+    }
+    options.append(bracket);
+    if(current)item(current.saved?'Leg fortsetzen':'Mein Leg starten','501  ›',play,'special');
+    else item('Zurück zu Enrico','›',()=>{party=false;pubRoom.cupMusic();menu(ui)},'special');
+    item(winner?'Mitfeiern':'Pause in der Dartstube','Zum Raum',ui.shut);
+    panel.scrollTop=0
+  }
+  function menu(context){
+    ui=context;
+    if(current)return tree();
+    const {open,item}=ui;
+    open('ZUM RABEN  /  DARTSTUBE','Enrico','„Na, ein schnelles 501 oder gleich das ganze Turnier? Acht Leute, jeder legt einen Zehner hin. Wer gewinnt, nimmt alles mit!“');
+    item('Dartturnier starten',cash>=10?'10 € → 80 €':'Dir fehlen '+(10-cash)+' €',cash>=10?join:null,'special');
+    item('Einzelspiel gegen Enrico','Gratis',()=>start('dart',ui));
+    if(winner)item('Letzter Turnierbaum',winner,tree)
+  }
+  function crowd(t,unit,tag){
+    if(!party)return;
+    const coats=['#f26556','#3e90b0','#68a663','#a5599e','#b89154','#5e64ae'];
+    for(let i=0;i<6;i++){
+      const a=t*(.66+i*.04)+i*2.7;
+      const x=820+(i%3)*62+17*Math.sin(a),y=166+Math.floor(i/3)*56+9*Math.sin(a*1.35);
+      const step=Math.abs(Math.cos(a))>.35?t*9:0;
+      drawCitizen(c,x,y,30,Math.atan2(Math.cos(a),-.4*Math.cos(a*1.35)),step,30+i,coats[i]);
+      c.save();c.translate(x,y);
+      const lift=Math.max(0,Math.sin(t*1.7+i))**7;
+      c.fillStyle='#ffcb60';c.strokeStyle='#321c29';c.lineWidth=1.1;
+      c.fillRect(10-lift*7,-8,6,10);c.strokeRect(10-lift*7,-8,6,10);
+      c.fillStyle='#fff7d6';c.fillRect(10-lift*7,-8,6,3);
+      if(i%2===0){
+        c.fillRect(-18,1,9,1.8);c.fillStyle='#ff7451';c.fillRect(-19,1,2,2);
+        for(let j=0;j<5;j++){
+          const k=(t*.57+j/5)%1;c.fillStyle='rgba(236,225,249,'+(.43*(1-k))+')';
+          c.beginPath();c.arc(-18+4*Math.sin(k*8+i+t),1-k*30,1+4*k,0,Math.PI*2);c.fill()
+        }
+      }
+      c.restore();
+      if(unit>.85)tag(friends[i],x,y+17,'#ffd397')
+    }
+    if(unit>.85&&t%5<2.6){
+      const lines=['Gude, Enrico!','Einmal die 180!','Wer hat mein Bier?','Marinaaaa!','Doppel eins!','Der zählt!'];
+      tag(winner?(winner==='Du'?'Prost, Champion!':'Prost, '+winner+'!'):lines[Math.floor(t/5)%6],889,144,'#92ffcf')
+    }
+  }
+  function soundtrack(audio){
+    if(rock)return rock;
+    const rate=22050,step=60/148/2;
+    rock=audio.createBuffer(1,Math.round(64*step*rate),rate);
+    const data=rock.getChannelData(0),tau=Math.PI*2;
+    for(let i=0;i<64;i++){
+      const n=[0,0,5,0,7,5,3,7][i>>3]+[0,0,0,3,0,0,7,5][i%8];
+      const hz=82.41*2**(n/12),offset=Math.round(i*step*rate);
+      for(let j=0;j<rate*.45;j++){
+        const t=j/rate,p=t*tau*hz;
+        const chord=Math.tanh(2.4*(Math.sin(p)+.72*Math.sin(p*1.498)+.35*Math.sin(2.005*p)));
+        const noise=Math.random()-.5;
+        let v=(.057*chord+.073*Math.sin(p*.5))*Math.min(1,t*480)*Math.exp(-(i%4===0?8:17)*t);
+        if(i%4===0||i%8===5)v+=.14*Math.sin(tau*(52*t+1-Math.exp(-60*t)))*Math.exp(-18*t);
+        if(i%4===2)v+=(.14*noise+.05*Math.sin(tau*176*t))*Math.exp(-17*t);
+        v+=noise*.046*Math.exp(-52*t);
+        data[(offset+j)%data.length]+=v
+      }
+    }
+    return rock
+  }
+  return {menu,crowd,soundtrack,get party(){return party},get running(){return !!current},leave(){if(winner)party=false}}
+}
+
+
 // Zum Raben · fictional bar stories and cabinet games using only the local game wallet.
 const rabenClub=(()=>{
   const stories=[
@@ -4148,8 +4357,8 @@ const rabenClub=(()=>{
     const spread=5.45*Math.sqrt(-2*Math.log(1-Math.random())),dir=Math.random()*Math.PI*2;
     return [Math.sin(a)*bed.r+spread*Math.cos(dir),-Math.cos(a)*bed.r+spread*Math.sin(dir)]
   }
-  function darts({g,canvas,info,options,item,status}){
-    const face=board(),players=['Du',pubRoom.eiche?'Automat':'Enrico'],rest=[501,501],shots=[];
+  function darts({g,canvas,info,options,item,status,cupMatch,onFinish,tree}){
+    const face=board(),players=['Du',cupMatch?cupMatch.opponent:pubRoom.eiche?'Automat':'Enrico'],rest=[501,501],shots=[];
     const scores=document.createElement('div');scores.className='dartScores';options.before(scores);
     const tiles=players.map(name=>{
       const tile=document.createElement('div');tile.textContent=name;
@@ -4172,24 +4381,26 @@ const rabenClub=(()=>{
         (who?players[1]+' wirft':'Du wirfst')+' · '+(shots.length+1)+'/3'+suggestion;
       status.textContent=message;
       button.disabled=!done&&(who===1||switching);
-      button.firstChild.textContent=done?'Revanche':switching?'Spielerwechsel …':who?players[1]+' ist dran …':'Werfen';
+      button.firstChild.textContent=done?(cupMatch?'Turnierbaum':'Revanche'):switching?'Spielerwechsel …':who?players[1]+' ist dran …':'Werfen';
       button.lastChild.textContent=button.disabled?'':'Leertaste'
     }
     function throwAt(u,v){
       const [hit,label,double]=score(u,v),next=rest[who]-hit;
       preview=false;
-      shots.push([u,v,hit]);if(!who&&!pubRoom.eiche)gamePhone.finishJob('dart');
+      shots.push([u,v,hit]);if(!who&&players[1]==='Enrico')gamePhone.finishJob('dart');
       const bust=next<0||next===1||next===0&&!double;
       rest[who]=bust?start:next;
       history[who].textContent=shots.map(p=>p[2]).join(' + ')+(bust?' · Überwurf':'');
       const result=players[who]+' · '+label+' = '+hit+(bust?' · Überwurf':'')+' · Rest '+rest[who];
       done=next===0&&!bust;
+      if(done&&cupMatch)onFinish(who===0);
       switching=!done&&(bust||shots.length===3);
-      delay=switching?1.65:1.28;
+      delay=cupMatch?(switching?0.65:0.48):switching?1.65:1.28;
       update(result);paint()
     }
     function activate(){
       if(done){
+        if(cupMatch){tree();return}
         who=0;rest[0]=rest[1]=start=501;done=false;shots.length=0;
         history.forEach(el=>el.textContent='');switching=false;preview=false;delay=aimX=aimY=0;update('501 · Mit einem Doppel auf null');paint()
       }else if(!who&&!switching)throwAt(x,y)
@@ -4235,7 +4446,7 @@ const rabenClub=(()=>{
       if(switching){
         delay-=dt;
         if(delay<=0){
-          switching=false;who=1-who;start=rest[who];shots.length=0;delay=1.05;
+          switching=false;who=1-who;start=rest[who];shots.length=0;delay=cupMatch?0.48:1.05;
           update(status.textContent);paint()
         }
       }else if(who){
@@ -4261,15 +4472,23 @@ const rabenClub=(()=>{
       if(!done&&!who&&!switching)activate()
     };
     canvas.onlostpointercapture=canvas.onpointercancel=e=>{if(pointer===e.pointerId)pointer=null};
-    update('Zielen und loslassen · Doppel zum Schluss');paint();
-    return {button,frame,activate,nudge,close:()=>scores.remove()}
+    const snap=cupMatch?.saved;
+    if(snap){
+      rest.splice(0,2,...snap.rest);shots.push(...snap.shots);
+      ({who,start,switching,delay}=snap);history.forEach((el,i)=>el.textContent=snap.history[i])
+    }
+    update(snap?'Leg fortgesetzt':'Zielen und loslassen · Doppel zum Schluss');paint();
+    return {button,frame,activate,nudge,close(){
+      if(cupMatch&&!done)cupMatch.saved={rest,shots,who,start,switching,delay,history:history.map(el=>el.textContent)};
+      scores.remove()
+    }}
   }
   function start(kind,ui){
     const {open,panel,options}=ui,dart=kind==='dart';
     const oak=pubRoom.eiche;
     open((oak?'KULT EICHE':'ZUM RABEN')+'  /  '+(dart?(oak?'E-DART':'DARTSTUBE'):'SPIELGELD'),
-      dart?'501 · Double Out':oak?'Eichen-Trio':'Raben-Trio','');
-    panel.classList.add('cabinet');panel.classList.toggle('match',dart);
+      dart?(ui.cupMatch?ui.roundTitle+' · 501':'501 · Double Out'):oak?'Eichen-Trio':'Raben-Trio','');
+    panel.classList.add('cabinet');panel.classList.toggle('cupLeg',!!ui.cupMatch);panel.classList.toggle('match',dart);
     const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
     canvas.width=720;canvas.height=dart?588:392;g.scale(2,2);
     canvas.setAttribute('aria-label',dart?'Zielen mit Finger, Maus oder Pfeiltasten. Loslassen oder Leertaste wirft.':'Spielautomat mit drei Walzen');
@@ -4295,11 +4514,12 @@ const rabenClub=(()=>{
     addEventListener('keydown',key,true);
     dispose=()=>{
       cancelAnimationFrame(frameId);removeEventListener('keydown',key,true);
-      session.close();panel.classList.remove('cabinet','match');options.replaceChildren()
+      session.close();panel.classList.remove('cabinet','match','cupLeg');options.replaceChildren()
     };
     frameId=requestAnimationFrame(frame);session.button.focus({preventScroll:true});panel.scrollTop=0
   }
-  return {start,stop,story,portrait}
+  const cup=createRabenCup({score,enricoAim,start});
+  return {start,stop,story,portrait,cup}
 })();
 
 
@@ -4771,10 +4991,15 @@ const pubRoom=(()=>{
         })
       }
       if(!localRoom()&&!kebap&&!jig)jig=pubMusic();
-      source=audio.createBufferSource();source.buffer=localRoom()?locals.music(room,audio):kebap?loop:jig;source.loop=true;
+      source=audio.createBufferSource();source.buffer=room===raven&&rabenClub.cup.party?rabenClub.cup.soundtrack(audio):localRoom()?locals.music(room,audio):kebap?loop:jig;source.loop=true;
       source.playbackRate.value=eiche ? .94 : 1;
       source.connect(audio.destination);source.start(0,eiche?jig.duration/2:0)
     }catch{source=null}
+  }
+  function cupMusic(){
+    if(!inside||room!==raven)return;
+    if(source){source.stop();source.disconnect();source=null}
+    startMusic()
   }
   function stopMusic(){
     if(source){source.stop();source.disconnect();source=null}
@@ -4784,7 +5009,7 @@ const pubRoom=(()=>{
     eiche=kind==='eiche';kebap=kind==='kebap';room=kind==='kiosk'?kiosk:kind==='hira'?hall:kind==='shell'?fuel:kind==='reise'?office:kebap?shop:eiche?oak:raven;
     keys.clear();city.disarm();$('comic').hidden=true;
     if(localRoom())locals.reset();
-    guest=localRoom()?{x:room.spawn[0],y:room.spawn[1],face:0,walk:0}:room===fuel?{x:456,y:187,face:0,walk:0}:room===office?{x:412,y:201,face:0,walk:0}:{x:kebap?606:eiche?130:195,y:kebap?330:eiche?112:235,face:kebap?-Math.PI/2:eiche?Math.PI:0,walk:0};camX=guest.x;camY=guest.y;
+    guest=kind==='cup'?{x:962,y:171,face:.85,walk:0}:localRoom()?{x:room.spawn[0],y:room.spawn[1],face:0,walk:0}:room===fuel?{x:456,y:187,face:0,walk:0}:room===office?{x:412,y:201,face:0,walk:0}:{x:kebap?606:eiche?130:195,y:kebap?330:eiche?112:235,face:kebap?-Math.PI/2:eiche?Math.PI:0,walk:0};camX=guest.x;camY=guest.y;
     overview=false;fillRoom();bg=decor(city.people);inside=true;
     document.body.classList.add('inPub');if(room===raven)gamePhone.insideHint();
     if(localRoom()||kebap||eiche||room===raven)startMusic();
@@ -4792,6 +5017,7 @@ const pubRoom=(()=>{
   }
   let seated=null;
   function exit(){
+    if(room===raven)rabenClub.cup.leave();
     if(kebap||room===hall){adventure.packTray();seated=null}
     glasses.clear();drinkName='';sips=0;sipTime=0;$('sip').hidden=$('glassDown').hidden=true;
     if(room===office)adventure.travelOffice.stop();
@@ -5486,6 +5712,7 @@ const pubRoom=(()=>{
     function oval(x,y,w,h,color){
       c.beginPath();c.ellipse(x,y,w,h,0,0,TAU);c.fillStyle=color;c.fill()
     }
+    rabenClub.cup.crowd(t,unit,tag);
     drawCitizen(c,251,96,34,Math.PI+.09*Math.sin(t),0,16,'#a33945');
     oval(251,100,7,6,'#562b23');oval(251,94,5,4,'#e69a54');
     oval(251,92,4.7,4.2,'#763e27');oval(249,91,2,1,'#b87140');
@@ -5578,12 +5805,14 @@ const pubRoom=(()=>{
     const dSlot=Math.min(...slots.map(b=>rectDist(x,y,b)));
     if(dPeter<36&&dPeter<=dSlot+6)return 'peter';
     if(x<571&&dSlot<34)return 'slots';
-    if(dartBoards.some(b=>rectDist(x,y,b)<37)||Math.hypot(x-enrico[0],y-enrico[1])<34)return 'dart';
+    const byBoard=dartBoards.some(b=>rectDist(x,y,b)<37);
+    if(Math.hypot(x-enrico[0],y-enrico[1])<34||byBoard&&rabenClub.cup.running)return 'enrico';
+    if(byBoard)return 'dart';
     if(rectDist(x,y,bars[3])<48)return 'bar';
     if(bars.slice(0,3).some(b=>rectDist(x,y,b)<52))return 'marina'
   }
   function actionKind(){
-    const kind=interaction();
+    const kind=interaction();if(kind==='enrico')return kind;
     if(room===raven&&!kind&&stickers.pubSticker(guest)>=0)return 'sticker';
     if(!document.body.classList.contains('phoneUI')||kind==='exit')return kind;
     if(drinkName&&nearestSurface(false))return sipTime>0?'busy':'put';
@@ -5602,6 +5831,7 @@ const pubRoom=(()=>{
     if(kind==='put')return sips?'Glas abstellen':'Leeres Glas abstellen';
     if(kind==='pick')return 'Glas nehmen';
     if(eiche&&kind==='slots')return 'Eichen-Trio spielen';
+    if(kind==='enrico')return rabenClub.cup.running?'Turnierbaum · Enrico':'Mit Enrico reden';
     if(eiche&&kind==='dart')return 'E-Dart · 501';
     if(kind==='sit')return 'An den Tisch setzen';
     if(kind==='stand')return 'Aufstehen';
@@ -5633,6 +5863,7 @@ const pubRoom=(()=>{
     if(kind==='put'||kind==='pick')putGlass();
     else if(kind==='exit')exit();
     else if(kind==='peter')adventure.talkPeter();
+    else if(kind==='enrico')adventure.enrico();
     else if(kind==='slots'||kind==='dart')adventure.play(kind);
     else if(kind==='sit'){
       const chair=nearestChair();
@@ -5677,7 +5908,7 @@ const pubRoom=(()=>{
     c.save();c.beginPath();c.rect(0,top-4,W,roomH+8);c.clip();
     c.translate(W/2-centerX*unit,top+roomH/2-centerY*unit);c.scale(unit,unit);
     c.imageSmoothingEnabled=true;
-    c.drawImage(bg,...origin,...bounds);if(room===raven)stickers.drawPub();drawGlasses();drawPatrons(unit,centerX,centerY,top,roomH,phone||wide);
+    c.drawImage(bg,...origin,...bounds);if(room===raven)stickers.drawPub();drawGlasses();if(room===hall||eiche)gamePhone.album.draw(eiche?'eiche':'hira');drawPatrons(unit,centerX,centerY,top,roomH,phone||wide);
     if(eiche){
       drawCitizen(c,302,119,34,Math.PI/2+.1*Math.sin(performance.now()/960),0,16,'#228674');
       c.fillStyle='#45241d';c.beginPath();c.arc(296,119,7,0,TAU);c.fill();
@@ -5725,8 +5956,8 @@ const pubRoom=(()=>{
     if(performance.now()>comicUntil)$('comic').hidden=true
   }
   $('sip').onclick=drink;$('glassDown').onclick=putGlass;
-  return {get kiosk(){return room===kiosk},get hira(){return room===hall},get shell(){return room===fuel},get kebap(){return kebap},get eiche(){return eiche},enter,exit,move,action,prompt,draw,pour,get holding(){return sips>0},
-    overview(){overview=!overview},ownStickerInfo(){return room===raven?stickers.ownPubLabel(guest):''},get inside(){return inside}}
+  return {cupMusic,get kiosk(){return room===kiosk},get hira(){return room===hall},get shell(){return room===fuel},get kebap(){return kebap},get eiche(){return eiche},enter,exit,move,action,prompt,draw,pour,get holding(){return sips>0},
+    overview(){overview=!overview},ownStickerInfo(){return room===raven?stickers.ownPubLabel(guest):''},get albumPoint(){return room===hall||eiche?{room:eiche?'eiche':'hira',x:guest.x,y:guest.y}:null},get inside(){return inside}}
 })();
 
 
@@ -6286,6 +6517,7 @@ const adventure=(()=>{
   }
   function progress(){
     if(!mission)return;
+    if(mission.type==='schaff')return gamePhone.business.progress();
     if(!mission.type){formAction();city.updatePanel();return}
     const d=Math.hypot(pos.x-mission.x,pos.y-mission.y),taxi=mission.type==='taxi';
     if(taxi&&(!driving||car.model!=='taxi')){say('TAXI','Steig wieder in dein Taxi ein.');return}
@@ -6345,6 +6577,7 @@ const adventure=(()=>{
   }
   function action(){
     if(!active||mapOpen||panel.open||city.detained)return;
+    if(gamePhone.album.collect()){wallet();return}
     if(pubRoom.inside){pubRoom.action();return}
     if(city.wanted){say('FAHNDUNG','Schüttle erst die Streifen ab.');return}
     if(mission){progress();return}
@@ -6370,7 +6603,11 @@ const adventure=(()=>{
     if(!active||mapOpen||panel.open||city.wanted||city.armed){el.hidden=true;return}
     const p=spot();
     let t='';
-    if(pubRoom.inside)t=pubRoom.prompt();
+    if(gamePhone.album.near()>=0)t='Goldene Karte einsammeln';
+    else if(pubRoom.inside)t=pubRoom.prompt();
+    else if(mission?.type==='schaff'){
+      if(Math.hypot(pos.x-mission.x,pos.y-mission.y)<=5)t=driving&&Math.abs(carSpeed)>1.4?'Anhalten':mission.pickup?'Bei '+mission.job.sender+' abholen':'An '+mission.job.recipient+' übergeben'
+    }
     else if(mission&&Math.hypot(pos.x-mission.x,pos.y-mission.y)<(mission.type?8.5:6))t=mission.type==='taxi'?(mission.pickup?'Gast aufnehmen':'Gast absetzen'):mission.type==='pizza'?'Pizza abgeben':'Formular abgeben';
     else if(mission)t='';
     else if(gamePhone.dating.hint())t=gamePhone.dating.hint();
@@ -6386,10 +6623,11 @@ const adventure=(()=>{
     hint();gamePhone.dating.draw();
     if(!mission)return;
     const dx=mission.x-pos.x,dy=mission.y-pos.y,d=Math.hypot(dx,dy);
-    const name=mission.type==='taxi'?(mission.pickup?'ABHOLUNG':'TAXI'):mission.type==='pizza'?'LIEFERUNG':'FORMULAR 27B';
+    if(mission.type==='schaff')gamePhone.business.draw();
+    const name=mission.type==='schaff'?(mission.pickup?'ABHOLEN':'BRINGEN'):mission.type==='taxi'?(mission.pickup?'ABHOLUNG':'TAXI'):mission.type==='pizza'?'LIEFERUNG':'FORMULAR 27B';
     setText($('missionHUD'),name+' · '+(mission.street?mission.street+' · ':'')+Math.round(d)+' m · '+cash+' €');
     const x=sx(mission.x),y=sy(mission.y);
-    if(mission.pickup&&city.people&&d<70)drawCitizen(c,x+zoom*.44,y,Math.max(11,zoom*1.41),mission.a,0,9,'#dc8442');
+    if(mission.type==='taxi'&&mission.pickup&&city.people&&d<70)drawCitizen(c,x+zoom*.44,y,Math.max(11,zoom*1.41),mission.a,0,9,'#dc8442');
     if(d>10){
       c.save();c.translate(sx(pos.x),sy(pos.y));c.rotate(Math.atan2(dy,dx));c.translate(48,0);
       c.fillStyle='#ffcb54';c.strokeStyle='#322236';c.lineWidth=2;c.beginPath();c.moveTo(10,0);c.lineTo(-5,-6);c.lineTo(-2,0);c.lineTo(-5,6);c.closePath();c.fill();c.stroke();c.restore()
@@ -6405,7 +6643,7 @@ const adventure=(()=>{
   $('bagBtn').onclick=bag;$('actHint').onclick=action;
   wallet();
   const travelOffice=selectedTravel({open,item,options,panel,info,inventory,shut});
-  return {savedBag:()=>[...inventory],restoreBag(items){
+  return {wallet,savedBag:()=>[...inventory],restoreBag(items){
     if(!Array.isArray(items))return;
     inventory.clear();
     for(const entry of items)if(Array.isArray(entry)&&typeof entry[0]==='string'&&Number.isInteger(entry[1])&&entry[1]>0)inventory.set(entry[0],entry[1]);
@@ -6414,6 +6652,7 @@ const adventure=(()=>{
     kioskCounter:()=>store('Schwalbacher Kiosk',menus.market),shellCounter:()=>store('Shell Select',menus.market),travelOffice,endTaxi:end,dismissEntry,draw,action,hint,arrest,bag,talkPeter,smoke,
     kebapCounter,packTray,eatAtTable,get tray(){return tray},
     counter:marina=>store(pubRoom.eiche?'Kult Eiche':'Zum Raben',needs.drinks,false,marina),
+    enrico:()=>rabenClub.cup.menu({open,panel,info,options,item,wallet,shut}),
     play:kind=>rabenClub.start(kind,{open,panel,info,options,item,wallet}),
     get locked(){return panel.open||pubRoom.inside},get panel(){return welcome.open||panel.open||(order.open&&order.classList.contains('consuming'))}}
 })();
@@ -7460,6 +7699,378 @@ function createTaunusMatch({page,close,ride,restriction,openPhone}){
 
 
 
+// Private local economy. Online mode shares stickers only.
+function createTownApps({page,open,close,restriction}){
+  const cycle=180,owned=new Map();
+  let elapsed=0,completed=0,earnings=0,receipt='',lastJob='',filter='Alle';
+  const sites=new Map(),num=n=>(n>0?'+':'')+n+' €';
+  function add(id,name,kind,price,rate,art,quote){
+    sites.set(id,{id,name,kind,price,rate,art,quote})
+  }
+  add('kiosk','Schwalbacher Kiosk','Handel',110,9,'bag','Das Paketlager ist voll. Der Umsatz kommt vom Kaffee beim Suchen.');
+  add('petro','Pizza Petro','Gastro',175,13,'pizza','Der Ofen läuft. Für die letzte Meile haben wir dich.');
+  add('city','City Kebap Haus','Gastro',245,18,'mehmet','Mehmet fragt schon mal, ob du die Rendite mitnehmen willst.');
+  add('forst','Zum Forsthaus','Gastro',310,21,'Diplomatenplatte','Die Diplomatenteller laufen besser als die Friedensgespräche.');
+  add('hira','Historisches Rathaus','Gastro',480,31,'Handkäs','Hier geht ein Handkäs schneller durch als jeder Antrag.');
+  add('raben','Zum Raben','Kneipe',370,26,'marina','Marina bleibt Chefin. Du darfst den Deckel unterschreiben.');
+  add('eiche','Kult Eiche','Kneipe',270,19,'diana','Diana verkauft nur Getränke. Das ist Absicht.');
+  add('shell','Shell am Westring','Handel',650,42,'car','Der Gewinn kommt aus dem Shop. Vor allem aus den belegten Brötchen.');
+  add('eingang','Naturbad Schwalbach','Freizeit',140,-8,'activities','Minusgeschäft! Das Wasser ist kostenlos. Der Rest leider nicht.');
+  add('sport','Sportplatz','Freizeit',220,11,'clubs','Der Kiosk am Spielfeldrand finanziert die Kreide für die Linien.');
+  const listings=[
+    [197504738,'REWE · Marktplatz',560,37],[252264668,'REWE · Süd',510,34],
+    [170269405,'Aldi Süd',510,33],[38228522,'PENNY Schwalbach',390,26],
+    [235477127,'Lidl · Süd',460,30],[150906035,'Lidl · Ost',475,31],
+    [2928016002,'Mis Supermarkt',255,17],[7327702875,'Netto Marken-Discount',430,29],
+    [10902199332,'Jimmy’s Treff',290,22,'Kneipe','pub'],
+    [2648195877,'Eiscafe Dolomiti',165,12,'Gastro','food'],
+    [253288242,'Limes-Apotheke',380,25,'Handel','town'],
+    [252596187,'Taunus Apotheke',405,27,'Handel','town'],
+    [8192269604,'Woolworth',520,36,'Handel','bag'],
+    [1826656523,'Blumen Buchholz',90,7,'Handel','town'],
+    [3288024708,'Arslan Schreibwaren',75,6,'Handel','form'],
+    [10819967238,'FRISTO Getränkemarkt',330,23,'Handel','Bier']
+  ];
+  for(const [id,name,price,rate,kind='Supermarkt',art='bag'] of listings){
+    const poi=D.p.find(p=>p[4]===id);if(!poi)continue;
+    add(String(id),name,kind,price,rate,art,kind==='Supermarkt'?'Der Pfandautomat hat heute nur zwei Flaschen abgelehnt. Ein Rekord.':
+      ({Handel:'Laufkundschaft inklusive. Die Baustelle vor der Tür ist nur vorübergehend. Seit 2008.',Kneipe:'Aus einem schnellen Feierabendbier werden hier regelmäßig drei.',Gastro:'Die Schlange vor dem Laden ist unsere beste Werbung.'})[kind]);
+    sites.get(String(id)).xy=[poi[2],poi[3]]
+  }
+  function point(id){
+    const s=sites.get(id);
+    // Pitch 13044536, west of the outdoor pool.
+    const [x,y]=s.xy||(id==='sport'?[-774.2,37.64]:id==='hira'?hallSite.entry:placesArt.entries.get(id).xy);
+    const v=safePoint(x,y);
+    return {...v,street:s.name}
+  }
+  function stopAt(id){
+    const q=point(id);
+    for(const radius of [1.6,2.8,4,0,6,9]){
+      for(let i=0;i<12;i++){
+        const x=q.x+radius*Math.cos(i*Math.PI/6),y=q.y+radius*Math.sin(i*Math.PI/6);
+        if(!city.walkBlocked(x,y))return {x,y,street:q.street}
+      }
+    }
+    return q
+  }
+  function balance(){
+    $('phoneMoney').textContent=cash+' €';adventure.wallet();
+    document.dispatchEvent(new Event('ss-save'))
+  }
+  function tick(dt){
+    if(!owned.size||!active||mapOpen||document.hidden||adventure.panel)return;
+    elapsed+=dt;if(elapsed<1)return;
+    const seconds=Math.floor(elapsed);elapsed-=seconds;
+    let due=0,count=0;
+    for(const [id,left] of owned){
+      const next=left-seconds;
+      if(next<=0){due+=sites.get(id).rate;count++}
+      owned.set(id,next<=0?cycle+next:next)
+    }
+    if(!count)return;
+    const delta=Math.max(-cash,due);cash+=delta;earnings+=delta;
+    receipt=count+(count===1?' Betrieb · ':' Betriebe · ')+num(delta)+(due<delta?' · Verlust auf Guthaben begrenzt':'');
+    balance();if(!mission&&!pubRoom.inside)say('IMMOTAUNUS',receipt)
+  }
+  function state(){return {owned:[...owned],completed,earnings,lastJob,receipt}}
+  function restore(s){
+    owned.clear();elapsed=0;
+    for(const row of s?.owned||[])if(Array.isArray(row)&&sites.has(row[0])&&row[1]>0&&row[1]<=cycle)owned.set(row[0],Number(row[1]));
+    completed=s?.completed||0;earnings=s?.earnings||0;lastJob=s?.lastJob||'';receipt=s?.receipt||''
+  }
+  function el(root,tag,txt='',cls=''){
+    const node=document.createElement(tag);node.className=cls;node.textContent=txt;root.append(node);return node
+  }
+  function button(root,label,run,cls=''){
+    const b=el(root,'button',label,cls);b.type='button';b.onclick=run;b.disabled=!run;return b
+  }
+  function app(id,name,path,render){
+    const root=el($('phoneScroll'),'section','','townApp');root.id=id;root.hidden=true;
+    const tab=button($('phoneApps'),name,()=>{page(id);render()});tab.id=id+'Tab';
+    const icon=document.createElement('b');
+    icon.innerHTML='<svg viewBox="0 0 32 32" width="70%" height="70%" fill="none" stroke="#fff3d4" stroke-width="2.4" stroke-linejoin="round"><path d="'+path+'"/></svg>';
+    tab.prepend(icon);return root
+  }
+  const estate=app('immo','ImmoTaunus','M3 16 16 4 29 16M7 13v15h18V13M13 28V18h6v10',()=>market());
+  const jobs=app('schaff','SchaffWas','M3 10h26v17H3zM11 10V5h10v5M3 15l13 5 13-5M16 17v6',()=>jobList());
+  function header(root,title,art,caption){
+    root.replaceChildren();$('phoneScroll').scrollTop=0;
+    const head=el(root,'div','','bizHero'),pic=el(head,'div');
+    drawIntroArt(pic,art);
+    pic.innerHTML=pic.innerHTML.replaceAll('comic',root.id+'Panel');pic.querySelector('svg').setAttribute('preserveAspectRatio','xMidYMid slice')
+    const words=el(head,'div');el(words,'small',root===estate?'IMMO TAUNUS':'SCHAFF WAS');
+    el(words,'h2',title);el(words,'strong',caption)
+  }
+  function bubble(root,who,msg,mine=false){
+    const b=el(root,'div','','bizBubble'+(mine?' mine':''));el(b,'strong',who);el(b,'span',msg)
+  }
+  function market(){
+    const total=[...owned.keys()].reduce((v,id)=>v+sites.get(id).rate,0);
+    header(estate,'ImmoTaunus','town',owned.size+' im Besitz · '+num(total)+' / 3 Min.');
+    el(estate,'p','Abrechnung je Betrieb nach 3 aktiven Spielminuten. Verluste höchstens bis 0 €. Besitz gilt für diesen Spielstand.');
+    if(receipt)el(estate,'p','Letzte Buchung · '+receipt,'bizNote');
+    const filters=el(estate,'div','','bizFilters');
+    for(const type of ['Alle','Besitz','Gastro','Kneipe','Supermarkt','Handel','Freizeit'])
+      button(filters,type,()=>{filter=type;market()},filter===type?'accent':'');
+    const list=[...sites.values()].filter(s=>filter==='Alle'||filter===s.kind||filter==='Besitz'&&owned.has(s.id)).sort((a,b)=>a.price-b.price);
+    if(!list.length)el(estate,'p','Noch keine Betriebe. Schau unter „Alle“ nach deinem ersten Laden.');
+    for(const s of list){
+      const b=button(estate,'',()=>detail(s),'bizLine');
+      el(b,'strong',s.name);el(b,'span',num(s.rate),s.rate<0?'minus':'plus');
+      el(b,'small',s.kind+' · '+(owned.has(s.id)?'Deins · noch '+owned.get(s.id)+' s':s.price+' €'))
+    }
+  }
+  function detail(s,confirm=false){
+    const mine=owned.has(s.id),price=mine?Math.floor(s.price*.7):s.price;
+    header(estate,s.name,s.art,num(s.rate)+' alle 3 Min.');
+    bubble(estate,'Maklerbüro Taunus',s.quote);
+    const verb=mine?'Verkaufen':'Kaufen',can=mine||cash>=price;
+    el(estate,'p',(mine?'Rückkauf zu 70 %':'Kaufpreis')+' · '+price+' €'+(can?' · Danach '+(cash+(mine?price:-price))+' €':' · Dir fehlen '+(price-cash)+' €'));
+    if(confirm)bubble(estate,'Vertrag',mine?'Du gibst den Betrieb und seine künftigen Einnahmen ab.':s.rate<0?'Du verpflichtest dich, das Defizit zu tragen. Wirklich kaufen?':'Der Betrieb gehört nach Zahlung dir. Unterschreiben?');
+    button(estate,confirm?'Vertrag unterschreiben · '+price+' €':verb+' · '+price+' €',!can?null:()=>{
+      if(!confirm)return detail(s,true);
+      if(owned.has(s.id)!==mine||!mine&&cash<price)return market();
+      if(mine)owned.delete(s.id);else owned.set(s.id,cycle);
+      cash+=mine?price:-price;receipt=s.name+' · '+num(mine?price:-price);balance();
+      header(estate,mine?'Verkauft!':'Schlüsselübergabe',s.art,s.name);
+      bubble(estate,'ImmoTaunus',mine?'Der Erlös ist auf deinem Konto.':s.rate<0?'Glückwunsch. Du bist jetzt der kommunale Haushalt.':'Der Laden gehört dir. Erste Abrechnung in drei Spielminuten.');
+      button(estate,'Zum Markt',market,'accent')
+    },'accent');
+    if(!confirm&&!pubRoom.inside)button(estate,'Auf der Karte markieren',()=>{
+      const q=point(s.id);close();setTarget([s.name,'shop',q.x,q.y]);showMap(true)
+    });
+    button(estate,confirm?'Abbrechen':'Zurück',()=>confirm?detail(s):market())
+  }
+  // Title, pickup, delivery, sender, recipient, comic, request, reply.
+  const offers=[
+    ['Die digitale Akte','3288024708','hira','Frau Heft','Herr Schmitt','form','Bring die ausgedruckte Digitalstrategie ins historische Rathaus. Bitte nicht knicken, der QR-Code ist auf Seite 83.','Super. Jetzt scanne ich das Ganze wieder ein.'],
+    ['Auswärtsbier','raben','eiche','Marina','Diana','Bier','Diana braucht den Leergutschlüssel. Hängt am Flaschenöffner. Der hängt an der Kiste. Nimm die Kiste mit.','Den Schlüssel hab ich. Jetzt fehlt nur noch das Leergut.'],
+    ['Die Mietpreisbremse','kiosk','city','Buggy','Mehmet','bag','Bei mir liegt ein Paket für Mehmet. Aufschrift „Mietpreisbremse“. Ist erstaunlich leicht.','Nur die Bedienungsanleitung? Die Bremse kommt bestimmt nach.'],
+    ['Haushaltsloch','hira','eingang','Frau Kasse','Bademeister Uwe','activities','Bring das Flickzeug zum Naturbad. Im Haushalt ist schon wieder ein Loch.','Hervorragend. Fürs Becken nehmen wir dann den Nachtragshaushalt.'],
+    ['Schiri in Not','sport','kiosk','Trainer Rudi','Bagira','clubs','Bring die defekte Pfeife zur Retoure. Sie funktioniert nur bei Fouls vom Gegner.','Laut Hersteller ist das die Heimspiel-Edition.'],
+    ['Kalte Koalition','2648195877','10902199332','Gina','Jimmy','food','Drei Kugeln Eis zu Jimmy. Jede Sorte will ganz oben sitzen.','Eine stabile Mehrheit aus Vanille und Schoko. Zitrone ist ausgetreten.'],
+    ['Wende beim Verkehr','shell','petro','Manni','Petro','car','Die neue Radwegplanung muss zu Petro. Er hat als Einziger einen Tisch für den ganzen Plan.','Die Strecke endet mitten in meiner Küche. Immerhin gibt es hier Parkplätze.'],
+    ['Sondersitzung','petro','forst','Petro','Frau Vorsitz','pizza','Die Pizza zur Sitzung der AG „Kürzere Sitzungen“ muss los. Die sitzen schon seit gestern.','Perfekt. Über die Verteilung stimmen wir nach der Mittagspause ab.'],
+    ['Einmal danke sagen','1826656523','raben','Lilli','Marina','marina','Bring Marina diesen Strauß vom Stammtisch. Bitte sag ihr, wir kommen heute wirklich nur auf eins.','Die meinen ein Fass, oder?'],
+    ['Transparenzoffensive','8192269604','197504738','Toni','Frau Klar','bag','Bring die Milchglasfolie zur Bürgersprechstunde am REWE.','Endlich kann der Ausschuss für Transparenz ungestört arbeiten.']
+  ].filter(j=>sites.has(j[1])&&sites.has(j[2]));
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  function offer(row){
+    const [title,from,to,sender,recipient,art,request,reply]=row;
+    const a=stopAt(from),b=stopAt(to),meters=Math.round(distance(a,b));
+    return {title,a,b,sender,recipient,art,request,reply,meters,pay:15+Math.round(meters/24)}
+  }
+  function jobList(){
+    if(mission?.type==='schaff')return chat(mission.job);
+    header(jobs,'SchaffWas','taxi',completed+' erledigt');
+    if(lastJob)el(jobs,'p','Zuletzt · '+lastJob,'bizNote');
+    const blocked=restriction()||(pubRoom.inside?'Geh zum Annehmen nach draußen.':'');
+    el(jobs,'p',blocked||'Zu Fuß oder mit Auto. An der Markierung anhalten und Aktion drücken. Manche Empfänger handeln nach.');
+    const sorted=offers.map(offer).sort((a,b)=>distance(pos,a.a)-distance(pos,b.a));
+    for(const j of sorted){
+      const b=button(jobs,'',()=>chat(j),'bizLine');
+      el(b,'strong',j.title);el(b,'span',j.pay+' €','plus');
+      el(b,'small',j.a.street+' → '+j.b.street);
+      el(b,'small',Math.round(distance(j.a,pos))+' m zur Abholung · '+j.meters+' m Lieferung')
+    }
+  }
+  function chat(j){
+    const current=mission?.job===j;
+    header(jobs,j.title,j.art,j.pay+' € · '+j.meters+' m');
+    bubble(jobs,j.sender,j.request);
+    el(jobs,'p',j.a.street+' → '+j.b.street,'bizNote');
+    if(!current){
+      const blocked=restriction()||(pubRoom.inside?'Bitte draußen annehmen.':'');
+      if(blocked)el(jobs,'p',blocked);
+      button(jobs,'Mach ich für '+j.pay+' €',blocked?null:()=>{
+        if(restriction()||pubRoom.inside)return;
+        j.bargain=Math.random()<.45;
+        mission={...j.a,type:'schaff',pickup:true,job:j};
+        city.updatePanel();chat(j)
+      },'accent');
+      button(jobs,'Andere Jobs',jobList);return
+    }
+    bubble(jobs,'Du','Mach ich für '+j.pay+' €.',true);
+    bubble(jobs,j.sender,'Abgemacht! Ich warte bei „'+j.a.street+'“.');
+    if(!mission.pickup){
+      bubble(jobs,'Du','Hab es abgeholt. Bin unterwegs!',true);
+      bubble(jobs,j.recipient,'Du findest mich bei „'+j.b.street+'“.')
+    }
+    if(j.arrived&&distance(pos,j.b)<=5&&(!driving||Math.abs(carSpeed)<=1.4)){
+      bubble(jobs,j.recipient,j.reply);
+      if(j.bargain){
+        const low=Math.floor(j.pay*.75),mid=Math.round((j.pay+low)/2);
+        bubble(jobs,j.recipient,'Die Buchhaltung hat spontan den Rotstift entdeckt. Gehen auch '+low+' €?');
+        button(jobs,'Na gut. '+low+' €',()=>pay(j,low,'Danke! Du rettest den Quartalsbericht.'));
+        button(jobs,'Treffen wir uns bei '+mid+' €?',()=>pay(j,mid,'Ein Kompromiss. Dafür gründen wir sonst drei Arbeitsgruppen.'),'accent');
+        button(jobs,'Abgemacht waren '+j.pay+' €!',()=>pay(j,j.pay,'Stimmt. Dann streiche ich die Kekse aus dem Budget.'))
+      }else button(jobs,'Übergeben · '+j.pay+' € kassieren',()=>pay(j,j.pay,'Hier ist dein Geld. Danke!'),'accent');
+      $('phoneScroll').scrollTop=$('phoneScroll').scrollHeight
+    }else{
+      button(jobs,mission.pickup?'Zur Abholung':'Zum Empfänger',close,'accent');
+      button(jobs,'Auftrag abbrechen',()=>{
+        bubble(jobs,'SchaffWas','Wirklich ohne Lohn abbrechen?');
+        button(jobs,'Ja, abbrechen',()=>{if(mission?.job===j)adventure.endTaxi();jobList()});
+        button(jobs,'Weiterarbeiten',()=>chat(j));
+        $('phoneScroll').scrollTop=$('phoneScroll').scrollHeight
+      })
+    }
+  }
+  function pay(j,sum,reply){
+    if(mission?.job!==j||!j.arrived||distance(pos,j.b)>5)return;
+    cash+=sum;completed++;lastJob=j.title+' · +'+sum+' €';
+    adventure.endTaxi();balance();
+    header(jobs,'Erledigt!',j.art,'+'+sum+' €');
+    bubble(jobs,j.recipient,reply);button(jobs,'Weitere Jobs',jobList,'accent');button(jobs,'Zurück ins Spiel',close)
+  }
+  function progress(){
+    const j=mission.job;
+    if(distance(pos,mission)>5){say('SCHAFFWAS',mission.street+' · '+Math.round(distance(pos,mission))+' m');return}
+    if(driving&&Math.abs(carSpeed)>1.4){say('SCHAFFWAS','Bitte erst anhalten.');return}
+    if(mission.pickup){
+      mission={...j.b,job:j,type:'schaff',pickup:false};
+      say(j.sender,'Danke! Jetzt zu '+j.recipient+' · '+j.b.street)
+    }else{
+      j.arrived=true;open();page(jobs.id);chat(j)
+    }
+  }
+  function draw(){
+    const {job:j,pickup}=mission;
+    for(const [q,who,id,next] of [[j.a,j.sender,12,pickup],[j.b,j.recipient,25,!pickup]]){
+      if(!pickup&&q===j.a)continue;
+      const x=sx(q.x),y=sy(q.y);
+      if(x<-45||x>W+45||y<-45||y>H+70)continue;
+      const unit=Math.max(15,zoom*1.52);
+      c.save();drawCitizen(c,x,y,unit,Math.atan2(pos.x-q.x,q.y-pos.y),0,id,next?'#ff785f':'#7a69d6');
+      c.font='bold 12px system-ui';c.textAlign='center';c.textBaseline='middle';
+      const w=c.measureText(who).width+16,top=y-unit*.87-21;
+      c.fillStyle='#24152f';c.fillRect(x-w/2,top,w,19);
+      c.fillStyle=next?'#ffcb71':'#dbcdff';c.fillText(who,x,top+9);
+      c.restore()
+    }
+  }
+  return {state,restore,tick,progress,draw}
+}
+
+
+// The last field indexes the original 5 × 4 sheet, independent of collection order.
+function createAlbum(page){
+  const plaza=marketSquare.xy;
+  const cards=[
+    ['Peter Nikolaus Specht','1860–1958','Bürgermeister von 1913 bis 1930. Schwalbach verlieh ihm 1951 die Ehrenbürgerwürde.','Im Flur des historischen Rathauses',['hira',292,215],0],
+    ['J. Elmer Spyglass','1877–1957','Der US-amerikanische Sänger arbeitete am amerikanischen Generalkonsulat in Frankfurt.','Vor der Musikschule',plaza(134,-12),1],
+    ['Jakob Adam','1884–1955','Der Gemeindevertreter wurde 1956 posthum zum Ehrenbürger ernannt.','Am Bürgerhaus zur Platzseite',plaza(79,35),2],
+    ['Georg Leber','1920–2012','Der Bundesminister eröffnete 1970 die Limesbahn.','Am oberen Zugang zur S-Bahn',plaza(26,5),3],
+    ['Johann Birkelbach','1880–1964','Betriebsrat und Politiker. Die Nationalsozialisten verfolgten ihn wegen seines politischen Engagements.','Westlich der Stadtbücherei',plaza(58,1),4],
+    ['Else Wolz','1908–1983','Die Schauspielerin wurde in Schwalbach geboren und stand auf der Bühne und vor der Kamera.','An der Ostseite des Bürgerhauses',plaza(116,28),5],
+    ['Joki Freund','1926–2012','Der Saxophonist lebte in Schwalbach und prägte den deutschen Modern Jazz.','In der Kult Eiche beim Dartautomaten',['eiche',423,302],6],
+    ['Hans Weilbächer','1933–2022','Der Eintracht-Spieler und deutsche Nationalspieler wohnte viele Jahre in Schwalbach.','Auf dem Sportplatz westlich des Naturbads',[-808,-17],7],
+    ['Holger Trimhold','geb. 1953','Der frühere Bundesligaspieler trainierte von 1991 bis 1994 den FC Schwalbach.','Bei der Trainerbank am Spielfeldrand',[-824,17],11],
+    ['Norbert Nachtweih','geb. 1957','Nach Stationen bei Eintracht Frankfurt und Bayern München spielte er auch beim FC Schwalbach.','Am Vereinsheim auf der Naturbadseite',[-729,-25],12],
+    ['Nico Frommer','geb. 1978','Während seiner Zeit bei Eintracht Frankfurt wohnte der Profifußballer in Schwalbach.','An der Sportplatz-Zufahrt',[-716,5],18],
+    ['Thomas Mann','geb. 1946','Der Schwalbacher CDU-Politiker vertrat Deutschland viele Jahre im Europäischen Parlament.','Seitlich am neuen Rathaus',plaza(55,20),9],
+    ['Thomas Royen','geb. 1947','Der Mathematiker und Statistiker wurde mit dem Beweis der Gaußschen Korrelationsungleichung international bekannt.','Nahe der Sporthalle der Albert-Einstein-Schule',[-200,600],10],
+    ['Claudia Ludwig','geb. 1960','Fernsehmoderatorin, Tierschützerin und Kommunalpolitikerin in Schwalbach.','Im Grünen nördlich vom Naturbad',[-618,-19],13],
+    ['Joachim Helfer','geb. 1964','Der Schriftsteller wuchs in Schwalbach auf. Sein erster Roman heißt „Du Idiot“.','Auf der Platzseite der Bücherei',plaza(78,5),14],
+    ['Nele Neuhaus','geb. 1967','Die Autorin lässt in ihren Taunuskrimis auch Orte aus der Region lebendig werden.','In einer Gasse nahe der Alten Schule',[288,683],15],
+    ['Nancy Faeser','geb. 1970','Die in Schwalbach aufgewachsene Politikerin war von 2021 bis 2025 Bundesinnenministerin.','Am Rathauseingang beim runden Platz',plaza(97,41),16],
+    ['Sabrina Setlur','geb. 1974','Die deutsche Rapperin ist in Schwalbach aufgewachsen.','Beim Graffiti am südlichen Bahnzugang',plaza(39,36),17],
+    ['Hermann und Erwin Moos','Hermann 1925–2004 · Erwin 1931–2002','Die Brüder gehörten zu den Gründern des Radrennens „Rund um den Henninger-Turm“.','Am Fahrradständer auf dem Marktplatz',plaza(8,3),19],
+    ['Manfred Seel','1946–2014','Stadtarchiv · Nach seinem Tod ermittelten Behörden wegen des Verdachts mehrerer Tötungsdelikte. Ein Strafprozess gegen ihn fand nicht statt.','Beim Archiv auf der Rückseite des Rathauskomplexes',plaza(87,84),8]
+  ];
+  const art='album-40c936ca436a.png',awards={5:25,10:50,15:75,20:150};
+  const found=new Set(),paid=new Set(),spots=[];
+  const root=document.createElement('section'),tab=document.createElement('button'),toast=document.createElement('aside');
+  root.id='albumPage';root.hidden=true;$('phoneScroll').append(root);
+  tab.id='albumTab';tab.innerHTML='<b>✒</b>Autogramme';$('phoneApps').append(tab);
+  toast.id='albumFound';toast.hidden=true;toast.setAttribute('role','status');document.body.append(toast);
+  const el=(parent,type,txt,cls='')=>{const e=document.createElement(type);e.className=cls;e.textContent=txt;parent.append(e);return e};
+  function restore(state){
+    found.clear();paid.clear();
+    for(const i of state?.found||[])if(Number.isInteger(i)&&cards[i])found.add(i);
+    for(const n of [5,10,15,20])if(found.size>=n||state?.paid?.includes(n))paid.add(n);
+    if(!spots.length)for(const card of cards){
+      const [x,y,z]=card[4];
+      if(z!==undefined){spots.push({room:x,x:y,y:z});continue}
+      let p=safePoint(x,y);
+      for(let j=1;j<=24&&spots.some(q=>!q.room&&Math.hypot(p.x-q.x,p.y-q.y)<7);j++)
+        p=safePoint(x+Math.cos(j*2.4)*(7+j/2),y+Math.sin(j*2.4)*(7+j/2));
+      spots.push(p)
+    }
+  }
+  // Crop at the original panel edges. Replace its caption with accessible live text.
+  function card(parent,i){
+    const [name,,,,k]=cards[i],col=k%5,row=Math.floor(k/5);
+    const x=[8,316,619,926,1230][col],y=[85,317,548,779][row],w=[297,293,296,293,298][col],h=[190,189,188,206][row];
+    const box=el(parent,'div','','autoCard'),pic=el(box,'div','','autoArt');
+    if(!document.getElementById('albumSprite')){
+      const css=document.createElement('style');css.id='albumSprite';css.textContent='.autoArt{background-image:url("'+art+'")}';document.head.append(css)
+    }
+    pic.style.backgroundSize=153600/w+'% '+102400/h+'%';
+    pic.style.backgroundPosition=x*100/(1536-w)+'% '+y*100/(1024-h)+'%';
+    el(box,'strong',name);return box
+  }
+  function detail(i){
+    if(!found.has(i))return;
+    const top=$('phoneScroll').scrollTop;
+    root.replaceChildren();
+    el(root,'button','‹ Zum Album','albumBack').onclick=()=>{list();$('phoneScroll').scrollTop=top};
+    el(root,'h3',i===19?'Stadtarchiv · Kriminalfall':'Schwalbach Stories · Nr. '+(i+1));
+    card(root,i);el(root,'h3',cards[i][1]);el(root,'p',cards[i][2]);el(root,'small','Fundort · '+cards[i][3]);
+    $('phoneScroll').scrollTop=0
+  }
+  function list(){
+    root.replaceChildren();el(root,'h2','Autogramm-Album · '+found.size+'/20');
+    const bar=el(root,'progress','');bar.max=20;bar.value=found.size;
+    el(root,'p',found.size===20?'Schwalbacher Stadtkenner':'Goldene Karten zu Fuß mit E oder Aktion einsammeln.');
+    const milestones=el(root,'div','','autoMilestones');
+    for(const [n,v] of Object.entries(awards))el(milestones,'small',(paid.has(+n)?'✓ ':'')+n+' · '+v+' €',paid.has(+n)?'paid':'');
+    const grid=el(root,'div','','autoGrid');
+    cards.forEach((v,i)=>{
+      const b=el(grid,'button','');b.disabled=!found.has(i);
+      if(b.disabled){el(b,'div','?','silhouette');el(b,'small',v[3])}
+      else{card(b,i);b.onclick=()=>detail(i)}
+    })
+  }
+  tab.onclick=()=>{page(root.id);list()};
+  function locationNow(){return pubRoom.inside?pubRoom.albumPoint:pos}
+  function near(){
+    if(driving||mission||city.wanted||city.armed)return -1;
+    const p=locationNow();if(!p)return -1;
+    return spots.findIndex((q,i)=>!found.has(i)&&p.room===q.room&&Math.hypot(p.x-q.x,p.y-q.y)<(q.room?38:3.3))
+  }
+  let timer;
+  function collect(){
+    const i=near();if(i<0)return false;
+    found.add(i);const n=found.size,reward=paid.has(n)?0:awards[n]||0;
+    if(reward){cash+=reward;paid.add(n)}
+    document.dispatchEvent(new Event('ss-save'));
+    toast.replaceChildren();el(toast,'small',(i===19?'Archivfund':'Karte gefunden')+' · '+n+'/20'+(reward?' · +'+reward+' €':''));
+    card(toast,i);if(n===20)el(toast,'strong','Schwalbacher Stadtkenner');
+    toast.hidden=false;clearTimeout(timer);timer=setTimeout(()=>toast.hidden=true,3200);
+    return true
+  }
+  function draw(room){
+    const t=performance.now()/415;
+    for(let i=0;i<spots.length;i++){
+      const q=spots[i];if(found.has(i)||q.room!==room)continue;
+      const x=room?q.x:sx(q.x),y=room?q.y:sy(q.y);
+      if(!room&&(x< -48||x>W+48||y< -48||y>H+48))continue;
+      c.save();c.translate(x,y);const s=room?1:Math.min(1.7,Math.max(.66,zoom/17));c.scale(s,s);
+      c.translate(0,-7+2*Math.sin(t+i));c.rotate(-.16);
+      c.shadowColor='#ffba30';c.shadowBlur=10+6*Math.cos(t+i);
+      c.fillStyle='#ffcb48';c.fillRect(-8,-11,16,22);c.shadowBlur=0;
+      c.strokeStyle='#592747';c.lineWidth=1.6;c.strokeRect(-8,-11,16,22);
+      c.fillStyle='#60224e';c.fillRect(-6,-9,12,14);
+      c.fillStyle='#fff9b0';c.font='bold 12px system-ui';c.textAlign='center';c.fillText('★',0,2);
+      c.fillStyle='white';c.globalAlpha=.6+.4*Math.sin(3*t+i);c.fillRect(6,-15,2,10);c.fillRect(2,-11,10,2);c.restore()
+    }
+  }
+  return {draw,near,collect,restore,state:()=>({found:[...found],paid:[...paid]})}
+}
+
+
 // In-game phone. All rides use local destinations. No network, fare or account.
 const gamePhone=(()=>{
   const dialog=$('gamePhone'),show=$('openPhone'),rideTab=$('rideTab'),helpTab=$('guideTab');
@@ -7483,6 +8094,9 @@ const gamePhone=(()=>{
       'In Uber bringt dich ein Tipp kostenlos vor den gewählten Laden. Du kommst zu Fuß an. Dein Auto steht in der Nähe. Aktive Aufträge und Fahndungen sperren die Schnellreise.',
       'Öffne „Karte“ mit M oder tippe auf die Minikarte. Ziehe zum Verschieben und zoome mit zwei Fingern, dem Mausrad oder + und −. „Ich“, „Ziel“ und „Alle“ ändern den Ausschnitt.',
       'Suche einen Ort oder eine Straße oder tippe direkt auf die Karte. Türkis zeigt die Luftlinie zu deinem Ziel. Erst „Zum Ziel reisen“ versetzt dich dorthin. „Ziel löschen“ entfernt die Markierung.'],
+    ['ImmoTaunus und SchaffWas',
+      'ImmoTaunus zeigt Preise und Ertrag pro drei aktiven Spielminuten. Der Besitz wird lokal gespeichert. Das Naturbad verursacht laufende Kosten.',
+      'SchaffWas zeigt Nebenjobs nach Entfernung. Im Chat annehmen, bei der ersten Person abholen und zur zweiten bringen. Zu Fuß oder im stehenden Auto Aktion drücken. Über den Preis verhandelst du im Chat.'],
     ['Vereine und Aufkleber',
       'Wähle West Ham United, Eintracht Frankfurt, Kickers Offenbach, Holstein Kiel, Borussia Dortmund, den Hamburger SV, FC Bayern München, BSC Schwalbach oder FC Schwalbach.',
       'Tippe auf deinen Vereinszähler. Die Karte zeigt die 351 Stellen draußen, die Liste zuerst die offenen in deiner Nähe. Neun weitere findest du im Raben an den Wänden von Schankraum, Flur und Dartstube. Erneuere auch den Aufkleber deines eigenen Vereins.',
@@ -7597,12 +8211,18 @@ const gamePhone=(()=>{
     }
   }
   const dating=createTaunusMatch({page,close,ride,restriction,openPhone:open});
+  const business=createTownApps({page,open,close,restriction});
   const updateStickerTab=stickers.network.phone(page);
+  const album=createAlbum(page);
+  const newsTab=document.createElement('button'),news=document.createElement('section');
+  newsTab.id='newsTab';newsTab.innerHTML='<b>NEU</b>Änderungen';$('phoneApps').append(newsTab);
+  news.id='newsPage';news.hidden=true;$('phoneScroll').append(news);
+  newsTab.onclick=()=>{page('newsPage');controls.renderNews(news,true)};
   function page(id){
     $('phoneApps').hidden=!!id;
     $('phoneBack').hidden=!id;
     $('phoneScroll').hidden=!id;
-    for(const name of ['ridePage','phoneGuide','jobPage','taunusMatch','stickerBoard'])$(name).hidden=name!==id;
+    for(const name of ['ridePage','phoneGuide','jobPage','taunusMatch','stickerBoard','immo','schaff','newsPage','albumPage'])$(name).hidden=name!==id;
     $('phoneScroll').scrollTop=0;
     if(dialog.open)(id?$('phoneBack'):rideTab).focus({preventScroll:true})
   }
@@ -7626,7 +8246,7 @@ const gamePhone=(()=>{
       e.preventDefault();e.stopPropagation();if(!e.repeat)close()
     }
   });
-  return {open,dating,finishJob,notifyJob,insideHint(){if(task)say('AUFTRAG',task[2])},get visible(){return dialog.open}}
+  return {open,close,album,dating,business,finishJob,notifyJob,insideHint(){if(task)say('AUFTRAG',task[2])},get visible(){return dialog.open}}
 })();
 
 
@@ -8103,7 +8723,8 @@ function drawIntroArt(host,scene,using=false){
 }
 
 
-function createMainMenu(guideSteps,patchNotes,patchButton){
+function createMainMenu(guideSteps,releases,patchButton){
+  const patchNotes=Object.values(releases).flat();
   const page=$('start').querySelector('.menuPage'),net=stickers.network,teams=stickers.teams;
   const home=document.createElement('section'),top=document.createElement('header');
   top.id='storyTop';home.id='storyHome';
@@ -8202,24 +8823,30 @@ function createMainMenu(guideSteps,patchNotes,patchButton){
   function save(){
     if(!active||!selected||!Number.isFinite(pos.x)||!Number.isFinite(pos.y))return;
     const all=read(storage)||{},p=selected;
-    all[key(p)]={...p,x:pos.x,y:pos.y,cash,time:Date.now(),bag:adventure.savedBag(),levels:[0,1,2].map(needs.level)};
+    all[key(p)]={...p,x:pos.x,y:pos.y,cash,time:Date.now(),album:gamePhone.album.state(),business:gamePhone.business.state(),bag:adventure.savedBag(),levels:[0,1,2].map(needs.level)};
     if(!write(storage,all)&&!failed){failed=true;say('Spielstand','Der Browser konnte den Spielstand nicht speichern.')}
   }
+  document.addEventListener('ss-save',save);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
   window.addEventListener('pagehide',save);
   stickers.onChoose=i=>{
     selected={club:i,nickname:net.profile?.nickname||'',player_id:net.profile?.player_id||null};
     write(lastKey,selected);paint();
     if(accountLogin){account();return true}
+    gamePhone.album.restore((loading||read(storage)?.[key(selected)])?.album);
     view('play');
-    if(!loading)return false;
+    if(quickStart)controls.skipGuide();
+    if(!loading){
+      if(!quickStart)return false;
+      placesArt.visit('kiosk');return true
+    }
     const s=loading;loading=null;
     if(key(s)!==key(selected)){
       view('panel','Anderes Profil');line('p','Dieser Spielstand gehört zu einem anderen Profil.');return true
     }
     active=true;$('start').hidden=true;target=null;$('target').hidden=true;zoom=framedZoom(19);
     {
-      teleport(s.x,s.y);cash=s.cash;adventure.restoreBag(s.bag);needs.restore(s.levels);
+      teleport(s.x,s.y);cash=s.cash;gamePhone.business.restore(s.business);adventure.restoreBag(s.bag);needs.restore(s.levels);
       say('Spiel geladen',teams[i][1]+' · '+cash+' €')
     }
     return true
@@ -8227,6 +8854,92 @@ function createMainMenu(guideSteps,patchNotes,patchButton){
   $('stickerLogin').addEventListener('close',()=>{
     if(!net.profile){loading=null;accountLogin=false;selected=null;stickers.reset();view('play')}
   });
+  function renderNews(root,inGame=false){
+    root.replaceChildren();
+    const latest=read(lastKey);
+    const club=net.profile?.club??(teams[latest?.club]?latest.club:teams.findIndex(t=>t[0]==='BSC'));
+    if(inGame)line('h2','Was ist neu?',root);
+    line('p',inGame?'Klappe eine Änderung auf und spring direkt dorthin.':
+      'Direktstart · '+(net.profile?.nickname||'Lokal')+' · '+teams[club][1]+'. Ein vorhandener Spielstand dieses Profils wird geladen.',root);
+    function jump(id){
+      if(!inGame){
+        if(id==='account')return account();
+        if(id==='wiki')return wiki();
+        if(id==='load')return saves();
+        if(id==='settings')return $('setupStart').click();
+        const p=net.profile||{club};
+        loading=read(storage)?.[key(p)]||null;accountLogin=false;
+        quickStart=true;
+        try{stickers.choose(club)}finally{quickStart=false}
+        if(!active)return
+      }
+      const tabs={album:'albumTab',news:'newsTab',immo:'immoTab',work:'schaffTab',dating:'matchTab',wiki:'guideTab',account:net.profile?'stickerTab':'guideTab'};
+      if(tabs[id]){
+        if(!inGame)gamePhone.open();
+        $(tabs[id]).click();return
+      }
+      if(inGame)gamePhone.close();
+      if(id==='settings'){ $('setupStart').click();return }
+      if(pubRoom.inside)pubRoom.exit();
+      const sq=marketSquare.xy;
+      const outside={plaza:sq(0,0),shops:sq(-74,-2),jimmy:sq(106,-17),tunnel:sq(175,8),library:sq(71,4),music:sq(128,-14),town:sq(95,31),archive:sq(85,85),pitch:[-798,-18],school:[-195,600],green:[-619,-19],station:sq(21,8)};
+      if(outside[id]){teleport(...outside[id]);zoom=framedZoom(id==='plaza'?6:12);return}
+      if(['petro','forst','bad'].includes(id))return placesArt.visit(id);
+      if(id==='street')return placesArt.visit('shell');
+      const site=id==='cup'||id==='pub'?'raben':id==='kebap'?'city':id;
+      if(site==='hira')$('hallStart').click();else placesArt.visit(site);
+      pubRoom.enter(id);
+      if(id==='cup')adventure.enrico()
+    }
+    const admin=line('details','',root);admin.className='newsCard';
+    line('summary','Admin · Gebäudeübersicht',admin);
+    line('p','Gemeinsam nach deinen Vorlagen · begehbare Innenräume',admin);
+    const blockedTrip=inGame&&(mission||city.wanted||city.detained);
+    function group(entries){
+      const grid=line('div','',admin);grid.className='buildingList';
+      for(const [id,title] of entries)button(grid,title,()=>jump(id)).disabled=!!blockedTrip
+    }
+    group([['pub','Zum Raben'],['eiche','Kult Eiche'],['kebap','City Kebap Haus'],['reise','Selected Travel'],['shell','Shell Select'],['kiosk','Kiosk'],['hira','Hira']]);
+    line('p','Nach deinen Plänen · Außenansichten mit generierten Details',admin);
+    group([['plaza','Marktplatz'],['shops','Ladenstraße'],['jimmy','Jimmy’s Treff'],['tunnel','Avrilléstraße']]);
+    line('p','Bestehende Kartenmodelle und automatisch platzierte Außenfunde · vorläufig ohne eigenen Innenraum',admin);
+    group([['library','Bücherei'],['music','Musikschule'],['town','Rat- & Bürgerhaus'],['archive','Archivbereich'],['pitch','Sportplatz'],['school','Schule'],['green','Grünfläche'],['station','Bahnhof']]);
+    line('p','Weitere Außenmodelle mit Kauf- oder Bestellfunktion',admin);
+    group([['petro','Pizza Petro'],['forst','Forsthaus'],['bad','Naturbad']]);
+    if(blockedTrip)line('p','Reisen sind während Auftrag oder Fahndung gesperrt.',admin);
+    const links={
+      'Autogramm-Album':['album','Album ansehen'],Marktplatz:['plaza','Zum Marktplatz'],Direktstart:['news','Änderungen im Handy'],
+      'Dartturnier':['cup','Zu Enrico'],ImmoTaunus:['immo','ImmoTaunus öffnen'],SchaffWas:['work','SchaffWas öffnen'],
+      'Intro und Stadtklang':['settings','Toneinstellungen'],Spielpasswort:['account','Mein Account'],
+      'Schwalbacher Kiosk':['kiosk','Zu Buggy und Bagira'],'Historisches Rathaus':['hira','Ins Hira'],
+      Hauptmenü:['load','Spielstände anzeigen'],'Lokal oder online':['account','Mein Account'],
+      Kneipenmusik:['pub','Zum Raben'],TaunusMatch:['dating','TaunusMatch öffnen'],
+      'Selected Travel':['reise','Ins Reisebüro'],'Shell am Westring':['shell','Zur Shell'],
+      'City Kebap Haus':['kebap','Zu Mehmet'],'Kult Eiche':['eiche','Zu Diana'],
+      Fahrzeugschäden:['street','Zum Shell-Vorplatz'],Gebäudeschäden:['street','Zum Shell-Vorplatz'],'Fehler behoben':['reise','Zur Winkekatze']
+    };
+    for(const [date,entries] of Object.entries(releases)){
+      line('h3',date,root).className='newsDate';
+      for(const [title,description] of entries){
+        const d=line('details','',root);d.className='newsCard';
+        line('summary',title,d);line('p',description,d);
+        let [id,label]=links[title]||['wiki','Wiki öffnen'];
+        if(inGame&&['account','load'].includes(id)){
+          id=id==='account'&&net.profile?'account':'wiki';label=id==='account'?'Aufkleberprofil öffnen':'Handy-Hilfe öffnen'
+        }
+        const travel=['plaza','cup','pub','hira','kiosk','reise','shell','kebap','eiche'].includes(id);
+        const locked=inGame&&travel&&(mission||city.wanted||city.detained);
+        if(inGame&&id==='news')continue;
+        const b=button(d,locked?'Reise während Auftrag oder Fahndung gesperrt':label+'  ›',()=>jump(id));b.disabled=!!locked;
+        d.ontoggle=()=>{if(d.open){
+          for(const other of root.querySelectorAll('details[open]'))if(other!==d)other.open=false;
+          d.scrollIntoView({block:'nearest'})
+        }}
+      }
+    }
+  }
+  let quickStart=false;
+  patchButton.onclick=()=>{view('panel','Was ist neu?');const list=line('div','');renderNews(list)};
   const nav=actions.querySelector('nav');
   button(nav,'Spiel starten',()=>begin(!!identity()?.player_id));
   button(nav,'Spiel laden',saves);
@@ -8234,7 +8947,7 @@ function createMainMenu(guideSteps,patchNotes,patchButton){
   button(nav,'Mein Account',account);
   actions.append(patchButton);back.onclick=main;badge.onclick=account;
   main();
-  return {main,tick(){if(active&&performance.now()-lastSave>15000){lastSave=performance.now();save()}}}
+  return {main,renderNews,tick(){if(active&&performance.now()-lastSave>15000){lastSave=performance.now();save()}}}
 }
 
 
@@ -8630,13 +9343,22 @@ const controls=(()=>{
         ['Vollbild','Blende die Browserleisten aus, wenn dein Browser es erlaubt.'+(onPhone?' Mit „Fertig“ schließt du die Einstellungen.':'')]]
     ]
   }
-  const patchNotes=[
+  const releases={
+    '21.12.2026':[
+    ['Autogramm-Album','20 Karten, 21 Menschen. Such die goldenen Karten und sammle sie zu Fuß mit E oder Aktion ein. Bei 5, 10, 15 und 20 Karten gibt es einmalig 25, 50, 75 und 150 €. Das volle Album bringt den Titel Schwalbacher Stadtkenner. Der Stand bleibt auf diesem Gerät.'],
+    ['Marktplatz','Entdecke Pasta La Vista, Limes-Apotheke, Post, Eisdiele und Bäckerei. Am unteren Platz warten Bücherei, Jimmy’s Treff und die Musikschule. An der Avrilléstraße kannst du durch den Tunnel fahren.'],
+    ['Dartturnier','Sprich im Raben mit Enrico. Acht Leute, 10 € Einsatz pro Kopf, 80 € für den Sieger. Pro Runde spielst du ein Leg 501 mit Double Out. Bei Enrico kannst du bis zum Neuladen weiterspielen. Zum Turnier gibt es Rockmusik und sechs neue Gäste.'],
+    ['Direktstart','Klappe im Hauptmenü oder im Spielhandy unter „Änderungen“ einen Eintrag auf. Die Schaltfläche führt dich direkt zum Ort, zur App oder zur passenden Menüseite.'],
+    ['ImmoTaunus','Kaufe Betriebe im Handy. Alle drei aktiven Spielminuten gibt es Geld. Das Naturbad kostet Geld. Verkaufen bringt 70 % zurück. Nutze „Spiel laden“, um deinen Besitz zu behalten.'],
+    ['SchaffWas','Nimm im Chat einen Nebenjob an. Hol die Sendung ab und bring sie zu Fuß oder mit dem Auto zur zweiten Person. Halte an und drücke Aktion. Manchmal wird am Ziel gefeilscht.'],
     ['Intro und Stadtklang','Mit „Intro mit Ton“ startest du die Titelmusik. Draußen hörst du Motoren, vorbeifahrende Autos, Vögel und Glocken. In den Einstellungen kannst du den Ton für Intro und Stadt umschalten.'],
     ['Spielpasswort','Lege unter „Mein Account“ ein eigenes Passwort fest. Auf einem neuen Gerät reichen dann Name und Spielpasswort. Ein Einmalcode setzt dein Passwort zurück.'],
     ['Schwalbacher Kiosk','Kaufe links bei Buggy und Bagira ein. Die DPD-Pakete liegen rechts neben dem Ausgang.'],
     ['Historisches Rathaus','Geh vom Flur nach rechts. Setz dich unten an einen der drei Tische. Die Bedienung nimmt deine Bestellung auf. Iss und trink mit Aktion oder bestelle direkt am Tresen.'],
     ['Hauptmenü','Starte ein Spiel, lade einen lokalen Spielstand oder suche im Wiki. Über die Vereinsfarben oben rechts öffnest du dein Profil.'],
-    ['Lokal oder online','Deine Anmeldung bleibt im Browser. Sichere dir im Startmenü unter „Profil sichern“ einen privaten Einmalcode für den Gerätewechsel. Die Ranglisten und den Verlauf findest du online im Spielhandy.'],
+    ['Lokal oder online','Deine Anmeldung bleibt im Browser. Nutze auf einem anderen Gerät deinen Namen und dein Spielpasswort oder deinen privaten Einmalcode. Die Ranglisten und den Verlauf findest du online im Spielhandy.'],
+    ],
+    '20.12.2026':[
     ['Kneipenmusik','Im Raben und in der Eiche läuft irische Pubmusik. Hin und wieder rufen Gäste nach Marina oder Diana.'],
     ['TaunusMatch','Entdecke 50 Profile im Spielhandy. Wische nach rechts, chatte mit deinen Matches und verabrede dich in Schwalbach.'],
     ['Selected Travel','Winkekatze Dirk zeigt dir den Weg zu zwölf Reiseprospekten. Buche am Terminal und sammle Flamingo-Stempel.'],
@@ -8646,29 +9368,22 @@ const controls=(()=>{
     ['Fahrzeugschäden','Alle drei Waffen zählen. Nach drei Treffern raucht ein Auto, nach fünf explodiert es.'],
     ['Gebäudeschäden','Nach 10 Treffern splittern Fenster, ab 25 brennt es und bei 50 folgt die Explosion.'],
     ['Fehler behoben','Spielfigur und Sprechblase bei Selected Travel werden wieder gemeinsam gezeichnet.']
-  ];
+    ]
+  };
   const patchButton=document.createElement('button');
-  patchButton.id='patchNotes';patchButton.textContent='Was ist neu? · V0.10.0';
-  $('chooseClub').before(patchButton);patchButton.onclick=showPatchNotes;
-  const mainMenu=createMainMenu(guideSteps,patchNotes,patchButton);
-  function showPatchNotes(){
-    steps=[['Neu in Schwalbach',...patchNotes]];
-    tutorial.classList.add('patchView');showStep(0);
-    tutorial.showModal();$('guideNext').focus({preventScroll:true})
-  }
+  patchButton.id='patchNotes';patchButton.textContent='Was ist neu? · '+Object.keys(releases)[0];
+  const mainMenu=createMainMenu(guideSteps,releases,patchButton);
   function showStep(index){
     pageIndex=Math.min(steps.length-1,Math.max(0,index));
     const [title,...rows]=steps[pageIndex];
-    const patch=tutorial.classList.contains('patchView');
-    $('guideStep').textContent=patch?'PATCHNOTES  ·  V0.10.0':'STEUERUNG  ·  '+(pageIndex+1)+' / '+steps.length;
+    $('guideStep').textContent='STEUERUNG  ·  '+(pageIndex+1)+' / '+steps.length;
     $('guideHeading').textContent=title;
     tutorial.querySelector('dl').innerHTML=rows.map(([button,action])=>'<dt>'+button+'</dt><dd>'+action+'</dd>').join('');
     tutorial.querySelector('main').scrollTop=0;
     $('guidePrev').disabled=!pageIndex;
-    $('guideNext').textContent=patch?'Weiter zum Startmenü ›':pageIndex===steps.length-1?'Fertig':'Weiter ›'
+    $('guideNext').textContent=pageIndex===steps.length-1?'Fertig':'Weiter ›'
   }
   function openGuide(){
-    tutorial.classList.remove('patchView');
     keys.clear();city.unhold();steps=guideSteps();showStep(0);
     tutorial.showModal();$('guideNext').focus({preventScroll:true})
   }
@@ -8864,7 +9579,7 @@ const controls=(()=>{
     $('touchCar').textContent=mode==='pub'?'Raus':driving?'Aussteigen':'Einsteigen';
     $('touchMap').textContent=mode==='pub'?'Plan':'Karte';placeNotice()
   }
-  return {sync,init,get paused(){return tutorial.open||gamePhone.visible||menu.open||!splash.hidden}}
+  return {sync,init,skipGuide(){introduced=true},renderNews:mainMenu.renderNews,get paused(){return tutorial.open||gamePhone.visible||menu.open||!splash.hidden}}
 })();
 
 
@@ -8890,6 +9605,7 @@ function paintTile(x,y,scale,limit){
   const v=visible(l-10,t-10,l+w+10,t+w+10);
   for(const k in v)v[k]=[...v[k]].sort((a,b)=>a.order-b.order);
   world(ctx,v,true,[l,t,l+w,t+w]);
+  marketSquare.paint(ctx,l,t,l+w,t+w,true);
   tile.age=sceneAge;
   sceneTiles.set(x+','+y,tile);
   return tile;
@@ -8979,6 +9695,7 @@ function draw(){
  drawScene();drawAtmosphere();drawGardenFire();stickers.draw();city.draw();if(debugRoads)roadAndBuildingDebug(v);
  if(showNames)labels(v);for(const p of D.p){let x=sx(p[2]),y=sy(p[3]);if(showNames&&x>0&&x<W&&y>0&&y<H&&Math.hypot(p[2]-pos.x,p[3]-pos.y)<60)marker(c,x,y,p,7,true)}
  if(target){let x=sx(target.x),y=sy(target.y);c.save();c.strokeStyle='#75eed9';c.lineWidth=2;c.setLineDash([6,8]);c.beginPath();c.moveTo(sx(pos.x),sy(pos.y));c.lineTo(x,y);c.stroke();c.setLineDash([]);c.beginPath();c.arc(x,y,16,0,Math.PI*2);c.stroke();c.restore()}
+ gamePhone.album.draw();
  drawCar();
  if(!driving)drawCitizen(c,sx(pos.x),sy(pos.y),Math.max(12,zoom*1.52),angle,moving?walk:0,8,'#e49838',false,true);
  if(!driving)needs.smokeArt(sx(pos.x),sy(pos.y),Math.max(12,zoom*1.52),angle);
@@ -9017,6 +9734,7 @@ function teleport(x,y){if(!city.allowed)return;
 function frame(t){let dt=Math.min(.05,(t-last)/1000||0);last=t;debugFrames++;if(t-debugStamp>=500){debugFps=Math.round(debugFrames*1000/(t-debugStamp));debugFrames=0;debugStamp=t}moving=false;
  controls.sync();needs.tick(dt);
  if(controls.paused){requestAnimationFrame(frame);return}
+ gamePhone.business.tick(dt);
  if(pubRoom.inside){
    if(!adventure.panel)pubRoom.move(dt);
    c.setTransform(dpr,0,0,dpr,0,0);pubRoom.draw();adventure.hint();
