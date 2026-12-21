@@ -10683,7 +10683,7 @@ const controls=(()=>{
  <path d="M87 310L84 326M106 313L105 331M272 311L274 329M291 304L295 321" stroke-width="4"/>
  <path d="M31 69L42 87 64 84 49 103 59 123 37 114 20 130 22 107 3 95 27 91Z" fill="#ffef9c" stroke-width="4"/>
  </g></svg>`;
-  $('gamePhone').style.setProperty('--lokiMark','url("'+encodeURIComponent(lokiMark.replace(/<style>.*?<\/style>/,''))+'")');
+  $('gamePhone').style.setProperty('--lokiMark','url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(lokiMark.replace(/<style>.*?<\/style>/,''))+'")');
   const poster=cover.cloneNode(false);poster.removeAttribute('id');poster.alt='';$('menuCover').append(poster);
   let introTimer,animation=0;
   // Reveal the comic panels individually, then light up the skyline and title.
