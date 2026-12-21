@@ -843,8 +843,6 @@
 #stickerLogin small,#stickerLogin label,#profileBackup summary{color:#ffbf78;font-weight:850}
 #stickerLogin p,#start #profileBackup p{margin:9px 0;font:500 13px/1.4 system-ui;color:#ede2ed}
 #stickerLogin #teamTip{padding:10px 12px;border:2px solid #ffc06d;border-radius:10px;background:#ffdd9e;color:#32162d;font-weight:650}
-#stickerLogin #teamTip strong{display:block;font:italic 950 17px/1.2 system-ui;margin-bottom:4px}
-#stickerLogin #teamTip.passConflict{background:#ffabc1;border-color:#ff5077}
 #stickerLogin .privacy{border-left:3px solid #f277a5;padding-left:10px;color:#edcce0}
 #stickerLogin label{display:block;margin:7px 0}
 #stickerLogin :is(input,select,button),#start #profileBackup :is(input,button){display:block;width:100%;box-sizing:border-box;margin:5px 0;padding:10px;border:1px solid #765979;border-radius:9px;background:#282536;color:#fff5e3;font:650 16px system-ui}
@@ -1384,6 +1382,20 @@ body.phoneUI.inPub #sip{display:none}
 @media(prefers-reduced-motion:no-preference){#travelWelcome[open] .entryStrip{animation:comicArrival .3s ease-out}}
 @keyframes comicArrival{from{transform:translateX(-85vw) rotate(-4deg)}to{transform:none}}
 #travelWelcome footer button{touch-action:manipulation}
+#personal #policeBtn[aria-pressed=true]{border-color:#85baff;color:#bce1ff;background:#172e54}
+.inPub #personal #policeBtn{display:none}
+.phoneUI #personal #policeBtn{position:fixed;left:9px;top:117px;min-width:96px}
+.phoneUI:has(#target:not([hidden])) #personal #policeBtn{top:154px}
+@media (min-height:541px),(orientation:portrait){
+ .phoneUI #layerShortcuts.visible{top:158px}
+ .phoneUI:has(#target:not([hidden])) #layerShortcuts.visible{top:195px}
+}
+@media (max-height:540px) and (orientation:landscape){
+ .phoneUI #personal #policeBtn,.phoneUI:has(#target:not([hidden])) #personal #policeBtn{top:83px;min-height:31px}
+}
+#pedCap,#phoneSettings label:has(#policeSwitch,#godSwitch){display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;font:750 14px system-ui}
+#pedCap select,#trafficCap select{min-width:66px;min-height:36px;border-radius:8px;background:#30263f;color:white}
+.freeMode #missionHUD:before{content:'GOD · ';color:#ffe27d}
 /* END AKTIONEN */
 </style><style>
     #bootNote{position:absolute;z-index:4;top:6%;padding:10px 20px;background:#1a1025ef;border-radius:20px;color:#ffe1a4;font-weight:800;pointer-events:none}
@@ -1545,4 +1557,4 @@ body.phoneUI.inPub #sip{display:none}
  window.ssLoadError=()=>{status.textContent='Laden fehlgeschlagen · Tippe zum Neuladen';splash.onclick=()=>location.reload()};
 })();
 </script>
-<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-12877762ba35.js" onerror="ssLoadError()"></script></body></html>
+<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-883d610b88f5.js" onerror="ssLoadError()"></script></body></html>

@@ -2905,6 +2905,8 @@ function labels(v){let names=new Map();for(let r of v.r){if(!r[2]||r[7])continue
 function marker(ctx,x,y,p,r=10,withName=true){let [_,color,symbol]=cat[p[1]]||cat.other;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#fff9e8';ctx.lineWidth=1.5;ctx.stroke();ctx.font='800 '+(r+1)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(symbol,x,y+.5);if(withName){ctx.font='700 11px system-ui';let w=ctx.measureText(p[0]).width+10;ctx.fillStyle='#25382eea';ctx.fillRect(x-w/2,y+r+4,w,17);ctx.fillStyle='#fff';ctx.fillText(p[0],x,y+r+12)}}
 function spawnCar(){let best=Infinity,chosen=null;for(let r of D.r){if(!isCarRoad(r)||r[9]||r[7]||r[8]||r[10]!==0||meta(r).indoor==='yes')continue;for(let i=1;i<r[0].length;i++){let a=r[0][i-1],b=r[0][i],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if(l<5)continue;let t=Math.max(.15,Math.min(.85,((pos.x-a[0])*dx+(pos.y-a[1])*dy)/(l*l))),x=a[0]+dx*t-dy/l*r.w*.23,y=a[1]+dy*t+dx/l*r.w*.23,d=Math.hypot(x-pos.x,y-pos.y);if(d<best&&!blocked(x,y)){best=d;chosen={x,y,a:Math.atan2(dx,-dy)}}}}car=chosen||{x:pos.x+3,y:pos.y,a:0}}
 let mission=null,cash=50,comicUntil=0;
+let godMode=false;
+const gameCost=amount=>godMode?0:amount;
 function say(title,msg){let el=$('comic');el.replaceChildren();let b=document.createElement('b');b.textContent=title+' — ';el.append(b,document.createTextNode(msg));el.hidden=false;comicUntil=performance.now()+8000}
 function formAction(){if(!active||mapOpen)return;if(!mission){let point=null,best=Infinity;let v=visible(pos.x-135,pos.y-135,pos.x+135,pos.y+135);for(let r of v.r){if(r[7]||r[9]||r[10]!==0||r[6])continue;for(let i=1;i<r[0].length;i++){let a=r[0][i-1],b=r[0][i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let t=.15;t<.9;t+=Math.min(.5,8/(len||1))){let x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,d=Math.hypot(x-pos.x,y-pos.y);if(d>60&&d<125&&Math.abs(d-90)<best&&!blocked(x,y)){best=Math.abs(d-90);point={x,y}}}}}if(!point){say('AMT FÜR ALLES','Hier ist leider kein Platz für einen weiteren Vorgang. Geh ein paar Meter weiter.');return}mission=point;$('missionHUD').textContent='FORMULAR 27B · '+cash+' €';say('AMT FÜR ALLES (FIKTIV)','Bring Formular 27B zum gelben Punkt. Es bestätigt, dass du das Formular beantragen darfst. Belohnung: 25 € in Spielgeld.');return}if(Math.hypot(pos.x-mission.x,pos.y-mission.y)<6){cash+=25;mission=null;$('missionHUD').textContent='FREIES SPIEL · '+cash+' €';say('AMT FÜR ALLES (FIKTIV)','Ausgezeichnet. Das Formular ist eingegangen. Für die Bearbeitung fehlt nur noch das Formular über den Eingang. +25 €');}else say('FORMULAR 27B','Noch '+Math.round(Math.hypot(pos.x-mission.x,pos.y-mission.y))+' m Luftlinie. Am gelben Punkt E drücken.')}
 function drawMission(){if(comicUntil&&performance.now()>comicUntil){$('comic').hidden=true;comicUntil=0}if(!mission)return;let x=sx(mission.x),y=sy(mission.y),d=Math.hypot(mission.x-pos.x,mission.y-pos.y);x=Math.max(26,Math.min(W-26,x));y=Math.max(100,Math.min(H-100,y));c.save();c.translate(x,y);c.rotate(Math.PI/4);c.fillStyle='#edbd57';c.strokeStyle='#30231d';c.lineWidth=3;c.fillRect(-9,-9,18,18);c.strokeRect(-9,-9,18,18);c.restore();c.fillStyle='#251e1a';c.font='900 11px system-ui';c.textAlign='center';c.fillText('!',x,y+4)}
@@ -4085,14 +4087,14 @@ const knarre24=(()=>{
         pic.style.backgroundPosition=x*100/(1536-width)+'% '+y*100/(1024-height)+'%';
         el(box,'h3',w.name);el(box,'p','„'+w.quote+'“');
         const row=el(box,'div','','k24stats');
-        for(const [label,value] of [['Schaden',(w.spread.length>1?w.spread.length+' × ':'')+w.damage],['Ladedauer',w.delay.toLocaleString('de-DE')+' s'],['Preis',w.price?w.price.toLocaleString('de-DE')+' €':'Gratis']]){
+        for(const [label,value] of [['Schaden',(w.spread.length>1?w.spread.length+' × ':'')+w.damage],['Ladedauer',w.delay.toLocaleString('de-DE')+' s'],['Preis',gameCost(w.price)?gameCost(w.price).toLocaleString('de-DE')+' €':'Gratis']]){
           const col=el(row,'span',label);el(col,'b',value)
         }
-        const b=el(box,'button',mine?'✓ Im Besitz'+(selected===w.id?' · ausgewählt':''):cash<w.price?'Noch '+(w.price-cash)+' € nötig':'Kaufen · '+w.price.toLocaleString('de-DE')+' €');
-        b.disabled=mine||cash<w.price;
+        const b=el(box,'button',mine?'✓ Im Besitz'+(selected===w.id?' · ausgewählt':''):cash<gameCost(w.price)?'Noch '+(gameCost(w.price)-cash)+' € nötig':'Kaufen · '+gameCost(w.price).toLocaleString('de-DE')+' €');
+        b.disabled=mine||cash<gameCost(w.price);
         b.onclick=()=>{
-          if(owned.has(w.id)||cash<w.price)return;
-          owned.add(w.id);cash-=w.price;adventure.wallet();$('phoneMoney').textContent=cash+' €';
+          if(owned.has(w.id)||cash<gameCost(w.price))return;
+          owned.add(w.id);cash-=gameCost(w.price);adventure.wallet();$('phoneMoney').textContent=cash+' €';
           document.dispatchEvent(new Event('ss-save'));render()
         }
       }
@@ -4933,7 +4935,7 @@ const customs=(()=>{
   function button(root,text,fn,cls=''){
     const b=document.createElement('button');b.type='button';b.textContent=text;b.className=cls;b.onclick=fn;root.append(b);return b
   }
-  const cost=()=>draft.reduce((sum,n,i)=>sum+(n===before[i]?0:prices[i][n]),0);
+  const cost=()=>draft.reduce((sum,n,i)=>sum+(n===before[i]?0:gameCost(prices[i][n])),0);
   function buy(){
     const price=cost();
     if(!dlg.open||!near()||cash<price||draft.every((v,i)=>v===before[i]))return;
@@ -4966,7 +4968,7 @@ const customs=(()=>{
         pic.style.backgroundPosition=(tab*100/3)+'% '+([0,8.35,54.2,100][n])+'%';b.append(pic)
       }
       const effect=tab===4?'':tab===0?values[0][n]+' %':('+'+values[tab][n]+' %');
-      b.insertAdjacentHTML('beforeend','<strong>'+name+'</strong><small>'+effect+' '+(before[tab]===n?'Verbaut':prices[tab][n]+' €')+'</small>')
+      b.insertAdjacentHTML('beforeend','<strong>'+name+'</strong><small>'+effect+' '+(before[tab]===n?'Verbaut':gameCost(prices[tab][n])+' €')+'</small>')
     });
     const sum=cost(),pay=dlg.querySelector('.lcBuy');
     pay.disabled=sum>cash||draft.every((n,i)=>n===before[i]);
@@ -5356,8 +5358,8 @@ const city=(()=>{
         count++;
       }
     }
-    seed('police',response[level],wanted?24:75);assign();
-    if(traffic)seed('car',cap,14);if(people)seed('ped',52,8);
+    if(police){seed('police',response[level],wanted?24:75);assign()}
+    if(traffic)seed('car',cap,14);if(people)seed('ped',pedCap,8);
   }
   // Choose destinations on the same connected directed road network as the pickup.
   // Stop on a straight segment, away from the intersection, near an open kerb.
@@ -5452,16 +5454,61 @@ const city=(()=>{
     return cost
   }
   // Cars keep a short directed itinerary. Pedestrians and patrols retain their controllers.
-  let cap=21;
-  try{const n=Number(localStorage.getItem('ss.cars'));if([10,21,32,42].includes(n))cap=n}catch{}
-  const setting=document.createElement('label');setting.id='trafficCap';
-  setting.innerHTML='Verkehr · max. Autos <select aria-label="Maximale Zahl ziviler Autos"><option>10</option><option>21</option><option>32</option><option>42</option></select>';
-  $('quickKeys').before(setting);const inputCap=setting.querySelector('select');inputCap.value=cap;
-  inputCap.onchange=()=>{
-    cap=Number(inputCap.value);let n=0;
-    for(const a of actors)if(civil(a))a.retire=++n>cap;
-    try{localStorage.setItem('ss.cars',String(cap))}catch{}
+  let cap=5,pedCap=12,police=false;
+  function limitSetting(id,label,storage,choices,apply){
+    const row=document.createElement('label'),select=document.createElement('select');
+    row.id=id;row.textContent=label;select.setAttribute('aria-label',label);
+    for(const n of choices)select.add(new Option(String(n),String(n)));
+    try{const saved=Number(localStorage.getItem(storage));if(choices.includes(saved))select.value=String(saved)}catch{}
+    row.append(select);$('quickKeys').before(row);
+    apply(Number(select.value));
+    select.onchange=()=>{
+      apply(Number(select.value));spawnTimer=0;
+      let cars=0,peds=0;
+      for(const a of actors){
+        if(a.cop)continue;
+        a.retire=a.walk?++peds>pedCap:++cars>cap
+      }
+      try{localStorage.setItem(storage,select.value)}catch{}
+    }
+  }
+  limitSetting('trafficCap','Max. Autos','ss.cars',[5,10,21,32,42],n=>cap=n);
+  limitSetting('pedCap','Max. Fußgänger','ss.peds',[12,24,36,52],n=>pedCap=n);
+  const policeButton=document.createElement('button');
+  policeButton.id='policeBtn';policeButton.type='button';$('personal').prepend(policeButton);
+  $('trafficBtn').title='Fahrende Autos';
+  $('phoneLayers').querySelector('[data-layer="trafficBtn"]').parentElement.firstChild.textContent='Fahrende Autos';
+  function toggleSetting(id,text){
+    const label=document.createElement('label'),input=document.createElement('input');
+    input.type='checkbox';input.id=id;label.append(text,input);
+    $('quickKeys').before(label);return input
+  }
+  const policeInput=toggleSetting('policeSwitch','Polizei');
+  const freeInput=toggleSetting('godSwitch','Godmodus · alles kostenlos');
+  freeInput.checked=false;
+  freeInput.onchange=()=>{
+    godMode=freeInput.checked;
+    document.body.classList.toggle('freeMode',godMode);
+    adventure.wallet()
   };
+  function policeLabel(){
+    policeInput.checked=police;policeButton.setAttribute('aria-pressed',String(police));
+    policeButton.textContent=police?'Polizei: an':'Polizei: aus'
+  }
+  try{police=localStorage.getItem('ss.police')==='on'}catch{}
+  policeLabel();
+  function setPolice(value){
+    police=value;spawnTimer=0;
+    if(!police){
+      if(wanted){release(false);notify('Polizei ausgeschaltet')}
+      for(let i=actors.length-1;i>=0;i--)if(actors[i].cop)actors.splice(i,1);
+      crash=null
+    }
+    policeLabel();updatePanel();
+    try{localStorage.setItem('ss.police',police?'on':'off')}catch{}
+  }
+  policeButton.onclick=()=>{policeButton.blur();setPolice(!police)};
+  policeInput.onchange=()=>setPolice(policeInput.checked);
   const profiles=[
     {pace:1,gap:1.15,horn:.12},{pace:.76,gap:1.65,horn:.035},
     {pace:1.12,gap:.86,horn:.65},{pace:.81,gap:1.48,horn:.06,novice:true},
@@ -5956,7 +6003,7 @@ const city=(()=>{
   }
   function witnessed(){return patrols().some(observes)||aerialSight()}
   function offence(label,shot=null){
-    if(arrestDelay>0||!(shot?shot.seen:witnessed()))return false;
+    if(!police||arrestDelay>0||!(shot?shot.seen:witnessed()))return false;
     const severity=({'Streife getroffen':4,'Fahrerflucht':2,'Streife gerammt':2,'Person angefahren':3,'Person getroffen':3,'Auto zerstört':3,'Schüsse':2})[label]||1;
     const old=level;
     if(!wanted){contact=heat=scan=0;swapped=painted=false;lastHeat=-99}
@@ -6490,7 +6537,7 @@ function createRabenCup({score,enricoAim,start}){
     if(winner===home){cash+=pot;ui.wallet();document.dispatchEvent(new Event('ss-save'))}
   }
   function join(){
-    if(current||cash<10)return;
+    if(current||cash<gameCost(10))return;
     home=stickers.teams[stickers.club][0];
     const pool=stickers.teams.filter(t=>t[0]!==home);
     fans=[];
@@ -6499,7 +6546,7 @@ function createRabenCup({score,enricoAim,start}){
     for(let i=7;i>0;i--){
       const k=Math.floor(Math.random()*(i+1));[field[k],field[i]]=[field[i],field[k]]
     }
-    cash-=10;ui.wallet();document.dispatchEvent(new Event('ss-save'));
+    cash-=gameCost(10);ui.wallet();document.dispatchEvent(new Event('ss-save'));
     rounds=[];winner='';advance(field);party=true;pubRoom.cupMusic();tree()
   }
   function play(){
@@ -6581,7 +6628,7 @@ function createRabenCup({score,enricoAim,start}){
     if(current)return tree();
     const {open,item}=ui;
     open('ZUM RABEN  /  DARTSTUBE','Enrico','„Na, ein schnelles 501 oder gleich das ganze Turnier? Acht Vereine, jeder legt einen Zehner hin. Wer gewinnt, nimmt alles mit!“');
-    item('Dartturnier starten',cash>=10?'10 € → 80 €':'Dir fehlen '+(10-cash)+' €',cash>=10?join:null,'special');
+    item('Dartturnier starten',cash>=gameCost(10)?gameCost(10)+' € → 80 €':'Dir fehlen '+(10-cash)+' €',cash>=gameCost(10)?join:null,'special');
     item('Einzelspiel gegen Enrico','Gratis',()=>start('dart',ui));
     if(winner)item('Letzter Turnierbaum',winner,tree)
   }
@@ -6736,10 +6783,10 @@ const rabenClub=(()=>{
     }
     const playButton=item('','Drehen',activate,'special');
     function sync(){
-      for(const [n,b] of buttons){b.disabled=!!spin||n>cash;b.setAttribute('aria-pressed',String(n===stake))}
-      playButton.disabled=!!spin||cash<stake;
-      playButton.firstChild.textContent=spin?'Die Walzen laufen …':cash<1?'Zu wenig Spielgeld':stake+' € einsetzen';
-      playButton.lastChild.textContent=spin?'':cash?'Leertaste':''
+      for(const [n,b] of buttons){b.disabled=!!spin||gameCost(n)>cash;b.setAttribute('aria-pressed',String(n===stake))}
+      playButton.disabled=!!spin||cash<gameCost(stake);
+      playButton.firstChild.textContent=spin?'Die Walzen laufen …':godMode?'Gratis drehen · '+stake+' € Einsatz':cash<1?'Zu wenig Spielgeld':stake+' € einsetzen';
+      playButton.lastChild.textContent=spin?'':(cash||godMode)?'Leertaste':''
     }
     function paint(){
       g.fillStyle=oak?'#123e31':'#201825';g.fillRect(0,0,360,196);
@@ -6769,11 +6816,11 @@ const rabenClub=(()=>{
     }
     // Three independent draws. Each winning combination pays once, including the stake.
     function activate(){
-      if(spin||cash<stake)return;
+      if(spin||cash<gameCost(stake))return;
       const result=Array.from({length:3},()=>Math.floor(Math.random()*symbols.length));
       const count=new Set(result).size;
       const multiple=count===1?(result[0]===0?14:8):count===2?2:0;
-      cash-=stake;wallet();if(!oak)gamePhone.finishJob('slots');
+      cash-=gameCost(stake);wallet();if(!oak)gamePhone.finishJob('slots');
       spin={bet:stake,result,multiple,from:positions.slice(),elapsed:0};
       status.textContent='Einsatz  ·  '+stake+' €';sync()
     }
@@ -6784,7 +6831,7 @@ const rabenClub=(()=>{
       positions.splice(0,3,...result);
       status.textContent=multiple?(multiple===14?jackpot+'!':multiple===8?'Dreier!':'Paar!')+
         '  '+(bet*multiple)+' € ausgezahlt  ·  +'+(bet*(multiple-1))+' €':'Kein Treffer  ·  −'+bet+' €';
-      if(stake>cash)stake=1;
+      if(gameCost(stake)>cash)stake=1;
       sync()
     }
     function frame(dt){
@@ -6799,7 +6846,7 @@ const rabenClub=(()=>{
       paint()
     }
     info.textContent='Spielgeld · Paar 2×, Dreier 8×, '+jackpot+' 14×. Der Einsatz ist in der Auszahlung enthalten.';
-    status.textContent=cash?'Einsatz wählen und drehen':'Kein Spielgeld mehr';
+    status.textContent=(cash||godMode)?'Einsatz wählen und drehen':'Kein Spielgeld mehr';
     paint();sync();
     return {frame,activate,button:playButton,close:settle}
   }
@@ -8889,7 +8936,7 @@ Um 19:14 Uhr bittet dich die Kapelle um einen letzten Wunsch.|Zugabe rufen|Der A
     page('Fernwehregal','Prospekt öffnen, Ziel vormerken und am Terminal auf dem Schreibtisch buchen.');
     options.classList.add('travelGrid');
     for(const d of destinations){
-      const btn=item(d.name,(passport.has(d)?'✓ ':'')+d.price+' €',()=>brochure(d));
+      const btn=item(d.name,(passport.has(d)?'✓ ':'')+gameCost(d.price)+' €',()=>brochure(d));
       picture(btn,d)
     }
   }
@@ -8902,7 +8949,7 @@ Um 19:14 Uhr bittet dich die Kapelle um einen letzten Wunsch.|Zugabe rufen|Der A
       const p=document.createElement('p');p.textContent=line;paper.append(p)
     }
     options.append(paper);
-    item('Reiseziel vormerken',d.price+' €',()=>{
+    item('Reiseziel vormerken',gameCost(d.price)+' €',()=>{
       selected=d;shut();say('SELECTED TRAVEL',d.name+' ist vorgemerkt. Am Terminal rechts oben buchen.')
     },'special');
     item('Alle Prospekte','↩',catalogue)
@@ -8922,15 +8969,15 @@ Um 19:14 Uhr bittet dich die Kapelle um einen letzten Wunsch.|Zugabe rufen|Der A
     if(!seen.size)return cat();
     page('Buchungsterminal','Reiseziel auswählen. Verpflegung inklusive. Für jedes neue Ziel gibt es einen Flamingo-Stempel.');
     for(const d of new Set([selected,...seen]))if(d)
-      item((passport.has(d)?'✓ ':'')+d.name,d.price+' €',()=>offer(d),d===selected?'special':'');
+      item((passport.has(d)?'✓ ':'')+d.name,gameCost(d.price)+' €',()=>offer(d),d===selected?'special':'');
     item('Flamingo-Reisepass',passport.size+' / 12',pass)
   }
   function offer(d){
-    page(d.name,d.motto+' · '+d.price+' € inklusive Verpflegung und '+d.gift+'.');
+    page(d.name,d.motto+' · '+gameCost(d.price)+' € inklusive Verpflegung und '+d.gift+'.');
     picture(options,d);
-    if(cash>=d.price)item('Verbindlich buchen',d.price+' €',()=>{
-      if(cash<d.price||!panel.open)return;
-      cash-=d.price;
+    if(cash>=gameCost(d.price))item('Verbindlich buchen',gameCost(d.price)+' €',()=>{
+      if(cash<gameCost(d.price)||!panel.open)return;
+      cash-=gameCost(d.price);
       const first=!passport.has(d);
       passport.set(d,d.gift);
       needs.consume('Reisemenü',1,true);needs.consume('Wasser',2.5);
@@ -8946,7 +8993,7 @@ Um 19:14 Uhr bittet dich die Kapelle um einen letzten Wunsch.|Zugabe rufen|Der A
         options.append(receipt);item('Reisepass ansehen',passport.size+' / 12',pass);item('Zurück ins Büro','✓',shut,'special')
       })
     },'special');
-    else info.textContent+=' Dir fehlen '+(d.price-cash)+' €.';
+    else info.textContent+=' Dir fehlen '+(gameCost(d.price)-cash)+' €.';
     item('Zum Buchungsterminal','↩',desk)
   }
   return {catalogue,desk,cat,announce,phrase,get speaking(){return !speaker.paused},stop(){speaker.pause()}}
@@ -9056,6 +9103,7 @@ const adventure=(()=>{
     receiptTimer=setTimeout(dismiss,2000)
   }
   function buy(name,cost,serve=false,marina=false){
+    cost=gameCost(cost);
     if(order.open)return;
     const pub=pubRoom.inside&&!pubRoom.shell&&!pubRoom.kiosk&&needs.isDrink(name);
     if(cash<cost){info.textContent='Dir fehlen '+(cost-cash)+' €.';return}
@@ -9100,7 +9148,7 @@ const adventure=(()=>{
   function talkPeter(){
     open('ZUM RABEN  /  PETERS PLATZ','Peter',rabenClub.story());
     rabenClub.portrait(title,true);
-    item('Ein Glas Honig kaufen','5 €',()=>buy('Honig',5));
+    item('Ein Glas Honig kaufen',gameCost(5)+' €',()=>buy('Honig',5));
     item('Erzähl noch eine!','↻',()=>{info.textContent=rabenClub.story();panel.scrollTop=0},'special').focus({preventScroll:true});
     panel.scrollTop=0
   }
@@ -9121,7 +9169,7 @@ const adventure=(()=>{
     for(const [label,cost] of items){
       const suffix=label==='Zigaretten'?' · 10 Stück':needs.shots.has(label)&&(serve||(pubRoom.inside&&!pubRoom.shell&&!pubRoom.kiosk)||['Kümmel','Linie'].includes(label))?' · 2 cl':
         pubRoom.inside&&!pubRoom.shell&&!pubRoom.kiosk&&needs.isDrink(label)?' · Glas':'';
-      item(label+suffix,cost+' €',()=>buy(label,cost,serve,marina),pubRoom.inside&&!pubRoom.shell&&!pubRoom.kiosk&&label==='Apfelwein'?'special':'')
+      item(label+suffix,gameCost(cost)+' €',()=>buy(label,cost,serve,marina),pubRoom.inside&&!pubRoom.shell&&!pubRoom.kiosk&&label==='Apfelwein'?'special':'')
     }
     item('Tasche öffnen','I',bag,'subtle')
   }
@@ -9145,7 +9193,7 @@ const adventure=(()=>{
   function hiraOrder(deliver){
     const cart=[];
     function menu(){
-      const total=cart.reduce((sum,row)=>sum+row[1],0);
+      const total=gameCost(cart.reduce((sum,row)=>sum+row[1],0));
       open('HISTORISCHES RATHAUS · AM TISCH','Bedienung',
         cart.length?cart.map(r=>r[0]).join(' · ')+' — '+total+' €':'„Gude! Was darf ich Ihnen bringen?“');
       if(cart.length){
@@ -9155,7 +9203,7 @@ const adventure=(()=>{
         },'special');
         item('Letzte Auswahl entfernen','−',()=>{cart.pop();menu()},'subtle')
       }
-      for(const row of menus.hira)item(row[0],row[1]+' €',()=>{cart.push(row);menu()})
+      for(const row of menus.hira)item(row[0],gameCost(row[1])+' €',()=>{cart.push(row);menu()})
     }
     menu()
   }
@@ -9172,19 +9220,19 @@ const adventure=(()=>{
     function food(){
       kebapFrame('Mehmet','„Was darf’s für dich sein?“',['Dönerbox','Dönerpizza']);
       for(const row of snacks)if(!needs.isDrink(row[0]))
-        item(row[0],row[1]+' €',()=>{cart.push(row);drinks()});
+        item(row[0],gameCost(row[1])+' €',()=>{cart.push(row);drinks()});
       item('Nur ein Getränk','→',drinks);
       item('Zurück','↶',start,'subtle')
     }
     function drinks(){
       kebapFrame('Mehmet','„Darf’s noch was zu trinken sein?“',['Ayran','Wasser']);
       for(const row of snacks)if(needs.isDrink(row[0]))
-        item(row[0],row[1]+' €',()=>{cart.push(row);checkout()});
+        item(row[0],gameCost(row[1])+' €',()=>{cart.push(row);checkout()});
       if(cart.length)item('Nein, danke','→',checkout);
       item('Neu wählen','↶',start,'subtle')
     }
     function checkout(){
-      const total=cart.reduce((sum,row)=>sum+row[1],0);
+      const total=gameCost(cart.reduce((sum,row)=>sum+row[1],0));
       const names=cart.map(row=>row[0]);
       kebapFrame(here?'Hier essen':'Zum Mitnehmen',names.join(' + ')+' · „Das macht '+total+' €. Passt das so?“',names.slice(-2));
       if(total<=cash)item('Bezahlen',total+' €',()=>{
@@ -9241,7 +9289,7 @@ const adventure=(()=>{
   }
   function arrest(charge,level){
     ticket=true;end();
-    const fine=Math.min(cash,[0,15,30,55,90,150][level]);cash-=fine;wallet();
+    const fine=gameCost(Math.min(cash,[0,15,30,55,90,150][level]));cash-=fine;wallet();
     open('TATORT TAUNUS  /  '+'★'.repeat(level),'Festgenommen',charge+'. Dein Fahrzeug wird abgeschleppt. Laufende Aufträge enden. An der Wache in Eschborn bekommst du den Startwagen.');
     const art=document.createElement('div');art.className='arrestComic';options.append(art);drawIntroArt(art,'tatort');
     item('Geldstrafe','−'+fine+' €',null,'danger');
@@ -9862,9 +9910,9 @@ function createStickerNetwork({teams,total,choose,completed,refresh,place}){
       <p class="privacy">Nur fürs Spiel. Kein echter Name, keine E-Mail nötig. Andere sehen Spielnamen, Verein, Klebestellen und Zeiten im Verlauf. Supabase speichert diese Daten und eine Spieler-ID. Technische Verbindungsdaten können protokolliert werden.</p>
       <div id="loginFields">
         <label>Spielername<input name="nickname" autocomplete="off" maxlength="24" placeholder="Dein Spitzname"></label>
-        <p id="teamTip"><strong>Neuer Account? Passwort leer lassen!</strong>Wähle unten deinen Verein. Dein Passwort legst du erst danach fest.</p>
-        <label id="loginPass">Spielpasswort · nur für bestehende Profile<input name="gamepass" type="password" autocomplete="current-password" aria-describedby="teamTip" placeholder="Bei Registrierung leer lassen"></label>
-        <label id="loginTeam">Nur für neue Profile · Verein<select name="team"><option value="">Bitte wählen …</option></select></label>
+        <label id="loginPass">Spielpasswort<input name="gamepass" type="password" autocomplete="current-password" placeholder="Dein Spielpasswort"></label>
+        <label id="loginTeam" hidden>Dein Verein<select name="team" disabled><option value="">Bitte wählen …</option></select></label>
+        <p id="teamTip" hidden>Dein Spielpasswort legst du nach der Registrierung fest.</p>
       </div>
       <div id="restoreFields" hidden>
         <label>Privater Einmalcode<input name="secret" type="password" maxlength="48" autocomplete="off" placeholder="Code einfügen"></label>
@@ -9872,6 +9920,7 @@ function createStickerNetwork({teams,total,choose,completed,refresh,place}){
       </div>
       <div role="status"></div>
       <button class="primary" type="submit">Online anmelden</button>
+      <button type="button" id="registerSwitch">Neues Profil anlegen</button>
       <button type="button" id="restoreSwitch">Kein Passwort? Einmalcode verwenden</button>
       <button type="button" id="stayLocal">Lokal spielen · nur auf diesem Gerät</button>
     </form>`;
@@ -9927,24 +9976,22 @@ function createStickerNetwork({teams,total,choose,completed,refresh,place}){
     finally{issue.disabled=false}
   };
   output.onclick=()=>output.select();
-  let restore=false,remembered='',hasSession=false;
-  function loginHint(){
-    if(hasSession||restore||busy)return;
-    const creating=team.value!=='';
-    submit.textContent=creating?'Account erstellen':'Online anmelden';
-    $('teamTip').classList.toggle('passConflict',creating&&!!password.value)
-  }
-  team.onchange=password.oninput=loginHint;
-  function fields(recover){
-    restore=recover;
-    const resume=hasSession&&!restore;
+  let restore=false,creating=false,remembered='',hasSession=false;
+  const register=$('registerSwitch'),recover=$('restoreSwitch');
+  function fields(recovery=false,registration=false){
+    restore=recovery;creating=registration;
+    const resume=hasSession&&!restore&&!creating;
     $('loginFields').hidden=resume;
-    $('loginPass').hidden=$('loginTeam').hidden=$('teamTip').hidden=restore;
-    $('restoreFields').hidden=!restore;
-    $('restoreSwitch').hidden=resume;
-    $('restoreSwitch').textContent=restore?'Zurück zur Anmeldung':'Kein Passwort? Einmalcode verwenden';
-    submit.textContent=restore?'Profil übernehmen':resume?(remembered?'Online weiter als '+remembered:'Gespeichertes Profil laden'):'Online anmelden';
-    status.textContent='';secret.value='';password.value='';loginHint()
+    $('loginPass').hidden=password.disabled=resume||restore||creating;
+    $('loginTeam').hidden=$('teamTip').hidden=team.disabled=!creating;
+    $('restoreFields').hidden=secret.disabled=!restore;
+    register.hidden=resume||restore;
+    recover.hidden=resume||creating;
+    register.textContent=creating?'Zurück zur Anmeldung':'Neues Profil anlegen';
+    recover.textContent=restore?'Zurück zur Anmeldung':'Kein Passwort? Einmalcode verwenden';
+    $('loginTitle').textContent=creating?'Neues Profil anlegen':restore?'Profil übernehmen':'Online spielen';
+    submit.textContent=creating?'Profil erstellen':restore?'Profil übernehmen':resume?(remembered?'Online weiter als '+remembered:'Gespeichertes Profil laden'):'Online anmelden';
+    status.textContent='';secret.value='';password.value='';team.value=''
   }
   function promptMode(auto=false){
     if(popup.open||active)return;
@@ -9963,7 +10010,8 @@ function createStickerNetwork({teams,total,choose,completed,refresh,place}){
   $('stayLocal').onclick=stop;
   popup.oncancel=e=>{e.preventDefault();stop()};
   popup.onkeydown=e=>e.stopPropagation();
-  $('restoreSwitch').onclick=()=>fields(!restore);
+  register.onclick=()=>fields(false,!creating);
+  recover.onclick=()=>fields(!restore);
   form.onsubmit=e=>{e.preventDefault();login()};
   async function connect(){
     if(!db){
@@ -9984,13 +10032,13 @@ function createStickerNetwork({teams,total,choose,completed,refresh,place}){
     if((!hasSession||restore)&&(!name||!/^[A-Za-z0-9ÄÖÜäöüßÉéÀàÁáÈèÇç._ -]{2,24}$/.test(name))){
       status.textContent='Bitte gib einen Spielnamen mit 2 bis 24 Zeichen ein.';nick.focus();return
     }
-    if(!restore&&!hasSession&&team.value!==''&&password.value){
-      status.textContent='Neuer Account? Lösche das Passwort. Schon registriert? Setze den Verein auf „Bitte wählen …“.';
-      password.focus();return
+    if(creating&&team.value===''){status.textContent='Bitte wähle deinen Verein.';team.focus();return}
+    if(!creating&&!restore&&!hasSession&&!password.value){
+      status.textContent='Bitte gib dein Spielpasswort ein oder verwende deinen Einmalcode.';password.focus();return
     }
     if(restore&&!code){status.textContent='Bitte gib deinen Einmalcode ein.';secret.focus();return}
     const epoch=++generation;
-    busy=submit.disabled=$('restoreSwitch').disabled=true;
+    busy=submit.disabled=register.disabled=recover.disabled=true;
     status.textContent='Verbinde mit Schwalbach …';
     try{
       await connect();if(epoch!==generation)return;
@@ -10003,7 +10051,7 @@ function createStickerNetwork({teams,total,choose,completed,refresh,place}){
         status.textContent='Bitte melde dich mit deinem Spielpasswort an. Ohne Passwort nutze den Einmalcode.';return
       }
       if(!user){
-        if(!restore&&password.value){
+        if(!restore&&!creating){
           const result=unwrap(await db.rpc('ss_signin',{p_name:name,p_pass:password.value}));
           if(epoch!==generation)return;
           if(result.error){
@@ -10011,11 +10059,8 @@ function createStickerNetwork({teams,total,choose,completed,refresh,place}){
             return
           }
           user=result
-        }else if(!restore&&team.value===''){
-          status.textContent='Für ein neues Profil bitte deinen Verein auswählen. Schon dabei? Nutze die Wiederherstellung.';return
-        }
-        if(!user)user=unwrap(restore?await db.rpc('ss_restore',{p_name:name,p_code:code}):
-          await db.rpc('ss_profile',{p_name:name,p_club:Number(team.value)}))
+        }else if(restore)user=unwrap(await db.rpc('ss_restore',{p_name:name,p_code:code}));
+        else if(creating)user=unwrap(await db.rpc('ss_profile',{p_name:name,p_club:Number(team.value)}))
       }
       if(epoch!==generation)return;
       secret.value='';
@@ -10037,7 +10082,7 @@ function createStickerNetwork({teams,total,choose,completed,refresh,place}){
       }else status.textContent=e.message==='Code ungueltig'?'Name oder Einmalcode stimmt nicht. Wurde der Code schon verwendet?':
         e.code==='PGRST202'?'Das SQL-Update fehlt noch. Die bisherige Anmeldung bleibt verfügbar.':
         /anonymous/i.test(e.message||e.code)?'Anonyme Anmeldung ist deaktiviert.':'Verbindung fehlgeschlagen. Bitte erneut versuchen oder lokal spielen.'
-    }finally{busy=submit.disabled=$('restoreSwitch').disabled=false;loginHint()}
+    }finally{busy=submit.disabled=register.disabled=recover.disabled=false}
   }
   async function snapshot(){
     const data=unwrap(await db.from('ss_stickers').select('*').order('id'));
@@ -10807,7 +10852,7 @@ function createTownApps({page,open,close,restriction}){
     let due=0,count=0;
     for(const [id,left] of owned){
       const next=left-seconds;
-      if(next<=0){due+=sites.get(id).rate;count++}
+      if(next<=0){const rate=sites.get(id).rate;due+=rate<0?gameCost(rate):rate;count++}
       owned.set(id,next<=0?cycle+next:next)
     }
     if(!count)return;
@@ -10852,7 +10897,7 @@ function createTownApps({page,open,close,restriction}){
     const mine=owned.has(s.id),row=el(parent,'span','','propertyValues');
     const price=el(row,'span'),income=el(row,'span','',s.rate<0?'negative':'positive');
     el(price,'small',mine?'Verkaufspreis':'Kaufpreis');
-    el(price,'b',(mine?resale(s):s.price)+' €');
+    el(price,'b',(mine?resale(s):gameCost(s.price))+' €');
     el(income,'small',(s.rate<0?'Verlust':'Gewinn')+' / 3 Min.');
     el(income,'b',num(s.rate))
   }
@@ -10874,7 +10919,7 @@ function createTownApps({page,open,close,restriction}){
     }
   }
   function detail(s,confirm=false){
-    const mine=owned.has(s.id),price=mine?resale(s):s.price;
+    const mine=owned.has(s.id),price=mine?resale(s):gameCost(s.price);
     header(estate,s.name,s.art,s.kind+(mine?' · In deinem Besitz':''));
     figures(estate,s);
     bubble(estate,'Maklerbüro Taunus',s.quote);
@@ -11003,7 +11048,7 @@ function createTownApps({page,open,close,restriction}){
       c.restore()
     }
   }
-  return {locations:()=>Array.from(sites.values(),s=>({...point(s.id),note:s.kind+' · '+s.price+' € · '+num(s.rate)+' / 3 Min.'})),state,restore,tick,progress,draw}
+  return {locations:()=>Array.from(sites.values(),s=>({...point(s.id),note:s.kind+' · '+gameCost(s.price)+' € · '+num(s.rate)+' / 3 Min.'})),state,restore,tick,progress,draw}
 }
 
 
@@ -11204,7 +11249,7 @@ const gamePhone=(()=>{
       'Tatort Taunus · Nur wenn die Polizei dich bei der Tat sieht, beginnt die Fahndung. Blaue Kreise zeigen die Reichweite der Streifen (40 m). Gebäude blockieren die Sicht. Bei drei Sternen drohen Sperren, bei vier Polizeibusse, bei fünf SEK und Hubschrauber.',
       'Blinkende Sterne bedeuten Sichtverlust. Versteck dich in einem Hof oder Gebäude. Ein unbemerkter Fahrzeugwechsel hilft, neuer Lack bei Limes Customs senkt die Stufe einmal. Bei Festnahme endet dein Auftrag, der Wagen wird abgeschleppt und du zahlst je nach Stufe bis zu 150 € an der Wache in Eschborn.'],
     ['Einstellungen und Speichern',
-      'Über ☰ änderst du auf dem Handy die Seite und Größe der Steuerung, den Kamerazoom und die Straßennamen. „Menschen“ und „Verkehr“ schalten Fußgänger und fahrende Autos samt Polizei getrennt. Parkende Autos haben einen eigenen Schalter.',
+      'Über ☰ änderst du auf dem Handy die Seite und Größe der Steuerung, den Kamerazoom und die Straßennamen. Stelle die Anzahl fahrender Autos und Fußgänger ein. Schalte die Polizei oben links oder in IFrops ein und aus. Im Godmodus sind Käufe und Einsätze kostenlos. Beim Neuladen endet der Modus, gekaufte Gegenstände bleiben im Spielstand.',
       'Am PC zoomst du mit dem Mausrad oder + und −. N zeigt Straßennamen, O die Kartendaten für die Entwicklung.',
       'Dieser Browser merkt sich bei verfügbarem Speicher deine Vereinsaufkleber pro Team und die Handy-Einstellungen für diese Website. Geld, Auto, Inventar und laufende Aufträge gelten nur für die aktuelle Sitzung.']
   ];
@@ -11325,7 +11370,7 @@ const gamePhone=(()=>{
   $('phoneApps').prepend(identity);
   const groupTitle=(node,text)=>{const h=document.createElement('h3');h.textContent=text;node.before(h)};
   groupTitle($('fullMobile'),'Anzeige & Ton');
-  groupTitle($('trafficCap'),'Verkehr');
+  groupTitle($('trafficCap'),'Stadtleben & Testmodus');
   const shortcuts=document.createElement('h3');shortcuts.textContent='Schnellzugriff';
   settings.insertBefore(shortcuts,$('quickKeys'));
   $('phoneScroll').append(settings);
@@ -12823,7 +12868,7 @@ const controls=(()=>{
       ['Stadtleben',
         [key('☰ · Einstellungen','Menü'),'Öffne die zusätzlichen Bedienelemente.'],
         [key('Menschen','Fußgänger'),'Schalte Passanten ein oder aus.'],
-        ['Verkehr','Schalte fahrende Autos und Polizeistreifen ein oder aus.'],
+        ['Verkehr','Autos und Polizei haben eigene Schalter. In IFrops kannst du die Anzahl der Autos und Fußgänger einstellen.'],
         ['Parkplätze','Blende parkende Fahrzeuge ein oder aus.'],
         ...(!onPhone?[['Stadtleben','Schalte alle drei Gruppen gemeinsam um.']]:[])],
       ['Deine Einstellungen',
@@ -12838,6 +12883,8 @@ const controls=(()=>{
     '21.12.2026':[
     ['IFrops','Im Spielhandy findest du die Einstellungen unter dem Zahnrad. Der neue lila Hintergrund zeigt Loki Productions.'],
     ['Stadtderby','Instrumentale Stadionmusik, Fanrufe und Kreisliga-Sprüche in Sprechblasen. Fanrufe und Bestellungen erscheinen einzeln mit Lesepause.'],
+    ['Stadtleben','Standardmäßig weniger Autos und Passanten. Die Polizei schaltest du oben links oder in IFrops ein. Godmodus macht Käufe bis zum Neuladen kostenlos.'],
+    ['Online-Anmeldung','Für bestehende Profile reichen Name und Passwort. Die Vereinswahl erscheint erst unter „Neues Profil anlegen“.'],
     ['Buggy braucht dich','Hol mit dem Auto Nachschub für den Kiosk. Wechselnde Märkte und Geld bei der Rückgabe. Eingangscomics bleiben bis zum Tipp auf Weiter sichtbar.'],
     ['Zalando','Kappen, T-Shirts, Hoodies und Schuhe in Vereinsfarben oder einfarbig. Uber hat jetzt alle Ziele aus Schwalbach Nachtleben.'],
     ['Schwalbach Nachtleben','Das Mondsymbol im Handy öffnet Aktivitäten mit Comic, Tipps und Schnellreise. Auf der mobilen Stadtkarte kannst du die Trefferliste vergrößern.'],
@@ -12874,7 +12921,7 @@ const controls=(()=>{
     ['ImmoTaunus','Kaufpreis und Gewinn oder Verlust pro drei Spielminuten stehen jetzt nebeneinander. Alle drei aktiven Spielminuten gibt es Geld. Das Naturbad kostet Geld. Verkaufen bringt 70 % zurück. Nutze „Spiel laden“, um deinen Besitz zu behalten.'],
     ['SchaffWas','Nimm im Chat einen Nebenjob an. Hol die Sendung ab und bring sie zu Fuß oder mit dem Auto zur zweiten Person. Halte an und drücke Aktion. Manchmal wird am Ziel gefeilscht.'],
     ['Intro und Stadtklang','Mit „Intro mit Ton“ startest du die Titelmusik. Draußen hörst du Motoren, vorbeifahrende Autos, Vögel und Glocken. In den Einstellungen kannst du den Ton für Intro und Stadt umschalten.'],
-    ['Spielpasswort','Beim Registrieren das Passwortfeld leer lassen und den Verein wählen. Danach ein Spielpasswort mit mindestens 3 Zeichen festlegen. Auf einem neuen Gerät reichen dann Name und Spielpasswort. Ein Einmalcode setzt dein Passwort zurück.'],
+    ['Spielpasswort','Nur unter „Neues Profil anlegen“ wählst du deinen Verein. Danach ein Spielpasswort mit mindestens 3 Zeichen festlegen. Auf einem neuen Gerät reichen dann Name und Spielpasswort. Ein Einmalcode setzt dein Passwort zurück.'],
     ['Schwalbacher Kiosk','Kaufe links bei Buggy und Bagira ein. Die DPD-Pakete liegen rechts neben dem Ausgang.'],
     ['Historisches Rathaus','Geh vom Flur nach rechts. Setz dich unten an einen der drei Tische. Die Bedienung nimmt deine Bestellung auf. Iss und trink mit Aktion oder bestelle direkt am Tresen.'],
     ['Hauptmenü','Starte ein Spiel, lade einen lokalen Spielstand oder suche im Wiki. Über die Vereinsfarben oben rechts öffnest du dein Profil.'],
@@ -12932,7 +12979,10 @@ const controls=(()=>{
     }
     configure();
     twilight.toggle();
-    if((!onPhone||prefs.trafficBtn!==false)&&!city.traffic)$('trafficBtn').click();
+    for(const input of layerInputs){
+      const id=input.dataset.layer,on=prefs[id]!==false;
+      if(on!==($(id).getAttribute('aria-pressed')==='true'))$(id).click()
+    }
     window.ssBootDone?.();
     if(splash.dataset.skip)skip();
     else if(cover.complete)ready();
@@ -12943,10 +12993,6 @@ const controls=(()=>{
     applyPad();
     if(Number.isFinite(prefs.zoom))zoom=framedZoom(prefs.zoom);
     if(typeof prefs.names==='boolean')showNames=prefs.names;
-    for(const input of layerInputs){
-      const id=input.dataset.layer;
-      if(typeof prefs[id]==='boolean'&&prefs[id]!==($(id).getAttribute('aria-pressed')==='true'))$(id).click()
-    }
   }
   side.onchange=size.onchange=save;
   $('phoneZoom').oninput=e=>{zoom=Number(e.target.value);prefs.zoom=zoom/(W<H ? .90 : 1);save()};
@@ -12965,7 +13011,8 @@ const controls=(()=>{
     clear();keys.clear();city.unhold();
     $('quickKeys').hidden=!active;
     for(const child of $('quickKeys').children)child.hidden=pubRoom.inside&&child.id!=='touchBag';
-    $('phoneZoom').parentElement.hidden=$('phoneNames').parentElement.hidden=$('phoneLayers').hidden=pubRoom.inside;
+    $('phoneZoom').parentElement.hidden=$('phoneNames').parentElement.hidden=pubRoom.inside;
+    $('phoneLayers').hidden=false;
     $('phoneZoom').value=zoom;$('phoneNames').checked=showNames;
     for(const input of layerInputs)input.checked=$(input.dataset.layer).getAttribute('aria-pressed')==='true';
     for(const id of ['touchPlaces','touchPub','touchHall','touchHome'])$(id).disabled=!city.allowed;
