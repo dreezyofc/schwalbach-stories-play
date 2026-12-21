@@ -9170,6 +9170,7 @@ const gamePhone=(()=>{
     return ''
   }
   function close(){
+    if(settings.open)settings.close();
     dialog.close();keys.clear();city.unhold();document.activeElement?.blur()
   }
   function ride(id){
@@ -9242,12 +9243,36 @@ const gamePhone=(()=>{
   const business=createTownApps({page,open,close,restriction});
   const updateStickerTab=stickers.network.phone(page);
   const album=createAlbum(page);knarre24.mount(page);
-  $('phoneApps').style.setProperty('--phoneCover','url("'+$('coverArt').src+'")');
+  const settingsTab=document.createElement('button'),settings=$('phoneSettings');
+  dialog.querySelector('header strong').textContent='IFrops';
+  settingsTab.id='ifropsTab';
+  settingsTab.innerHTML='<b aria-hidden="true"><svg viewBox="0 0 48 48" width="82%" height="82%"><circle cx="24" cy="24" r="18" fill="#343347" stroke="#f8f6ff" stroke-width="5" stroke-dasharray="4.7 4.725"/><circle cx="24" cy="24" r="14" fill="none" stroke="#e6e5f1" stroke-width="4"/><circle cx="24" cy="24" r="6" fill="#14131d" stroke="#c1bed6" stroke-width="3"/></svg></b>Einstellungen';
+  $('phoneApps').append(settingsTab);
+  const identity=document.createElement('div');
+  identity.className='ifropsBrand';
+  identity.innerHTML='<span>IFrops<small>Loki Productions</small></span>';
+  $('phoneApps').prepend(identity);
+  settings.querySelector('.settingsTop').after(identity.cloneNode(true));
+  $('phoneScroll').append(settings);
+  settingsTab.onclick=()=>$('setupStart').click();
+  let fromApps=false;
+  function showSettings(){
+    fromApps=dialog.open;
+    $('phoneMoney').textContent=active?cash+' €':'';
+    page('phoneSettings');
+    $('phoneBack').hidden=!fromApps;
+    if(!dialog.open)dialog.showModal();
+    settings.show();$('phoneScroll').scrollTop=0
+  }
+  function finishSettings(){
+    if(fromApps)page();else close()
+  }
   const newsTab=document.createElement('button'),news=document.createElement('section');
   newsTab.id='newsTab';newsTab.innerHTML='<b>NEU</b>Änderungen';$('phoneApps').append(newsTab);
   news.id='newsPage';news.hidden=true;$('phoneScroll').append(news);
   newsTab.onclick=()=>{page('newsPage');controls.renderNews(news,true)};
   function page(id){
+    if(settings.open)settings.close();
     $('phoneApps').hidden=!!id;
     $('phoneBack').hidden=!id;
     $('phoneScroll').hidden=!id;
@@ -9269,13 +9294,13 @@ const gamePhone=(()=>{
   rideTab.onclick=()=>page('ridePage');helpTab.onclick=()=>page('phoneGuide');
   $('jobTab').onclick=()=>page('jobPage');$('phoneBack').onclick=()=>page();
   $('phoneClose').onclick=close;
-  dialog.oncancel=e=>{e.preventDefault();if($('phoneApps').hidden)page();else close()};
+  dialog.oncancel=e=>{e.preventDefault();if(settings.open)finishSettings();else if($('phoneApps').hidden)page();else close()};
   dialog.addEventListener('keydown',e=>{
     if(e.key.toLowerCase()==='p'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
       e.preventDefault();e.stopPropagation();if(!e.repeat)close()
     }
   });
-  return {open,close,album,dating,business,finishJob,notifyJob,insideHint(){if(task)say('AUFTRAG',task[2])},get visible(){return dialog.open}}
+  return {open,close,showSettings,finishSettings,album,dating,business,finishJob,notifyJob,insideHint(){if(task)say('AUFTRAG',task[2])},get visible(){return dialog.open}}
 })();
 
 
@@ -10141,6 +10166,42 @@ const townSound=(()=>{
 // The supplied cover is embedded in the HTML, so the opening also works offline.
 const controls=(()=>{
   const splash=$('splash'),cover=$('coverArt'),menu=$('phoneSettings'),deck=$('touchDeck');
+  const lokiMark=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-26 -34 395 394" role="img" aria-label="Loki mit schief gelegtem Kopf">
+ <style>@media(prefers-reduced-motion:no-preference){.lokiTilt{transform-origin:176px 216px;animation:lokiLook 1.15s ease-out both}.lokiEyes{transform-origin:178px 190px;animation:lokiBlink .18s 2s both}}@keyframes lokiLook{0%,32%{transform:rotate(-3deg)}78%{transform:rotate(-24deg)}100%{transform:rotate(-20deg)}}@keyframes lokiBlink{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.06)}}</style>
+ <defs>
+ <linearGradient id="lokiFur" x2=".28" y2="1"><stop stop-color="#aa7976"/><stop offset=".44" stop-color="#61454e"/><stop offset="1" stop-color="#392435"/></linearGradient>
+ <linearGradient id="lokiEar" x2=".3" y2="1"><stop stop-color="#542a3c"/><stop offset=".67" stop-color="#bc6b6a"/><stop offset="1" stop-color="#57233d"/></linearGradient>
+ <pattern id="lokiDots" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(25)"><circle r="2" cx="3" cy="3" fill="#a22153"/></pattern>
+ </defs>
+ <g stroke="#1b1024" stroke-linejoin="round" stroke-linecap="round" stroke-width="7">
+ <circle cx="181" cy="194" r="152" fill="#ffb540" stroke="#fff1bc"/>
+ <circle cx="181" cy="194" r="141" fill="#f35a52"/>
+ <path d="M37 200L167 222 55 274 177 233 114 325 234 304 316 262 214 222 324 158 215 189 252 79 175 178 79 103 134 194Z" stroke="none" fill="url(#lokiDots)"/>
+ <path d="M93 318Q94 225 188 214Q279 202 301 289Q224 376 93 318Z" fill="url(#lokiFur)"/>
+ <path d="M158 273L184 285 213 268 205 302 226 331 199 323 184 341 167 313 151 319 163 298Z" fill="#fff1d2" stroke="none"/>
+ <g class="lokiTilt" transform="rotate(-20 176 216)">
+ <path d="M84 178C35 157 19 75 40 34Q57 3 90 33Q133 73 128 135M226 130C227 84 247 22 279 17C315 11 321 95 306 128Q296 162 277 174" fill="url(#lokiFur)"/>
+ <path d="M81 146Q38 65 60 43Q84 39 113 128L90 109 96 142ZM247 129Q260 32 284 40Q308 62 282 145L275 116 260 145Z" fill="url(#lokiEar)" stroke-width="4"/>
+ <path d="M70 153Q92 108 144 108Q181 98 213 108Q268 105 289 160Q311 219 271 266Q253 300 183 306Q109 306 79 259Q47 218 70 153Z" fill="url(#lokiFur)"/>
+ <path d="M77 164Q106 113 152 119L135 130 181 116 162 130Q105 126 77 164M216 117Q268 120 284 175L260 147 268 165Z" fill="#e1a18a" stroke="none"/>
+ <path d="M85 187Q104 135 145 161L169 189 190 185Q224 133 263 170Q295 215 237 244L126 247Q75 236 85 187Z" fill="#321e30" stroke="none"/>
+ <path d="M90 166Q114 142 139 157M214 157Q246 139 266 168M146 145L161 158M207 145L193 158" fill="none" stroke-width="4"/>
+ <g class="lokiEyes">
+ <g transform="translate(118 191)"><circle r="25" fill="#976451"/><circle r="19" cx="-2" cy="-2" fill="#131221" stroke-width="2"/><path d="M-19 4Q-9 24 11 13Q-9 31 -19 4" fill="#6ba6c5" stroke="none"/><circle cx="-9" cy="-10" r="7" fill="#fff9db" stroke="none"/><circle cx="9" cy="3" r="3" fill="white" stroke="none"/></g><g transform="translate(237 191)"><circle r="25" fill="#976451"/><circle r="19" cx="-2" cy="-2" fill="#131221" stroke-width="2"/><path d="M-19 4Q-9 24 11 13Q-9 31 -19 4" fill="#6ba6c5" stroke="none"/><circle cx="-9" cy="-10" r="7" fill="#fff9db" stroke="none"/><circle cx="9" cy="3" r="3" fill="white" stroke="none"/></g>
+ </g>
+ <path d="M133 268Q177 249 228 269Q220 308 182 302Q143 301 133 268Z" fill="#a17676" stroke-width="5"/>
+ <path d="M179 196C126 189 88 246 119 277Q136 293 178 264Q226 292 243 271C272 232 224 189 179 196Z" fill="url(#lokiFur)" stroke-width="6"/>
+ <path d="M144 209Q176 190 211 207Q217 231 179 242Q147 230 144 209Z" fill="#241b29" stroke-width="5"/>
+ <path d="M151 211Q173 198 198 209L174 210 163 217Z" fill="#91727b" stroke="none"/>
+ <path d="M178 239V264M156 218L164 224M199 218L191 224" fill="none" stroke-width="5"/>
+ <path d="M154 283Q179 271 203 284" stroke="#ffdab6" stroke-width="4" fill="none"/>
+ <path d="M134 241h1m8 10h1m-15 3h1" stroke-width="4"/><path d="M220 241h1m8 10h1m-15 3h1" stroke-width="4"/>
+ </g>
+ <path d="M72 294Q89 275 118 292Q148 326 113 335L77 328Q56 323 72 294ZM250 301Q258 275 288 277Q311 281 313 307Q306 330 267 333Q240 331 250 301Z" fill="url(#lokiFur)" stroke-width="6"/>
+ <path d="M87 310L84 326M106 313L105 331M272 311L274 329M291 304L295 321" stroke-width="4"/>
+ <path d="M31 69L42 87 64 84 49 103 59 123 37 114 20 130 22 107 3 95 27 91Z" fill="#ffef9c" stroke-width="4"/>
+ </g></svg>`;
+  $('gamePhone').style.setProperty('--lokiMark','url("'+encodeURIComponent(lokiMark.replace(/<style>.*?<\/style>/,''))+'")');
   const poster=cover.cloneNode(false);poster.removeAttribute('id');poster.alt='';$('menuCover').append(poster);
   let introTimer,animation=0;
   // Reveal the comic panels individually, then light up the skyline and title.
@@ -10212,41 +10273,7 @@ const controls=(()=>{
       frame.hidden=false;
       frame.replaceChildren();
       if(page===2){
-        frame.innerHTML=`<span class="creditsPop"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-26 -34 395 394" role="img" aria-label="Loki mit schief gelegtem Kopf">
- <style>@media(prefers-reduced-motion:no-preference){.lokiTilt{transform-origin:176px 216px;animation:lokiLook 1.15s ease-out both}.lokiEyes{transform-origin:178px 190px;animation:lokiBlink .18s 2s both}}@keyframes lokiLook{0%,32%{transform:rotate(-3deg)}78%{transform:rotate(-24deg)}100%{transform:rotate(-20deg)}}@keyframes lokiBlink{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.06)}}</style>
- <defs>
- <linearGradient id="lokiFur" x2=".28" y2="1"><stop stop-color="#aa7976"/><stop offset=".44" stop-color="#61454e"/><stop offset="1" stop-color="#392435"/></linearGradient>
- <linearGradient id="lokiEar" x2=".3" y2="1"><stop stop-color="#542a3c"/><stop offset=".67" stop-color="#bc6b6a"/><stop offset="1" stop-color="#57233d"/></linearGradient>
- <pattern id="lokiDots" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(25)"><circle r="2" cx="3" cy="3" fill="#a22153"/></pattern>
- </defs>
- <g stroke="#1b1024" stroke-linejoin="round" stroke-linecap="round" stroke-width="7">
- <circle cx="181" cy="194" r="152" fill="#ffb540" stroke="#fff1bc"/>
- <circle cx="181" cy="194" r="141" fill="#f35a52"/>
- <path d="M37 200L167 222 55 274 177 233 114 325 234 304 316 262 214 222 324 158 215 189 252 79 175 178 79 103 134 194Z" stroke="none" fill="url(#lokiDots)"/>
- <path d="M93 318Q94 225 188 214Q279 202 301 289Q224 376 93 318Z" fill="url(#lokiFur)"/>
- <path d="M158 273L184 285 213 268 205 302 226 331 199 323 184 341 167 313 151 319 163 298Z" fill="#fff1d2" stroke="none"/>
- <g class="lokiTilt" transform="rotate(-20 176 216)">
- <path d="M84 178C35 157 19 75 40 34Q57 3 90 33Q133 73 128 135M226 130C227 84 247 22 279 17C315 11 321 95 306 128Q296 162 277 174" fill="url(#lokiFur)"/>
- <path d="M81 146Q38 65 60 43Q84 39 113 128L90 109 96 142ZM247 129Q260 32 284 40Q308 62 282 145L275 116 260 145Z" fill="url(#lokiEar)" stroke-width="4"/>
- <path d="M70 153Q92 108 144 108Q181 98 213 108Q268 105 289 160Q311 219 271 266Q253 300 183 306Q109 306 79 259Q47 218 70 153Z" fill="url(#lokiFur)"/>
- <path d="M77 164Q106 113 152 119L135 130 181 116 162 130Q105 126 77 164M216 117Q268 120 284 175L260 147 268 165Z" fill="#e1a18a" stroke="none"/>
- <path d="M85 187Q104 135 145 161L169 189 190 185Q224 133 263 170Q295 215 237 244L126 247Q75 236 85 187Z" fill="#321e30" stroke="none"/>
- <path d="M90 166Q114 142 139 157M214 157Q246 139 266 168M146 145L161 158M207 145L193 158" fill="none" stroke-width="4"/>
- <g class="lokiEyes">
- <g transform="translate(118 191)"><circle r="25" fill="#976451"/><circle r="19" cx="-2" cy="-2" fill="#131221" stroke-width="2"/><path d="M-19 4Q-9 24 11 13Q-9 31 -19 4" fill="#6ba6c5" stroke="none"/><circle cx="-9" cy="-10" r="7" fill="#fff9db" stroke="none"/><circle cx="9" cy="3" r="3" fill="white" stroke="none"/></g><g transform="translate(237 191)"><circle r="25" fill="#976451"/><circle r="19" cx="-2" cy="-2" fill="#131221" stroke-width="2"/><path d="M-19 4Q-9 24 11 13Q-9 31 -19 4" fill="#6ba6c5" stroke="none"/><circle cx="-9" cy="-10" r="7" fill="#fff9db" stroke="none"/><circle cx="9" cy="3" r="3" fill="white" stroke="none"/></g>
- </g>
- <path d="M133 268Q177 249 228 269Q220 308 182 302Q143 301 133 268Z" fill="#a17676" stroke-width="5"/>
- <path d="M179 196C126 189 88 246 119 277Q136 293 178 264Q226 292 243 271C272 232 224 189 179 196Z" fill="url(#lokiFur)" stroke-width="6"/>
- <path d="M144 209Q176 190 211 207Q217 231 179 242Q147 230 144 209Z" fill="#241b29" stroke-width="5"/>
- <path d="M151 211Q173 198 198 209L174 210 163 217Z" fill="#91727b" stroke="none"/>
- <path d="M178 239V264M156 218L164 224M199 218L191 224" fill="none" stroke-width="5"/>
- <path d="M154 283Q179 271 203 284" stroke="#ffdab6" stroke-width="4" fill="none"/>
- <path d="M134 241h1m8 10h1m-15 3h1" stroke-width="4"/><path d="M220 241h1m8 10h1m-15 3h1" stroke-width="4"/>
- </g>
- <path d="M72 294Q89 275 118 292Q148 326 113 335L77 328Q56 323 72 294ZM250 301Q258 275 288 277Q311 281 313 307Q306 330 267 333Q240 331 250 301Z" fill="url(#lokiFur)" stroke-width="6"/>
- <path d="M87 310L84 326M106 313L105 331M272 311L274 329M291 304L295 321" stroke-width="4"/>
- <path d="M31 69L42 87 64 84 49 103 59 123 37 114 20 130 22 107 3 95 27 91Z" fill="#ffef9c" stroke-width="4"/>
- </g></svg><span class="lokiCredit"><small>Schwalbach Stories</small><strong>Erste Rohversion</strong><em>Designed by André</em><span>Idee &amp; Konzeption by <b>Loki Productions</b></span><b>Gerne Feedback ;)</b></span></span>`;
+        frame.innerHTML=`<span class="creditsPop">${lokiMark}<span class="lokiCredit"><small>Schwalbach Stories</small><strong>Erste Rohversion</strong><em>Designed by André</em><span>Idee &amp; Konzeption by <b>Loki Productions</b></span><b>Gerne Feedback ;)</b></span></span>`;
         splash.classList.add('finalCard');
         frame.removeAttribute('aria-hidden');
         const launch=document.createElement('button');
@@ -10403,6 +10430,7 @@ const controls=(()=>{
   }
   const releases={
     '21.12.2026':[
+    ['IFrops','Im Spielhandy findest du die Einstellungen unter dem Zahnrad. Der neue lila Hintergrund zeigt Loki Productions.'],
     ['Minikarte','Die größere Karte zeigt deine Umgebung mit 2,2-fachem Zoom. Der gelbe Pfeil zeigt deine Position und Blick- oder Fahrtrichtung. Tippe auf die Minikarte für den Stadtplan.'],
     ['Route 3014 Rock Open Air','176 Festivalgäste tanzen, sitzen an Biertischen oder gehen zu den Ständen. Am BSC-Grill und beim Rock Club kaufst du mit der Aktionstaste Würstchen und Getränke für deine Tasche. Neu sind die 3D-Bühne mit Soundtürmen, Grill, Getränke- und Merchstand sowie drei Heavy-Metal-Stücke. Auf dem Continental-Parkplatz spielen Taunusfunken, Asphaltfüchse und Limesdonner. Je näher du der Bühne kommst, desto deutlicher hörst du Gitarren, Jubel und Bandansagen. Schalte dafür den Stadtton ein.'],
     ['Abendlicht','Warme Fenster, leuchtende Plätze und Fahrzeuglichter in der Dämmerung. Im Menü kannst du jederzeit auf klassische Beleuchtung zurückschalten.'],
@@ -10512,16 +10540,16 @@ const controls=(()=>{
     for(const input of layerInputs)input.checked=$(input.dataset.layer).getAttribute('aria-pressed')==='true';
     for(const id of ['touchPlaces','touchPub','touchHall','touchHome'])$(id).disabled=!city.allowed;
     $('touchPlaces').replaceChildren(...Array.from($('visitPlaces').options,o=>new Option(o.text,o.value)));
-    menu.showModal();menu.scrollTop=0
+    gamePhone.showSettings()
   }
   $('setupStart').onclick=$('touchMenu').onclick=settings;
-  $('resume').onclick=()=>menu.close();
+  $('resume').onclick=()=>gamePhone.finishSettings();
   menu.onclose=()=>{keys.clear();document.activeElement?.blur()};
   for(const [id,source] of [['touchBag','bagBtn'],['touchHome','reset'],
     ['touchPub','visitPub'],['touchHall','visitHall'],['touchDebug','debugBtn']]){
-    $(id).onclick=()=>{menu.close();$(source).click()}
+    $(id).onclick=()=>{gamePhone.close();$(source).click()}
   }
-  $('touchPlaces').onchange=e=>{menu.close();placesArt.visit(e.target.value)};
+  $('touchPlaces').onchange=e=>{gamePhone.close();placesArt.visit(e.target.value)};
   $('touchCar').onclick=()=>pubRoom.inside?pubRoom.exit():toggleCar();
   $('touchMap').onclick=()=>pubRoom.inside?pubRoom.overview():showMap(true);
   $('touchAct').onclick=()=>adventure.action();

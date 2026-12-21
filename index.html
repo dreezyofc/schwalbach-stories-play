@@ -1016,7 +1016,40 @@
 #welcomeNews button{flex:none;padding:12px;margin-top:12px;border:0;border-radius:11px;background:linear-gradient(110deg,#ffcf78,#ff859c);color:#27142b;font:italic 900 17px system-ui;cursor:pointer}
 
 #jobSummary{display:none!important}
-#phoneApps{background:radial-gradient(#230d3975 .8px,transparent 1px) 0 0/5px 5px,linear-gradient(155deg,#410d5873 7%,#ae275346 62%,#ffab4052 62.3%,#160923de 80%),var(--phoneCover) center 38%/cover,linear-gradient(160deg,#ec774b,#a3256a,#241643);background-attachment:local}
+/* IFrops */
+#gamePhone{border-color:#100d1c;box-shadow:0 0 0 1px #b395df,0 0 26px #8b43ff42,0 20px 70px #000b}
+#gamePhone>header{background:#140e24;color:#faf7ff}
+#gamePhone>header strong{letter-spacing:.04em}
+#phoneSignal{color:#c7a6ff}
+#gamePhone #phoneApps{
+ background:radial-gradient(ellipse 96% 58% at 108% 97%,transparent 65%,#c88cffb0 66%,#852cff66 67%,transparent 74%),
+ radial-gradient(ellipse 100% 63% at -15% 0%,transparent 61%,#824cfb 62%,#bd8aff 62.4%,#682eb059 63%,transparent 74%),
+ radial-gradient(ellipse at 86% 16%,#7837c6,transparent 58%),linear-gradient(145deg,#170b35,#321363 54%,#100e29);
+ scrollbar-width:thin;scrollbar-color:#ad86e9 transparent;overscroll-behavior:contain}
+.ifropsBrand{display:flex;align-items:center;gap:12px;grid-column:1/-1;color:white;font:750 22px/1.1 system-ui;letter-spacing:-.03em}
+.ifropsBrand:before{content:"";width:54px;height:54px;background:var(--lokiMark) center/contain no-repeat;filter:drop-shadow(0 0 7px #c19aff70)}
+.ifropsBrand small{display:block;color:#e3d6ff;font:550 12px/1.55 system-ui;letter-spacing:.02em}
+#phoneApps .ifropsBrand{justify-content:center;text-shadow:0 2px 6px #160927}
+#gamePhone #phoneApps #ifropsTab b{background:linear-gradient(150deg,#f9f8ff,#a4a3b8 58%,#686879)}
+#gamePhone:has(#phoneSettings[open]){background:#0d0c12;color:#fff}
+#gamePhone #phoneSettings{position:static;box-sizing:border-box;width:100%;max-width:none;max-height:none;overflow:visible;margin:0;padding:0 0 18px;border:0;border-radius:0;background:none;color:#f8f7ff;box-shadow:none;font:15px/1.4 system-ui}
+#phoneSettings .settingsTop{background:#0d0c12f5;z-index:3;padding:6px 0 10px}
+#phoneSettings .settingsTop h2{font-size:clamp(20px,6vw,26px);letter-spacing:-.04em}
+#gamePhone #phoneSettings #resume{color:#c4a4ff;background:none;border:0;padding:6px}
+#phoneSettings .ifropsBrand{border-radius:17px;padding:12px 14px;background:linear-gradient(115deg,#33214e,#211c32);margin-bottom:12px}
+#gamePhone #phoneSettings :is(button,select){background:#24232e;color:#eeeaff;border:none;border-radius:12px;font:550 14px system-ui;max-width:100%}
+#gamePhone #phoneSettings #fullMobile{width:100%;margin-bottom:6px;color:#c9aeff}
+#phoneSettings h3{color:#b6b1c6;font:550 12px system-ui;letter-spacing:.06em;margin:22px 0 7px 13px}
+#phoneSettings label{background:#1e1d26;padding:3px 13px;border-bottom:1px solid #34313e;min-height:44px}
+#phoneSettings h3+label{border-radius:14px 14px 0 0}
+#phoneSettings label:last-of-type{border-radius:0 0 14px 14px;border:0}
+#phoneSettings input{accent-color:#ad80ff;max-width:48%}
+#phoneSettings input[type=checkbox]{appearance:none;flex:none;box-sizing:border-box;margin:0;width:48px;height:29px;border:0;border-radius:20px;background:#484754;cursor:pointer;padding:3px}
+#phoneSettings input[type=checkbox]:checked{background:#8660ef}
+#phoneSettings input[type=checkbox]:before{content:"";display:block;width:23px;height:23px;border-radius:100%;background:#fff;box-shadow:0 1px 4px #0005}
+#phoneSettings input[type=checkbox]:checked:before{transform:translateX(19px)}
+#phoneSettings p{color:#bbb6ca;padding:0 8px}
+@media(max-height:520px){#phoneApps .ifropsBrand:before{width:34px;height:34px}#phoneApps .ifropsBrand{font-size:16px}}
 #gamePhone #phoneApps button{text-shadow:0 2px 3px #10071f,0 0 7px #10071f}
 #gamePhone #phoneApps #knarreTab b{display:flex;justify-content:center;align-items:center;gap:0;transform:rotate(-4deg);font:italic 1000 29px/1 system-ui;background:repeating-linear-gradient(130deg,#621040 0 3px,#84154d 3px 6px);color:#fff4bb;border:2px solid #ff74bf;text-shadow:3px 3px #240728}
 #knarreTab span{color:#ffae41;font-size:21px}
@@ -1193,4 +1226,4 @@
  window.ssLoadError=()=>{status.textContent='Laden fehlgeschlagen · Tippe zum Neuladen';splash.onclick=()=>location.reload()};
 })();
 </script>
-<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-0f449e485b15.js" onerror="ssLoadError()"></script></body></html>
+<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-aeee053069c5.js" onerror="ssLoadError()"></script></body></html>
