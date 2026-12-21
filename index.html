@@ -709,21 +709,10 @@
   border:4px solid #ffd1d6;box-shadow:0 0 0 5px #261235,0 18px 70px #10081bbf;
   color:#fff2cf;text-shadow:3px 4px #391547;font:italic 1000 clamp(21px,5vw,52px)/1.03 system-ui;
 }
-.entryStrip.arriving{
-  animation:enterBuilding 4.2s both;
-}
 .entryStrip svg{display:block;position:static;width:47%;height:auto;aspect-ratio:1;flex:none;clip-path:polygon(0 0,100% 0,89% 100%,0 100%)}
 .entryStrip strong{padding:5px 3% 5px 0;text-align:left;overflow-wrap:anywhere}
 .entryStrip em{display:block;background:#fff9dd;border:2px solid #211429;border-radius:16px;
   padding:10px;margin-top:12px;color:#2c1448;text-shadow:none;font-size:.64em;letter-spacing:0;text-transform:none}
-@keyframes enterBuilding{
-  0%{transform:translate(-125vw,-50%) rotate(-8deg)}
-  8%,92%{transform:translate(-50%,-50%) rotate(-2deg)}
-  100%{transform:translate(110vw,-50%) rotate(6deg);opacity:0}
-}
-@media(prefers-reduced-motion:reduce){
-  .entryStrip.arriving{animation:none;transform:translate(-50%,-50%)}
-}
 
 /* City Kebap Haus · Bestellung im Comic */
 #counter.kebapStory{width:min(510px,94vw);background:linear-gradient(135deg,#673990,#211531 75%);border:3px solid #ffc354;padding:14px}
@@ -1357,6 +1346,44 @@ body.phoneUI.inPub #sip{display:none}
 #nightPage p{margin:10px 0}
 #gamePhone #nightPage button{width:100%;padding:12px;background:linear-gradient(100deg,#ffbb73,#ff80bd);border:0;color:#260f28;font-weight:900}
 #gamePhone #nightPage button:disabled{opacity:.5}
+#phoneApps #zalandoTab b{background:linear-gradient(145deg,#ff9941,#fd4c12 75%);box-shadow:inset 0 2px 3px #ffd193,0 5px 12px #16052280}
+#zalandoTab svg{width:93%}
+#zalandoPage{color:#fff3ef;padding-bottom:16px}
+#zalandoPage header{display:flex;align-items:center;justify-content:space-between;padding:6px 0;background:#191420;position:sticky;top:0;z-index:1}
+#gamePhone #zalandoPage h2{color:#ff945c;margin:0}
+#gamePhone #zalandoPage header button{background:#ff762e;color:#211321;border:0;padding:10px 16px;font-weight:900}
+.fitPreview{display:grid;grid-template-columns:1fr 1fr;border-radius:16px;background:radial-gradient(ellipse at 18% 0,#bb448d,transparent 65%),linear-gradient(125deg,#472249,#38236d);overflow:hidden}
+.fitPreview svg,.fitPreview canvas{display:block;width:100%;height:clamp(115px,25dvh,200px);object-fit:contain}
+#zalandoPage p{font:750 13px/1.35 system-ui;color:#ffd9ac;margin:8px 0}
+#zalandoPage nav,.fitColors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:6px 0}
+#gamePhone #zalandoPage :is(nav,.fitColors) button{font:750 12px system-ui;min-width:0;padding:8px 1px;min-height:39px;border:2px solid #554261;background:#2c223c;color:white}
+#gamePhone #zalandoPage button[aria-pressed=true]{border-color:#ff8b4e;background:#613049;color:#ffdda9}
+.fitColors i{display:block;height:18px;border-radius:6px;margin:0 6px 4px;box-shadow:inset 0 0 0 1px #ffffff38}
+#zalandoPage small{display:block;font:500 12px/1.4 system-ui;color:#ddcceb}
+#travelWelcome[open]{display:flex;padding:12px;box-sizing:border-box;overscroll-behavior:contain}
+#travelWelcome .entryStrip{position:relative;inset:auto;cursor:default;margin:auto;transform:none;flex:none;width:min(93vw,900px,160dvh);align-items:stretch;overflow:hidden;font-size:clamp(22px,min(4.5vw,7.2dvh),48px)}
+#travelWelcome .entryStrip svg{align-self:center;max-height:80dvh}
+#travelWelcome .entryStrip strong{display:flex;flex-direction:column;justify-content:center;flex:1;min-width:0;padding:16px 16px 12px 0}
+#travelWelcome .entryStrip em{font-size:clamp(15px,min(2.5vw,4dvh),23px);line-height:1.24}
+#travelWelcome footer{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:auto;padding-top:14px}
+#travelWelcome footer button{margin:0;padding:10px 16px;font:850 16px system-ui;min-height:46px}
+#travelWelcome footer button:last-child{background:linear-gradient(125deg,#ffe499,#ffad55);color:#241334;border:3px solid #fff4d3;box-shadow:0 4px #391442;min-width:120px;font:italic 950 19px system-ui}
+@media(min-aspect-ratio:3/4) and (max-height:460px){
+ #travelWelcome .entryStrip{width:min(94vw,199dvh)}
+ #travelWelcome .entryStrip svg{width:37%}
+ #travelWelcome .entryStrip strong{padding:9px 10px 8px 0}
+ #travelWelcome .entryStrip em{margin-top:5px;padding:6px;font-size:14px}
+ #travelWelcome footer{padding-top:6px}
+}
+@media(max-aspect-ratio:3/4){
+ #travelWelcome .entryStrip{width:min(91vw,54dvh)}
+ #travelWelcome .entryStrip svg{height:min(37dvh,76vw);width:100%}
+ #travelWelcome .entryStrip strong{padding:12px;align-self:stretch}
+}
+@media(prefers-reduced-motion:no-preference){
+ #travelWelcome[open] .entryStrip{animation:comicArrival .38s ease-out both}
+}
+@keyframes comicArrival{from{transform:translateX(-100vw) rotate(-5deg);opacity:.2}to{transform:none;opacity:1}}
 /* END AKTIONEN */
 </style><style>
     #bootNote{position:absolute;z-index:4;top:6%;padding:10px 20px;background:#1a1025ef;border-radius:20px;color:#ffe1a4;font-weight:800;pointer-events:none}
@@ -1518,4 +1545,4 @@ body.phoneUI.inPub #sip{display:none}
  window.ssLoadError=()=>{status.textContent='Laden fehlgeschlagen · Tippe zum Neuladen';splash.onclick=()=>location.reload()};
 })();
 </script>
-<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-fbd27231dea7.js" onerror="ssLoadError()"></script></body></html>
+<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-7f0aa9c6b6ba.js" onerror="ssLoadError()"></script></body></html>
