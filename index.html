@@ -1065,6 +1065,58 @@
 #gamePhone #knarre button:disabled{background:#523358;color:#ffe4cc}
 #trafficCap{display:flex;gap:8px;align-items:center;justify-content:space-between;font:750 14px system-ui;padding:9px 0}
 #trafficCap select{max-width:45%;background:#342245;color:#ffdf95;padding:6px;border-radius:7px}
+/* Auto24 */
+#gamePhone #phoneApps #autoTab b{background:linear-gradient(145deg,#32166a,#c41e86);color:#ffdc79;font:italic 1000 29px system-ui;border:2px solid #ffc86d;box-shadow:inset 0 -7px #280c43,0 4px 12px #10071f99}
+#autoPage{padding-bottom:22px;color:#fff4ea}
+#autoPage h2{color:#ffd071;font:italic 950 22px system-ui;margin:6px 0 14px}
+#autoPage>div:first-of-type,.autoGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#autoPage :is(input,select){min-width:0;width:100%;box-sizing:border-box;font:500 16px system-ui;background:#2c1f3a;border:1px solid #816294;color:white;border-radius:12px;padding:10px 6px}
+#autoPage input{grid-column:1/-1}
+#autoPage .autoGrid,#autoPage .autoDetail{margin-top:14px}
+#gamePhone #autoPage button{background:linear-gradient(135deg,#472060,#261631);border:1px solid #c473af;color:#ffdd93;overflow:hidden;padding:0;text-align:left;min-height:44px}
+#autoPage canvas{display:block;width:100%;height:auto}
+.autoGrid strong,.autoGrid small{display:block;padding:6px 8px;overflow-wrap:anywhere}
+.autoGrid small{color:#efd3ef;font-size:10px;padding-top:0}
+#gamePhone #autoPage .autoDetail button{width:100%;padding:10px;margin-bottom:12px}
+.autoDetail h3{margin:8px 0;color:#ffcf77;font:italic 950 22px system-ui}
+.autoDetail>div{display:flex;justify-content:space-between;border-top:1px solid #553659;padding:10px 2px}
+#autoFound:not([hidden]){display:grid;grid-template-columns:86px 1fr;gap:3px 12px;align-items:center;position:fixed;left:50%;bottom:22%;transform:translateX(-50%);z-index:60;background:#291339f5;color:#ffda8b;font:800 14px system-ui;border-radius:15px;border:2px solid #ffbd62;padding:8px;width:min(320px,84vw);pointer-events:none;box-shadow:0 6px 22px #12062488}
+#autoFound canvas{width:86px;grid-row:span 2;border-radius:8px}
+#autoFound span{font-size:12px;color:#ffc8ec}
+/* IFrops */
+#gamePhone #phoneApps:has(#schaffTab){align-content:safe center;gap:clamp(7px,1.7dvh,15px) 4px;padding:14px 6px}
+#gamePhone #phoneApps .ifropsBrand{grid-row:3;grid-column:1/-1;align-self:center;justify-self:center;pointer-events:none}
+#phoneApps .ifropsBrand:before{width:clamp(64px,15dvh,108px);height:clamp(64px,15dvh,108px);filter:drop-shadow(0 0 12px #d077ff9c)}
+#gamePhone #phoneScroll:has(#phoneSettings[open]){padding:0 15px 28px;background:#0d0c12}
+#gamePhone #phoneSettings .settingsTop{padding:10px 0 14px;background:#0d0c12;gap:5px}
+#gamePhone #phoneSettings h3{font-size:12px;color:#c4b8db;margin:24px 0 9px 10px}
+#gamePhone #phoneSettings>button:not([hidden]),#gamePhone #phoneSettings>label:not([hidden]),#gamePhone #phoneSettings #phoneLayers label{width:100%;box-sizing:border-box;min-height:54px;margin:0 0 6px;border-radius:14px;border:0;background:#201e29;padding:11px 14px;text-align:left}
+#gamePhone #phoneSettings>button:not([hidden]){display:flex;align-items:center;justify-content:space-between;color:#efebff;font-size:15px}
+#gamePhone #phoneSettings>button:after{content:'›';font:22px system-ui;color:#b29ae8}
+#gamePhone #phoneSettings label{flex-wrap:wrap;gap:7px 12px;font:500 15px system-ui}
+#gamePhone #phoneSettings select{background:#353142;color:#e5d6ff;font-size:16px;padding:8px;min-height:42px}
+#gamePhone #phoneSettings #phoneZoom{width:100%;max-width:100%;height:34px}
+#gamePhone #phoneSettings #quickKeys{gap:9px;margin:14px 0 22px}
+#gamePhone #phoneSettings #quickKeys button{min-height:49px;overflow-wrap:anywhere}
+#gamePhone #phoneSettings #touchPlaces{min-width:0;width:100%;height:50px}
+#gamePhone #phoneSettings p{line-height:1.55;color:#cec8dc}
+@media(max-height:520px){#gamePhone #phoneApps:has(#schaffTab){grid-template-columns:repeat(4,minmax(0,1fr));padding:6px;gap:6px}#gamePhone #phoneApps .ifropsBrand{grid-row:2}#phoneApps .ifropsBrand:before{width:46px;height:46px}}
+/* Navigation */
+body:not(.phoneUI) .mapbox{width:min(310px,34vw);padding:5px;border-radius:15px;box-sizing:border-box}
+body:not(.phoneUI) .mapbox canvas{width:100%;height:auto}
+.mapbox .mapcap{display:none}
+body .mapbox #mini{display:block;aspect-ratio:12/7;border-radius:10px}
+.phoneUI{--miniSize:clamp(130px,40vw,186px)}
+.phoneUI .mapbox #mini{width:var(--miniSize);height:auto}
+.phoneUI #personal{top:calc(var(--miniSize)*.584 + 23px)}
+@media(orientation:landscape) and (max-height:520px){.phoneUI{--miniSize:clamp(124px,22vw,170px)}}
+@media(max-width:680px){body:not(.phoneUI) .mapbox{width:165px}}
+.introTile{background:linear-gradient(112deg,#41195c,#21102f 75%);box-shadow:0 3px #fb659e,0 7px #16091c}
+.introTile:nth-child(odd){box-shadow:0 3px #ffc261,0 7px #16091c}
+.introTile small{color:#f2cbe6}
+.spreadTitle{gap:10px}
+.spreadTitle small{text-align:right;color:#ffd2eb}
+@media(orientation:portrait){.introTile b{font-size:clamp(13px,3.8vw,22px)}.introTile small{margin-top:3px}.spreadTitle{font-size:clamp(15px,4vw,25px)}}
 /* END AKTIONEN */
 </style><style>
     #bootNote{position:absolute;z-index:4;top:6%;padding:10px 20px;background:#1a1025ef;border-radius:20px;color:#ffe1a4;font-weight:800;pointer-events:none}
@@ -1226,4 +1278,4 @@
  window.ssLoadError=()=>{status.textContent='Laden fehlgeschlagen · Tippe zum Neuladen';splash.onclick=()=>location.reload()};
 })();
 </script>
-<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-aeee053069c5.js" onerror="ssLoadError()"></script></body></html>
+<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-df6285b46b7a.js" onerror="ssLoadError()"></script></body></html>
