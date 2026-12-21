@@ -7639,9 +7639,9 @@ function createStickerNetwork({teams,total,choose,completed,refresh,place}){
       <p class="privacy">Nur fürs Spiel. Kein echter Name, keine E-Mail nötig. Andere sehen Spielnamen, Verein, Klebestellen und Zeiten im Verlauf. Supabase speichert diese Daten und eine Spieler-ID. Technische Verbindungsdaten können protokolliert werden.</p>
       <div id="loginFields">
         <label>Spielername<input name="nickname" autocomplete="off" maxlength="24" placeholder="Dein Spitzname"></label>
-        <label id="loginPass">Spielpasswort<input name="gamepass" type="password" autocomplete="current-password" placeholder="Für bestehende Profile"></label>
+        <p id="teamTip"><strong>Neuer Account? Passwort leer lassen!</strong>Wähle unten deinen Verein. Dein Passwort legst du erst danach fest.</p>
+        <label id="loginPass">Spielpasswort · nur für bestehende Profile<input name="gamepass" type="password" autocomplete="current-password" aria-describedby="teamTip" placeholder="Bei Registrierung leer lassen"></label>
         <label id="loginTeam">Nur für neue Profile · Verein<select name="team"><option value="">Bitte wählen …</option></select></label>
-        <p id="teamTip">Neues Profil? Lass das Passwort leer, wähle den Verein und lege danach dein Spielpasswort fest. Die Anmeldung bleibt im Browser.</p>
       </div>
       <div id="restoreFields" hidden>
         <label>Privater Einmalcode<input name="secret" type="password" maxlength="48" autocomplete="off" placeholder="Code einfügen"></label>
@@ -7663,14 +7663,15 @@ function createStickerNetwork({teams,total,choose,completed,refresh,place}){
   const issue=backup.querySelector('button'),output=backup.querySelector('input'),hint=backup.querySelector('[role=status]');
   const password=form.elements.gamepass;
   const setup=document.createElement('form');
-  setup.innerHTML='<label>Spielpasswort festlegen<input type="password" name="first" autocomplete="new-password" placeholder="Mindestens 10 Zeichen" required></label><input type="password" name="second" aria-label="Passwort wiederholen" autocomplete="new-password" placeholder="Passwort wiederholen" required><button>Passwort speichern</button><p role="status"></p>';
+  setup.innerHTML='<label>Spielpasswort festlegen<input type="password" name="first" autocomplete="new-password" placeholder="Mindestens 3 Zeichen" required></label><input type="password" name="second" aria-label="Passwort wiederholen" autocomplete="new-password" placeholder="Passwort wiederholen" required><button>Passwort speichern</button><p role="status"></p>';
   backup.querySelector('summary').after(setup);
   const saved=setup.querySelector('p');
   setup.onsubmit=async e=>{
     e.preventDefault();
     const pass=setup.elements.first.value,epoch=generation;
     if(!profile||setup.querySelector('button').disabled)return;
-    if([...pass.trim()].length<10||new TextEncoder().encode(pass).length>72){saved.textContent='Mindestens 10 Zeichen, höchstens 72 UTF-8-Bytes.';return}
+    if([...pass.trim()].length<3){saved.textContent='Bitte mindestens 3 Zeichen eingeben.';return}
+    if(new TextEncoder().encode(pass).length>72){saved.textContent='Das Passwort ist zu lang (maximal 72 UTF-8-Bytes).';return}
     if(pass!==setup.elements.second.value){saved.textContent='Passwörter stimmen nicht überein.';return}
     setup.querySelector('button').disabled=true;
     try{
@@ -7704,6 +7705,13 @@ function createStickerNetwork({teams,total,choose,completed,refresh,place}){
   };
   output.onclick=()=>output.select();
   let restore=false,remembered='',hasSession=false;
+  function loginHint(){
+    if(hasSession||restore||busy)return;
+    const creating=team.value!=='';
+    submit.textContent=creating?'Account erstellen':'Online anmelden';
+    $('teamTip').classList.toggle('passConflict',creating&&!!password.value)
+  }
+  team.onchange=password.oninput=loginHint;
   function fields(recover){
     restore=recover;
     const resume=hasSession&&!restore;
@@ -7713,7 +7721,7 @@ function createStickerNetwork({teams,total,choose,completed,refresh,place}){
     $('restoreSwitch').hidden=resume;
     $('restoreSwitch').textContent=restore?'Zurück zur Anmeldung':'Kein Passwort? Einmalcode verwenden';
     submit.textContent=restore?'Profil übernehmen':resume?(remembered?'Online weiter als '+remembered:'Gespeichertes Profil laden'):'Online anmelden';
-    status.textContent='';secret.value='';password.value=''
+    status.textContent='';secret.value='';password.value='';loginHint()
   }
   function promptMode(auto=false){
     if(popup.open||active)return;
@@ -7752,6 +7760,10 @@ function createStickerNetwork({teams,total,choose,completed,refresh,place}){
     const name=nick.value.trim(),code=secret.value.trim();
     if((!hasSession||restore)&&(!name||!/^[A-Za-z0-9ÄÖÜäöüßÉéÀàÁáÈèÇç._ -]{2,24}$/.test(name))){
       status.textContent='Bitte gib einen Spielnamen mit 2 bis 24 Zeichen ein.';nick.focus();return
+    }
+    if(!restore&&!hasSession&&team.value!==''&&password.value){
+      status.textContent='Neuer Account? Lösche das Passwort. Schon registriert? Setze den Verein auf „Bitte wählen …“.';
+      password.focus();return
     }
     if(restore&&!code){status.textContent='Bitte gib deinen Einmalcode ein.';secret.focus();return}
     const epoch=++generation;
@@ -7802,7 +7814,7 @@ function createStickerNetwork({teams,total,choose,completed,refresh,place}){
       }else status.textContent=e.message==='Code ungueltig'?'Name oder Einmalcode stimmt nicht. Wurde der Code schon verwendet?':
         e.code==='PGRST202'?'Das SQL-Update fehlt noch. Die bisherige Anmeldung bleibt verfügbar.':
         /anonymous/i.test(e.message||e.code)?'Anonyme Anmeldung ist deaktiviert.':'Verbindung fehlgeschlagen. Bitte erneut versuchen oder lokal spielen.'
-    }finally{busy=submit.disabled=$('restoreSwitch').disabled=false}
+    }finally{busy=submit.disabled=$('restoreSwitch').disabled=false;loginHint()}
   }
   async function snapshot(){
     const data=unwrap(await db.from('ss_stickers').select('*').order('id'));
@@ -10183,7 +10195,7 @@ const controls=(()=>{
     ['ImmoTaunus','Kaufpreis und Gewinn oder Verlust pro drei Spielminuten stehen jetzt nebeneinander. Alle drei aktiven Spielminuten gibt es Geld. Das Naturbad kostet Geld. Verkaufen bringt 70 % zurück. Nutze „Spiel laden“, um deinen Besitz zu behalten.'],
     ['SchaffWas','Nimm im Chat einen Nebenjob an. Hol die Sendung ab und bring sie zu Fuß oder mit dem Auto zur zweiten Person. Halte an und drücke Aktion. Manchmal wird am Ziel gefeilscht.'],
     ['Intro und Stadtklang','Mit „Intro mit Ton“ startest du die Titelmusik. Draußen hörst du Motoren, vorbeifahrende Autos, Vögel und Glocken. In den Einstellungen kannst du den Ton für Intro und Stadt umschalten.'],
-    ['Spielpasswort','Lege unter „Mein Account“ ein eigenes Passwort fest. Auf einem neuen Gerät reichen dann Name und Spielpasswort. Ein Einmalcode setzt dein Passwort zurück.'],
+    ['Spielpasswort','Beim Registrieren das Passwortfeld leer lassen und den Verein wählen. Danach ein Spielpasswort mit mindestens 3 Zeichen festlegen. Auf einem neuen Gerät reichen dann Name und Spielpasswort. Ein Einmalcode setzt dein Passwort zurück.'],
     ['Schwalbacher Kiosk','Kaufe links bei Buggy und Bagira ein. Die DPD-Pakete liegen rechts neben dem Ausgang.'],
     ['Historisches Rathaus','Geh vom Flur nach rechts. Setz dich unten an einen der drei Tische. Die Bedienung nimmt deine Bestellung auf. Iss und trink mit Aktion oder bestelle direkt am Tresen.'],
     ['Hauptmenü','Starte ein Spiel, lade einen lokalen Spielstand oder suche im Wiki. Über die Vereinsfarben oben rechts öffnest du dein Profil.'],
