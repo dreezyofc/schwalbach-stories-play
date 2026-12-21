@@ -1117,6 +1117,135 @@ body .mapbox #mini{display:block;aspect-ratio:12/7;border-radius:10px}
 .spreadTitle{gap:10px}
 .spreadTitle small{text-align:right;color:#ffd2eb}
 @media(orientation:portrait){.introTile b{font-size:clamp(13px,3.8vw,22px)}.introTile small{margin-top:3px}.spreadTitle{font-size:clamp(15px,4vw,25px)}}
+
+#gamePhone #phoneApps .ifropsBrand{flex-direction:column;gap:3px;font:800 clamp(15px,2.6dvh,21px)/1.1 system-ui;letter-spacing:.04em;text-shadow:0 0 9px #c784ff,0 2px 3px #160927}
+#counter:has(.nineUI){width:min(490px,94vw);background:radial-gradient(ellipse at 75% 0,#542264,transparent 55%),#170f25;border-color:#efac59;color:#fff4d7}
+#counter:has(.nineUI) #counterKind{color:#ffcb71;letter-spacing:.04em}
+#choices.nineUI{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#choices.nineUI button{min-height:44px;background:#30213f;border:1px solid #6f457f;border-radius:12px;padding:12px;color:#ffefcf}
+#choices.nineUI .special,#choices.nineUI .nineTabs button:disabled{background:linear-gradient(115deg,#90295d,#5c2c82);border-color:#ff8bae}
+.nineUI table{border-collapse:collapse;font:650 13px system-ui;width:100%;overflow-wrap:anywhere}
+.nineUI td,.nineUI th{padding:7px 4px;border-bottom:1px solid #523055;text-align:right}
+.nineUI th{color:#ffcb79}
+.nineUI :is(th,td):first-child{text-align:left}
+.nineUI p{margin:0;color:#ffda8b;font-weight:700}
+.nineUI summary{cursor:pointer;padding:9px;color:#ffc2ef}
+.nineTabs{display:flex;gap:6px}
+#choices .nineTabs button{flex:1;justify-content:center;padding:8px 4px}
+.ninePitch{position:relative;isolation:isolate;overflow:hidden;height:clamp(188px,36dvh,290px);border-radius:14px;background:linear-gradient(#171128 0 7%,transparent 7%),repeating-linear-gradient(90deg,#512c4d 0 6px,#b33b6b 6px 11px,#f6c173 11px 14px) 0 0/100% 52% no-repeat,repeating-linear-gradient(#2c6655 0 22px,#2a584d 22px 44px)}
+.nineNet{display:grid;grid-template-columns:repeat(3,1fr);position:absolute;inset:5% 5% 40%;border:5px solid white;border-bottom:1px solid white;box-shadow:0 6px 13px #160a25aa;background:repeating-linear-gradient(90deg,#ffffff30 0 1px,transparent 1px 11px),repeating-linear-gradient(#ffffff30 0 1px,transparent 1px 11px),#151326d9}
+#choices .nineNet button{position:relative;z-index:3;justify-content:center;padding:3px;text-align:center;border-radius:0;background:#35184733;border:1px solid #ffffff47;font:850 13px system-ui;color:white;text-shadow:0 1px 3px black}
+#choices .nineNet button:hover{background:#ff479370}
+#choices .nineNet button:disabled{color:transparent;text-shadow:none;background:none;border-color:transparent}
+.nineKeeper,.nineBall{position:absolute;pointer-events:none;transform:translate(-50%,-50%);left:50%;z-index:2;transition:top .42s ease-out,left .42s ease-out,transform .42s ease-out}
+.nineKeeper{top:43%;width:21px;height:40px;border-radius:7px;background:linear-gradient(#f9be39 60%,#21223a 60%);box-shadow:0 0 0 2px #170e20}
+.nineKeeper:before,.nineKeeper:after{content:'';position:absolute}
+.nineKeeper:before{width:18px;height:18px;top:-19px;left:1px;border-radius:50%;background:#df925d;box-shadow:inset 0 5px #291325}
+.nineKeeper:after{width:60px;height:9px;top:3px;left:-20px;background:linear-gradient(90deg,white 14%,#ffb517 14% 86%,white 86%);border-radius:6px}
+.nineBall{top:85%;font:26px/1 system-ui;filter:drop-shadow(0 6px 3px #160c25a6)}
+@media(max-height:520px){#counter:has(.nineUI){padding:10px}#counter:has(.nineUI) h2{font-size:18px;margin:2px}#counter:has(.nineUI) p{font-size:12px;margin:3px}.ninePitch{height:184px}}
+#oakQuiz{box-sizing:border-box;width:min(790px,97vw);max-width:98vw;max-height:96dvh;overflow:auto;overscroll-behavior:contain;border:2px solid #ffc96a;border-radius:22px;padding:clamp(8px,2vw,20px);color:#fff7d9;background:radial-gradient(ellipse at 42% 0,#443190,transparent 58%),linear-gradient(155deg,#10285a,#230d37 75%);box-shadow:0 12px 60px #0e001c;font:600 15px system-ui}
+#oakQuiz::backdrop{background:#180d2285}
+#oakQuiz header,#oakQuiz footer{display:flex;align-items:center;justify-content:center;text-align:center;gap:12px}
+#oakQuiz header{background:repeating-linear-gradient(90deg,#9e431d,#f89b42 32px,#7b331a 34px);border:4px solid #512237;border-radius:18px;margin-bottom:10px}
+#oakQuiz strong{font:italic 1000 clamp(20px,4vw,36px)/1 system-ui;transform:rotate(-3deg);text-shadow:2px 3px #160e37;color:#ffdc68;background:#28124e;padding:5px 16px;border:2px solid;border-radius:30px}
+#oakQuiz em{color:white;font-size:.7em}
+#oakQuiz footer{font-size:10px;letter-spacing:1px;color:#ffcd75;margin-top:8px}
+.qGrid{display:grid;grid-template-columns:1fr 118px;gap:12px}
+#oakQuiz aside{display:grid;gap:4px;align-content:center;font:800 14px system-ui}
+#oakQuiz aside div{padding:7px;border-radius:10px;background:#170f38}
+#oakQuiz .safe{color:#ffdc77;border:1px solid}
+#oakQuiz .won{background:#ffc95f;color:#311042;animation:qPop .42s ease-out}
+@keyframes qPop{50%{transform:scale(1.09);box-shadow:0 0 16px gold}}
+#oakQuiz h3{margin:8px 0 12px;font-size:clamp(16px,2.4vw,21px)}
+.qAnswers,.qBar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+#oakQuiz button{width:100%;margin:2px 0;padding:9px 6px;min-height:42px;border-radius:13px;border:1px solid #a692ff;background:#27194b;color:white;white-space:normal;overflow-wrap:anywhere;font:bold 14px system-ui}
+#oakQuiz button:enabled:hover{border-color:gold}
+#oakQuiz button svg{width:23px;vertical-align:middle}
+#oakQuiz .proceed{background:#ffd174;color:#300f40}
+#oakQuiz button:disabled{opacity:.52}
+#oakQuiz .now{box-shadow:inset 0 0 0 2px gold;background:#5a3694}
+#oakQuiz button.yes{background:#067648;opacity:1}
+#oakQuiz button.no{background:#ac173e;opacity:1}
+.qVote,.qCall{background:#130e32;padding:8px;border-radius:12px;font-size:13px}
+.qCall{border:2px solid #8271dc;margin:4px auto;max-width:290px;text-align:center}
+.qVote i{display:inline-block;background:linear-gradient(90deg,#a16aff,#ffc555);height:9px;animation:qRise .75s;transform-origin:left}
+@keyframes qRise{from{transform:scaleX(0)}}
+@media(max-width:570px){.qGrid{display:flex;flex-direction:column-reverse;gap:6px}#oakQuiz aside{grid-template-columns:repeat(4,1fr);font-size:11px}#oakQuiz aside div{padding:4px}#oakQuiz button{font-size:13px}#oakQuiz strong em{display:block}}
+#rideStats{grid-column:1/-1;display:grid;grid-template-columns:80px minmax(0,1fr);align-items:center;gap:7px;color:#fff4db;font:700 11px/1.45 system-ui;letter-spacing:0;border-top:1px solid #c17afa;padding-top:4px}
+#rideStats canvas{width:100%;border-radius:6px}
+.phoneUI #rideStats{grid-template-columns:52px minmax(0,1fr);font-size:10px;line-height:1.2;gap:4px}
+@media(max-height:500px){.phoneUI #rideStats{grid-template-columns:46px minmax(0,1fr);font-size:9px}}
+#mapOverlay .mapdialog{background:linear-gradient(130deg,#232139,#161323);border:1px solid #9f6bff;box-shadow:0 0 32px #9129ec55;color:#faf3ff}
+#mapOverlay .mapStage{background:#828ba3;border:1px solid #be95ff;border-radius:12px;overflow:hidden}
+#mapOverlay :is(input,select),#ridePage :is(input,select){background:#211b36;border:1px solid #8657b7;color:#fff4ff;border-radius:9px}
+#ridePage :is(input,select){display:block;width:100%;padding:10px;margin-bottom:8px;box-sizing:border-box;font:600 16px system-ui}
+#mapOverlay #results button{display:block;width:100%;border-left:3px solid var(--pin,#907fbe);color:#fff7ff;padding:8px;text-align:left;white-space:normal;overflow-wrap:anywhere;background:#221d33}
+#mapOverlay #results small{display:block;margin-top:3px;color:var(--pin,#ccc1ea);font:500 11px/1.35 system-ui;white-space:normal}
+#mapOverlay #results button:is(:hover,:focus),#mapOverlay #travel:enabled{background:#7830ca;color:#fff}
+#mapOverlay .mapTools button{background:#221636eb;border-color:#bf8bff;color:white}
+#mapOverlay #mapStatus,#mapOverlay #mapGoal{color:#dab3ff}
+#gamePhone #phoneApps #stickerTab b{overflow:hidden;padding:0}
+#gamePhone #phoneApps #stickerTab b svg{width:100%;height:100%;stroke:none;fill:initial;transform:scale(1.09)}
+#clubs button{overflow-wrap:anywhere}
+#clubs strong{flex-shrink:0}
+#lcBay{box-sizing:border-box;width:min(940px,98vw);max-width:98vw;max-height:96dvh;padding:0;overscroll-behavior:contain;color:#fff4e8;font:600 14px system-ui;background:radial-gradient(ellipse at 30% 20%,#482454,#170e25 70%);border:2px solid #d168e1;border-radius:20px;box-shadow:0 6px 55px #6b177baa}
+#lcBay::backdrop{background:#100819bb}
+#lcBay header{position:relative;background-size:cover;background-position:center 55%;padding:36px 16px 18px;min-height:110px;box-sizing:border-box;border-bottom:2px solid #ff7bce}
+#lcBay h2{margin:0;color:#ffe1b8;font:italic 1000 clamp(22px,4vw,36px)/1 system-ui;letter-spacing:-.05em;text-shadow:2px 3px #340d40,0 0 15px #f300a8}
+#lcBay em{color:#ff75d9}
+#lcBay header small{display:block;max-width:270px;margin-top:8px;text-shadow:0 2px 4px #000}
+#lcBay button,#gamePhone #dealerPage button{color:#fff3dc;font:800 13px system-ui;white-space:normal;border:1px solid #8e578e;background:#291933;border-radius:11px;padding:8px;min-height:40px}
+#lcBay header button{position:absolute;top:8px;right:9px;width:42px;font-size:21px}
+#lcBay main{display:grid;grid-template-columns:37% 1fr;gap:14px;padding:14px}
+#lcBay section{min-width:0;text-align:center}
+#lcBay canvas{display:block;width:100%;height:auto;max-height:200px;object-fit:contain;background:repeating-radial-gradient(ellipse,#321639 0 20px,#612457 21px 22px);border-radius:14px;margin:6px 0}
+#lcBay nav,#lcBay footer{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+#lcBay nav button{flex:1;padding:7px 4px}
+#lcBay footer{position:sticky;bottom:0;padding:10px;background:#1a1025f7;border-top:1px solid #994687;justify-content:flex-end}
+#lcBay output{margin-right:auto;color:#ffd082}
+#lcBay .lcBuy{background:#ffb057;color:#2c142b}
+#lcBay button:disabled,#dealerPage button:disabled{opacity:.55}
+#lcBay button[aria-pressed=true]{border-color:#ffb16d;box-shadow:0 0 9px #fd47ef88;background:#773273}
+#lcBay button:enabled:hover{border-color:white}
+.lcCompare{font-size:12px;margin:8px 0}
+.lcCompare div{display:grid;grid-template-columns:1.25fr 1fr 1fr;padding:5px 0;border-bottom:1px solid #fff2;text-align:right}
+.lcCompare span:first-child{text-align:left;color:#dac2e8}
+.lcCompare b{color:#74f6d1}
+.lcParts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px}
+#lcBay .lcParts button{padding:4px;overflow-wrap:anywhere;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#lcBay .lcParts button:first-child{grid-column:1/-1;flex-direction:row;gap:10px}
+.lcParts i{display:block;width:100%;height:28px;border-radius:8px;background-size:400% 366%;background-repeat:no-repeat}
+.lcParts i.part{height:auto;aspect-ratio:1.22}
+.lcParts small{color:#ffcf80}
+#lcBay .lcParts button:first-child i{width:26px}
+#gamePhone #phoneApps #dealerTab b{background:linear-gradient(145deg,#26162d,#8530aa 56%,#ff7b4c);font:italic 1000 23px system-ui;color:#fff0d6}
+#gamePhone #dealerPage button{width:100%;display:block;margin-bottom:9px}
+#dealerPage canvas{display:block;width:65%;margin:auto}
+#dealerPage small{display:block;font-weight:500;color:#e3bbe7;margin:5px}
+@media(max-width:680px){
+ #lcBay main{grid-template-columns:1fr;padding:8px;gap:6px}
+ #lcBay header{min-height:85px;padding:14px 8px}
+ #lcBay header small{max-width:180px;font-size:10px}
+ #lcBay canvas{max-height:106px}
+ #lcBay nav button,#lcBay .lcParts button{font-size:11px}
+ #lcBay footer{padding:6px;font-size:11px}
+ #lcBay footer button{font-size:11px}
+ .lcCompare div{padding:2px 0}
+}
+@media(max-height:500px) and (min-width:681px){#lcBay header{padding:10px;min-height:68px}#lcBay canvas{max-height:94px}.lcCompare div{padding:2px 0}}
+#counter.packed{box-sizing:border-box;width:min(760px,96vw);max-width:96vw;max-height:92dvh;background:linear-gradient(145deg,#321d45,#191329 65%);border:2px solid #aa66db;border-radius:20px}
+#counter.packed #choices{grid-template-columns:repeat(auto-fill,minmax(min(130px,40vw),1fr));gap:10px}
+#counter.packed #choices>:not(.supply){grid-column:1/-1}
+#counter.packed #choices .supply{position:relative;display:grid;grid-template-rows:auto 1fr;gap:6px;align-items:center;text-align:center;padding:5px 5px 9px;border-radius:14px;border:1px solid #865496;background:#332040;overflow-wrap:anywhere;font-size:13px}
+#counter.packed #choices .supply:hover{border-color:#ffbd79;background:#532c60}
+.supply i{display:block;aspect-ratio:1.28;overflow:hidden;border-radius:10px}
+.supply i svg{display:block;width:100%;height:auto;margin-top:-10%}
+#counter.packed #choices .supply strong{position:absolute;top:7px;right:7px;background:#1a102cf2;border-radius:20px;color:#ffdd97;padding:3px 8px;border:1px solid #ffa663;font-size:14px}
+#counter.packed .bagMeters{background:#140e23;border-radius:9px;padding:10px}
+@media(max-width:480px){#counter.packed #choices{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#lcBay .lcParts i.part{background-image:var(--lcSheet)}
+#lcBay .lcParts i{box-shadow:inset 0 0 0 1px #ffffff38}
 /* END AKTIONEN */
 </style><style>
     #bootNote{position:absolute;z-index:4;top:6%;padding:10px 20px;background:#1a1025ef;border-radius:20px;color:#ffe1a4;font-weight:800;pointer-events:none}
@@ -1278,4 +1407,4 @@ body .mapbox #mini{display:block;aspect-ratio:12/7;border-radius:10px}
  window.ssLoadError=()=>{status.textContent='Laden fehlgeschlagen · Tippe zum Neuladen';splash.onclick=()=>location.reload()};
 })();
 </script>
-<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-c4d1f1901b84.js" onerror="ssLoadError()"></script></body></html>
+<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-d943c94a0ae4.js" onerror="ssLoadError()"></script></body></html>
