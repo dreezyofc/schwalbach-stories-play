@@ -5083,7 +5083,7 @@ const city=(()=>{
           if(civil(a))a.hold=time+.85;
           mark(fx,fy,'#ffb74c');
           if(a.cop)offence('Streife gerammt');
-          else if(civil(a)&&!crash){crash={x:pos.x,y:pos.y,until:time+6};offence('Sachschaden',true)}
+          else if(civil(a)&&!crash&&offence('Sachschaden'))crash={x:pos.x,y:pos.y,until:time+6}
         }
         return true;
       }
@@ -5818,18 +5818,27 @@ const city=(()=>{
   function stars(n){
     level=n;grace=durations[n];wanted=n>0;spawnTimer=routeTimer=0;assign()
   }
-  function offence(label,reported=false){
-    if(arrestDelay>0)return;
+  const patrolRadius=40;
+  function viewRange(onFoot=false){
+    return disguise>time?(onFoot?15:19):onFoot?30:patrolRadius
+  }
+  function observes(p){
+    return !below(p)&&(sight(p,viewRange())||p.officer&&sight(p.officer,viewRange(true)))
+  }
+  function aerialSight(){
+    return level===5&&chopper().lit&&dist(lastSeen,pos)<11&&sight(chopper(),36)
+  }
+  function witnessed(){return patrols().some(observes)||aerialSight()}
+  function offence(label,shot=null){
+    if(arrestDelay>0||!(shot?shot.seen:witnessed()))return false;
     const severity=({'Streife getroffen':4,'Fahrerflucht':2,'Streife gerammt':2,'Person angefahren':3,'Person getroffen':3,'Auto zerstört':3,'Schüsse':2})[label]||1;
-    if(severity===1&&!reported&&!actors.some(a=>!a.gone&&!a.wreck&&(sight(a,a.cop?55:29)||a.officer&&sight(a.officer,40)))&&
-       ![route3014.guests,derby.guests].some(group=>group.some(a=>!a.gone&&sight(a,24))))return false;
     const old=level;
     if(!wanted){contact=heat=scan=0;swapped=painted=false;lastHeat=-99}
     if(time-lastHeat>2.2){heat++;lastHeat=time}
     const n=Math.min(5,Math.max(level,severity,1+Math.floor(heat/3),severity===4&&level>=4&&time-lastCrime>1?5:0));
     if(n>old){stars(n);call(n===5?4:n>=3?3:0)}
     if(n>old||severity>=level)reason=label;
-    lastCrime=time;remember();
+    if(!shot){lastCrime=time;remember()}
     if(!old)for(const p of patrols())if(!p.join&&dist(point(p.edge,1),pos)>dist(p,pos)+5)changeLink(p,true);
     return true
   }
@@ -5897,7 +5906,7 @@ const city=(()=>{
       if(below(p))continue;
       if(wanted&&check){
         horn=Math.min(horn,dist(p,pos));
-        if(sight(p,disguise>time?19:55)||p.officer&&sight(p.officer,disguise>time?15:42))seen=true
+        if(observes(p))seen=true
       }
       const d=wanted?dist(p,lastSeen):Infinity;
       if(wanted&&!p.officer&&!p.block&&!(p.recover>time)&&(away?d<17:!driving&&d<29||d<13&&Math.abs(carSpeed)<2)){
@@ -5908,7 +5917,7 @@ const city=(()=>{
       if(wanted&&p.officer&&Math.abs(carSpeed)<3.5&&sight(p.officer,driving?2.45:1.55))touch=true
     }
     if(!wanted)return;
-    if(check&&level===5&&chopper().lit&&dist(lastSeen,pos)<11&&sight(chopper(),36))seen=true;
+    if(check&&aerialSight())seen=true;
     if(touch||check&&seen){
       if(away>2)call(2);
       remember()
@@ -5921,10 +5930,10 @@ const city=(()=>{
   function mark(x,y,color,down=false){
     fx.push({x,y,color,down,at:time});
   }
-  function hit(a,vehicle){
+  function hit(a,vehicle,shot=null){
     if(a.walk){a.gone=true;mark(a.x,a.y,a.color,true)}
     else mark(a.x,a.y,'#ffc471');
-    offence(vehicle?'Person angefahren':a.walk?'Person getroffen':a.cop?'Streife getroffen':'Sachschaden');
+    offence(vehicle?'Person angefahren':a.walk?'Person getroffen':a.cop?'Streife getroffen':'Sachschaden',shot);
   }
   let hitNote='',hitUntil=0;
   function feedback(text){
@@ -5978,7 +5987,7 @@ const city=(()=>{
         }
       }
     }
-    if(before<50&&n>=50||before<125&&n>=125||n===250)offence('Sachschaden');
+    if(before<50&&n>=50||before<125&&n>=125||n===250)offence('Sachschaden',s);
     feedback(stage===4?'Gebäude eingestürzt':(stage===3?'Gebäudebrand':n>=50?'Fenster beschädigt':'Dachschaden')+' · '+n+' / 250')
   }
   function brokenWindow(x,y,angle){
@@ -6037,12 +6046,12 @@ const city=(()=>{
         adventure.endTaxi();say('TAXI','Taxi zerstört. Die Fahrt ist beendet.')
       }
     }
-    offence(a.cop?'Streife getroffen':a.wreck?'Auto zerstört':'Sachschaden')
+    offence(a.cop?'Streife getroffen':a.wreck?'Auto zerstört':'Sachschaden',s)
   }
-  function officerHit(p){
+  function officerHit(p,shot=null){
+    offence('Streife getroffen',shot);
     mark(p.officer.x,p.officer.y,p.officer.color,true);
     p.officer=null;p.recover=time+3;
-    offence('Streife getroffen');
   }
   function select(n){if(!knarre24.owns(n))return;hitUntil=0;weapon=n;aim=null;held=false;updatePanel()}
   function fire(){
@@ -6055,8 +6064,8 @@ const city=(()=>{
         .sort((a,b)=>dist(pos,a)-dist(pos,b))[0];
       if(best)dir=Math.atan2(best.x-pos.x,pos.y-best.y)
     }
-    angle=dir;fireWait=w.delay;offence('Schüsse');
-    for(const spread of w.spread)shots.push({x:pos.x,y:pos.y,dx:Math.sin(dir+spread),dy:-Math.cos(dir+spread),w,tint:weapon===2?['#ff527f','#52eaff','#ffd344','#92f65d'][Math.floor(Math.random()*4)]:w.color,left:w.range});
+    angle=dir;fireWait=w.delay;const seen=offence('Schüsse');
+    for(const spread of w.spread)shots.push({seen,x:pos.x,y:pos.y,dx:Math.sin(dir+spread),dy:-Math.cos(dir+spread),w,tint:weapon===2?['#ff527f','#52eaff','#ffd344','#92f65d'][Math.floor(Math.random()*4)]:w.color,left:w.range});
   }
   function projectiles(dt){
     fireWait=Math.max(0,fireWait-dt);if(held||keys.has(' '))fire();
@@ -6076,9 +6085,9 @@ const city=(()=>{
           blocked=true;break
         }
         const unit=actors.find(a=>a.officer&&dist(a.officer,s)<.64);
-        if(unit){officerHit(unit);blocked=true;break}
+        if(unit){officerHit(unit,s);blocked=true;break}
         const person=actors.find(a=>a.walk&&!a.gone&&dist(a,s)<.6)||route3014.personAt(s)||derby.personAt(s);
-        if(person){hit(person,false);blocked=true;break}
+        if(person){hit(person,false,s);blocked=true;break}
       }
       if(contact&&!blocked)shootCar(contact.vehicle,s);
       s.left=blocked||contact?0:s.left-distance;
@@ -6106,7 +6115,7 @@ const city=(()=>{
     time+=dt;arrestDelay=Math.max(0,arrestDelay-dt);
     if(crash){
       if(time>crash.until)crash=null;
-      else if(dist(crash,pos)>16){crash=null;offence('Fahrerflucht',true)}
+      else if(dist(crash,pos)>16){crash=null;offence('Fahrerflucht')}
     }
     route3014.tickGuests(dt);
 
@@ -6135,6 +6144,10 @@ const city=(()=>{
   function draw(){
     if(!active)return;
     drawDamage();
+    for(const p of patrols())if(!below(p)){
+      ring(c,sx(p.x),sy(p.y),viewRange()*zoom);
+      if(p.officer)ring(c,sx(p.officer.x),sy(p.officer.y),viewRange(true)*zoom)
+    }
     if(car.wreck)vehicle(car);
     for(const a of parked)vehicle(a,true);
     for(const a of actors)if(!a.gone&&!a.walk)vehicle(a);
@@ -6207,7 +6220,14 @@ const city=(()=>{
       mc.fillStyle=p.bay==='orange'?'#ff7924':'#ffdd61';mc.fillRect(x(p)-2,y(p)-2,4,4)
     }
     if(away)ring(mc,x(lastSeen),y(lastSeen),20*miniPoint(lastSeen.x,lastSeen.y)[2]);
-    for(const p of patrols())for(const q of p.officer?[p,p.officer]:[p]){
+    for(const p of patrols())if(!below(p))for(const q of p.officer?[p,p.officer]:[p]){
+      const r=viewRange(q!==p);
+      mc.save();mc.beginPath();
+      for(let i=0;i<32;i++){
+        const a=i*Math.PI/16,[u,v]=miniPoint(q.x+r*Math.cos(a),q.y+r*Math.sin(a));
+        if(i)mc.lineTo(u,v);else mc.moveTo(u,v)
+      }
+      mc.closePath();mc.fillStyle='#459fff20';mc.fill();mc.strokeStyle='#80caff';mc.lineWidth=1;mc.stroke();mc.restore();
 
       mc.fillStyle='#181c2f';mc.fillRect(x(q)-3.5,y(q)-3.5,7,7);
       mc.fillStyle=wanted&&Math.floor(time*5)%2?'#ff735d':'#65b6ff';
@@ -6294,8 +6314,8 @@ const city=(()=>{
     else{const i=parked.indexOf(a);if(i<0)return;parked.splice(i,1)}
     if(car.wreck||lots&&!overlap(car,a))parked.push({...car,mine:true,lot:true});
     car={x:a.x,y:a.y,a:a.a,model:a.model,color:a.color,garageId:a.garageId,hits:a.hits||0};
-    if(!owner)offence('Fahrzeug entwendet',!!a.edge);
-    if(away&&!swapped&&!patrols().some(p=>sight(p,55)||p.officer&&sight(p.officer,42))){swapped=true;away+=grace*.3;disguise=time+7}
+    if(!owner)offence('Fahrzeug entwendet');
+    if(away&&!swapped&&!witnessed()){swapped=true;away+=grace*.3;disguise=time+7}
     select(0)
   }
   return {bridgeRoof,restoreWeapons:data=>select(knarre24.restore(data)),draw,mini,tick,navigation,routeStop,restart,solid,occupied,walkBlocked,bumper,impact,input,unhold,updatePanel,actors,parked,closest,take,disarm:()=>select(0),
@@ -9510,6 +9530,15 @@ const cityMap=(()=>{
 function drawMap(){cityMap.redraw()}
 // Kartenebenen nutzen dieselben Eingänge wie die Aktionen in der Spielwelt.
 const cityGuide=(()=>{
+  const resizeList=document.createElement('button');
+  resizeList.id='mapListSize';resizeList.type='button';resizeList.textContent='Liste größer';
+  resizeList.setAttribute('aria-controls','results');resizeList.setAttribute('aria-pressed','false');
+  $('closeMap').before(resizeList);
+  resizeList.onclick=()=>{
+    const large=$('mapOverlay').classList.toggle('listLarge');
+    resizeList.textContent=large?'Karte größer':'Liste größer';
+    resizeList.setAttribute('aria-pressed',String(large));drawMap()
+  };
   const kinds={play:['Spiele','★','#ffcb64'],activity:['Aktivitäten','◆','#64e9db'],place:['Orte','⌂','#d89aff']};
   const filter=$('filter'),toggle=document.createElement('button');
   toggle.type='button';toggle.id='atlasToggle';toggle.textContent='Alle Orte in Schwalbach anzeigen';
@@ -9561,9 +9590,9 @@ const cityGuide=(()=>{
   function collect(f,q){
     if(['atlas','road','address','poi'].includes(f))return atlas(f,q);
     const rows=[];
-    function add(name,tags,x,y,desc){
+    function add(name,tags,x,y,desc,nightKey){
       const ids=tags.split(' '),id=ids[0];
-      rows.push(Object.assign([name,id,x,y,null,desc],{tags:ids}))
+      rows.push(Object.assign([name,id,x,y,null,desc],{tags:ids,nightKey}))
     }
     for(const [kind,name] of [
       ['pub','Dartturnier'],['pub','501 gegen Enrico'],['pub','Raben-Trio'],['pub','Peters Geschichten'],
@@ -9574,20 +9603,20 @@ const cityGuide=(()=>{
     }
     for(const {name,kind,x,y} of adventure.mapPlaces){
       const [tags,desc]=details[kind];
-      add(name,'place '+(adventure.interiors.has(kind)?'inside ':'')+tags,x,y,desc);
+      add(name,'place '+(adventure.interiors.has(kind)?'inside ':'')+tags,x,y,desc,kind);
       if(kind==='pizza')add('Pizza ausliefern','activity indoor',x,y,name)
     }
     for(const [key,tags,note] of [
       ['customs','activity','Limes Customs · Lack, Auspuff, Spoiler, Motor & Antrieb'],
       ['derby','activity eat','BSC gegen FC · Wurst & Getränke'],['nine','play','Neunmeter · Training, Turnier & Ranglisten'],
       ['festival','activity','Rock Open Air · Konzert & Stände'],['brater','activity','Taxi fahren · Mustang · Auto24']]){
-      const p=placesArt.entries.get(key);add(p.title,tags,...p.xy,note)
+      const p=placesArt.entries.get(key);add(p.title,tags,...p.xy,note,key)
     }
     for(const [name,u,v,note] of [['BSC · Grill',-5,25.8,'Bratwurst & Rindswurst'],['Rock Club · Bar',9,17,'Getränke']])
-      add(name,'place eat live',-292+u*.766-v*.643,521+u*.643+v*.766,'Route 3014 · '+note);
+      add(name,'place eat live',-292+u*.766-v*.643,521+u*.643+v*.766,'Route 3014 · '+note,u<0?'grill':'bar');
     const date=gamePhone.dating.pin;
-    if(date)add(date.name,'activity jobs',date.x,date.y,'TaunusMatch · Treffpunkt');
-    if(mission)add('Aktiver Auftrag','activity jobs',mission.x,mission.y,'SchaffWas / Fahrt · aktuelles Ziel');
+    if(date)add(date.name,'activity jobs',date.x,date.y,'TaunusMatch · Treffpunkt','date');
+    if(mission)add('Aktiver Auftrag','activity jobs',mission.x,mission.y,'SchaffWas / Fahrt · aktuelles Ziel','job');
     if(f==='cards')for(const [i,p] of gamePhone.album.spots.entries()){
       const dest=p.room?adventure.mapPlaces.find(v=>v.kind===p.room):p;
       if(dest)add(gamePhone.album.caption(i),'cards',dest.x,dest.y,p.room?'Im Gebäude':'Im Freien')
@@ -10951,6 +10980,7 @@ const gamePhone=(()=>{
       'Taxi fahren — Steig in ein Taxi und nimm den Auftrag an. Hole den Fahrgast an der ersten Markierung ab und bringe ihn im Taxi zur nächsten.',
       'Pizza liefern — Wähle zu Fuß bei Pizza Petro „Pizza ausliefern“. Bring die Bestellung zu Fuß oder mit dem Auto ans Ziel. Die Bezahlung hängt vom Weg ab.',
       'Formular 27B — Am PC startet E abseits anderer Aktionen einen Botengang für 25 €. Auf dem Handy startet „Aktion“ diesen Auftrag nicht. In der Tasche kannst du einen Auftrag ohne Lohn abbrechen.'],
+    ['Schwalbach Nachtleben','Tippe auf dem Spielhandy auf das Mondsymbol. Öffne eine Aktivität für Comic und Spieltipps. Die kostenlose Schnellreise bringt dich zu Fuß ans Ziel. Während eines Auftrags oder einer Fahndung ist sie gesperrt.'],
     ['Tasche, Hunger und Durst',
       '„Tasche“ oder I zeigt deine Vorräte. Wähle einen Artikel zum Essen oder Trinken. Volle Balken bedeuten satt und versorgt. Hunger und Durst sinken langsam, in etwa 60 und 45 Spielminuten. Ein leerer Balken kostet alle zwei Sekunden einen Lebenspunkt.',
       'Im Supermarkt und am Kiosk kaufst du Vorräte und Zigaretten. Mit „Rauchen“ oder C verbrauchst du eine Zigarette. Der Nikotinbalken sinkt in etwa 20 Minuten. IFrops Health zeigt alle Werte. Über 10 % bei allen drei Bedürfnissen erholst du dich.'],
@@ -10969,7 +10999,7 @@ const gamePhone=(()=>{
       'Das äußere schmale Feld zählt doppelt, das innere dreifach. Das Zentrum zählt 50, der Ring darum 25. Gewinne mit einem Doppel oder Bullseye genau auf null. Bei Überwurf, Rest eins oder null ohne Doppel gilt wieder der Stand vor deinen drei Würfen.'],
     ['Waffen und Polizei',
       'Zu Fuß wechselst du über die Waffenanzeige oder Q zwischen deinen gekauften Waffen. Du beginnst mit einer Holzpistole und kaufst weitere Waffen bei Knarre24. Am PC wählen 1 bis 6 direkt aus, 0 steckt die Waffe weg. Tippe oder klicke in die Spielwelt zum Zielen und Feuern. Alle Waffen folgen auch mit Leertaste dem Fadenkreuz. Autos vertragen 25 Schadenspunkte. Begehbare Orte sind geschützt.',
-      'Tatort Taunus · Zeugen melden Diebstahl und Sachschäden. Schüsse alarmieren Streifen. Bei drei Sternen drohen Sperren, bei vier Polizeibusse, bei fünf SEK und Hubschrauber.',
+      'Tatort Taunus · Nur wenn die Polizei dich bei der Tat sieht, beginnt die Fahndung. Blaue Kreise zeigen die Reichweite der Streifen (40 m). Gebäude blockieren die Sicht. Bei drei Sternen drohen Sperren, bei vier Polizeibusse, bei fünf SEK und Hubschrauber.',
       'Blinkende Sterne bedeuten Sichtverlust. Versteck dich in einem Hof oder Gebäude. Ein unbemerkter Fahrzeugwechsel hilft, neuer Lack bei Limes Customs senkt die Stufe einmal. Bei Festnahme endet dein Auftrag, der Wagen wird abgeschleppt und du zahlst je nach Stufe bis zu 150 € an der Wache in Eschborn.'],
     ['Einstellungen und Speichern',
       'Über ☰ änderst du auf dem Handy die Seite und Größe der Steuerung, den Kamerazoom und die Straßennamen. „Menschen“ und „Verkehr“ schalten Fußgänger und fahrende Autos samt Polizei getrennt. Parkende Autos haben einen eigenen Schalter.',
@@ -11112,6 +11142,83 @@ const gamePhone=(()=>{
   newsTab.id='newsTab';newsTab.innerHTML='<b>NEU</b>Änderungen';$('phoneApps').append(newsTab);
   news.id='newsPage';news.hidden=true;$('phoneScroll').append(news);
   newsTab.onclick=()=>{page('newsPage');controls.renderNews(news,true)};
+  const nightTab=document.createElement('button'),night=document.createElement('section');
+  nightTab.id='nightTab';
+  nightTab.innerHTML='<b><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#ffe2a2" d="M37 9a20 20 0 1 0 17 26A19 19 0 0 1 37 9"/><path fill="#ff75e5" d="m47 9 2 7 7 2-7 2-2 7-2-7-7-2 7-2Z"/><path fill="#241335" stroke="#cf92ff" stroke-width="2" d="M2 54V41h10v-8h8v11h6V28h8v14h9V32h8v12h11v10"/></svg></b>Schwalbach<br>Nachtleben';
+  night.id='nightPage';night.hidden=true;$('phoneScroll').append(night);$('phoneApps').append(nightTab);
+  const nightlife={
+    'Dartturnier':['neonCup','Wer holt den Pokal?','Im Raben rechts durch den Flur zu Enrico. Starte das K.-o.-Turnier für 10 €. Pro Runde entscheidet ein Leg 501. Der Sieger bekommt den ganzen Pot.'],
+    '501 gegen Enrico':['board','Noch drei Pfeile!','Sprich Enrico in der Dartstube an. Wirf abwechselnd mit ihm drei Pfeile und bring 501 Punkte genau auf null. Lass im richtigen Moment los.'],
+    'Raben-Trio':['slots','Eine Runde geht noch!','Links vom Eingang im Raben stehen die Automaten. Starte eine Drehung und schau, welche Symbole auf der Gewinnlinie landen.'],
+    'Peters Geschichten':['pub','Das bleibt aber unter uns …','Such Peter im Schankraum und sprich ihn an. Wenn du wissen willst, was im Ort sonst noch passiert ist, frag nach der nächsten Geschichte.'],
+    'Quizabend in der Eiche':['diana','Noch einen Joker?','Am oberen Tisch warten vier Gäste. Wähle und bestätige deine Antwort. Gäste und Bürgermeister helfen je einmal. Acht richtige Antworten bringen 250 €.'],
+    'Eichen-Trio':['slots','Heute fällt der Jackpot!','Geh in der Kult Eiche an einen der Spielautomaten neben dem Dartautomaten. Setz Spielgeld ein und dreh die Walzen.'],
+    'E-Dart 501':['board','Genau auf null!','In der Eiche steht der Dartautomat neben den Spielautomaten. Ziele auf ein Feld und warte, bis das bewegte Fadenkreuz darübersteht. Dann loslassen!'],
+    'Reise buchen':['luckyCat','Erst die Prospekte!','Schau dir bei Selected Travel die Reiseziele am Prospektständer an. Wähle dein Ziel und geh zum Buchungsterminal. Dirk winkt dir schon zu.'],
+    'Pizza ausliefern':['pizza','Noch heiß, bitte!','Wähle bei Pizza Petro die Lieferung aus. Folge dem Ziel auf der Karte und übergib die Pizza mit Aktion.'],
+    customs:['neonDrive','Mehr Bass aus dem Auspuff!','Die Schnellreise bringt dich zu Fuß zur Werkstatt. Fahr mit deinem Wagen vor das Tor, halte an und öffne mit Aktion das Tuningmenü.'],
+    derby:['neonClubs','Schwarz-Weiß oder Rot-Weiß?','Such dir am oberen Platz einen Fanblock und erlebe das Derby zwischen BSC und FC. An der Bude neben dem Spielfeld gibt es Würste und Getränke.'],
+    nine:['nineIntro','Die Ecke gehört dir!','Sprich am unteren Platz den Trainer an. Übe einzelne Schüsse oder tritt mit deinem Verein im Turnier an. Beim Gegenschuss wählst du die Ecke für deinen Torwart.'],
+    festival:['neonRock','Schwalbach, seid ihr da?','Geh beim Route 3014 Open Air durch die Menge zur Bühne. Je näher du kommst, desto lauter wird das Konzert. Grill und Bar findest du am Rand.'],
+    brater:['taxi','Taxi ist da!','Steig am Brater in das Taxi und drücke Aktion. Hol den Fahrgast ab und bring ihn zum markierten Ziel.'],
+    cards:['neonCards','Die glänzt ja!','Hier liegt eine noch fehlende Sammelkarte. Suche nach dem goldenen Glitzern und sammle die Karte zu Fuß mit Aktion ein.'],
+    sticker:['stickers','Hier fehlen unsere Farben!','Geh zu Fuß dicht an die Klebestelle und drücke Aktion. Dein Vereinsaufkleber ersetzt den bisherigen.'],
+    date:['neonDate','Du bist also mein Match!','Geh zu deinem vereinbarten Treffpunkt und sprich dein Match mit Aktion an.'],
+    job:['neonJob','Einmal quer durch die Stadt!','Folge dem aktuellen Auftrag auf der Karte. Sprich am Ziel die markierte Person an oder übergib die Lieferung mit Aktion.'],
+    pub:['marina','Einmal Äppler!','Bestelle bei Marina am U-Tresen. Mit Trinken nimmst du einen Schluck. In der Nähe eines Tisches kannst du das Glas abstellen.'],
+    eiche:['diana','Was darf es sein?','Bestelle bei Diana ein Getränk. Zum Quiz geht es an den oberen Tisch, zu den Automaten ans andere Ende der Kneipe.'],
+    kebap:['mehmet','Hier oder zum Mitnehmen?','Bestelle bei Mehmet. Wähle „Hier“ und setz dich mit deinem Tablett an einen Tisch. Mit der Aktionstaste isst und trinkst du.'],
+    hira:['food','Die Bedienung kommt gleich!','Setz dich im Historischen Rathaus an einen freien Tisch. Ruf die Bedienung und bestelle. Sobald das Essen da ist, drück Essen.'],
+    kiosk:['bag','Noch was für unterwegs?','Geh zur Kasse von Buggy und Bagira und kauf Vorräte. Neben dem Eingang warten die Pakete.'],
+    shell:['car','Kurzer Boxenstopp!','Betritt den Shell-Shop. An der Kasse kannst du Getränke und weitere Vorräte kaufen.'],
+    market:['bag','Tasche auffüllen!','Öffne am Eingang mit Aktion den Einkauf. Die gekauften Vorräte findest du in der Tasche.'],
+    pizza:['pizza','Pizza ist fertig!','Öffne bei Pizza Petro mit Aktion die Speisekarte. Hier kannst du auch eine Lieferung übernehmen.'],
+    forst:['food','Einmal Diplomatenplatte!','Öffne vor dem Restaurant mit Aktion die Speisekarte und wähle dein Essen aus.'],
+    grill:['Bratwurst','Mit Senf?','Bestelle am BSC-Grill auf dem Festival eine Bratwurst oder Rindswurst.'],
+    bar:['Bier','Auf die nächste Band!','Geh am Bühnenrand zur Rock-Club-Bar und wähle mit Aktion ein Getränk.']
+  };
+  function renderNight(){
+    night.innerHTML='<header>SCHWALBACH<h2>Nachtleben</h2>Antippen für Comic, Tipps und Schnellreise</header>';
+    const rows=cityGuide.collect('guide',''),distance=p=>Math.hypot(pos.x-p[2],pos.y-p[3]);
+    function nearbyTrip(type,name){
+      const p=cityGuide.collect(type,'').filter(p=>!p[0].startsWith('✓')&&(type!=='sticker'||!p.tags)).sort((a,b)=>distance(a)-distance(b))[0];
+      if(p)rows.push(Object.assign([name,'activity',p[2],p[3],null,p[0]],{nightKey:type}))
+    }
+    nearbyTrip('cards','Sammelkarte suchen');nearbyTrip('sticker','Aufkleber kleben');
+    let current=null;
+    for(const [category,title] of [['play','Spiele & Turniere'],['activity','Aktivitäten'],['place','Essen, Trinken & Einkaufen']]){
+      const head=document.createElement('h3');head.textContent=title;night.append(head);
+      for(const p of rows.filter(row=>row[1]===category&&row.nightKey!=='reise').sort((a,b)=>distance(a)-distance(b))){
+        const key=p.nightKey||p[0],entry=nightlife[key]||['town',p[0],p[5]];
+        const card=document.createElement('details'),summary=document.createElement('summary');
+        const name=document.createElement('strong'),meta=document.createElement('small');
+        name.textContent=p[0];meta.textContent=Math.round(distance(p))+' m · '+p[5];
+        summary.append(name,meta);card.append(summary);night.append(card);
+        card.ontoggle=()=>{
+          if(!card.open)return;
+          if(current&&current!==card){current.open=false;current.querySelector('article')?.remove()}
+          current=card;
+          if(!card.querySelector('article')){
+            const body=document.createElement('article');
+            body.innerHTML='<figure><div></div><figcaption></figcaption></figure><p></p><button type="button"></button><small></small>';
+            drawIntroArt(body.querySelector('figure div'),entry[0]);
+            body.querySelector('figcaption').textContent=entry[1];
+            body.querySelector('p').textContent=entry[2];
+            const go=body.querySelector('button'),reason=restriction();
+            go.textContent='Schnellreise · 0 €  →';go.disabled=!!reason;
+            body.querySelector('small').textContent=reason||(p.tags?.includes('inside')?'Du kommst vor dem Eingang an.':'Du kommst zu Fuß an.');
+            go.onclick=()=>{
+              const site=Array.from(placesArt.entries).find(([,e])=>e.xy[0]===p[2]&&e.xy[1]===p[3]);
+              ride(site?.[0],p)
+            };
+            card.append(body)
+          }
+          requestAnimationFrame(()=>{if(card.open&&!night.hidden)summary.scrollIntoView({block:'start'})})
+        }
+      }
+    }
+  }
+  nightTab.onclick=()=>{renderNight();page('nightPage')};
   const healthTab=document.createElement('button'),health=document.createElement('section');
   healthTab.id='healthTab';healthTab.innerHTML='<b>♥</b>Health';$('phoneApps').append(healthTab);
   health.id='healthPage';health.hidden=true;$('phoneScroll').append(health);
@@ -11133,7 +11240,7 @@ const gamePhone=(()=>{
     $('phoneApps').hidden=!!id;
     $('phoneBack').hidden=!id;
     $('phoneScroll').hidden=!id;
-    for(const name of ['healthPage','ridePage','phoneGuide','jobPage','taunusMatch','stickerBoard','immo','schaff','newsPage','albumPage','knarre','dealerPage','autoPage'])$(name).hidden=name!==id;
+    for(const name of ['nightPage','healthPage','ridePage','phoneGuide','jobPage','taunusMatch','stickerBoard','immo','schaff','newsPage','albumPage','knarre','dealerPage','autoPage'])$(name).hidden=name!==id;
     $('phoneScroll').scrollTop=0;
     if(dialog.open)(id?$('phoneBack'):rideTab).focus({preventScroll:true})
   }
@@ -12444,7 +12551,8 @@ const controls=(()=>{
     '21.12.2026':[
     ['IFrops','Im Spielhandy findest du die Einstellungen unter dem Zahnrad. Der neue lila Hintergrund zeigt Loki Productions.'],
     ['Stadtderby','BSC und FC antworten einander mit Fangesängen, Trommeln und Klatschen. Weniger Hintergrundrauschen.'],
-    ['Tatort Taunus','Fünf Fahndungsstufen mit Zeugen, Funk, Sperren und Hubschrauber. Bei blinkenden Sternen kannst du dich verstecken.'],
+    ['Schwalbach Nachtleben','Das Mondsymbol im Handy öffnet Aktivitäten mit Comic, Tipps und Schnellreise. Auf der mobilen Stadtkarte kannst du die Trefferliste vergrößern.'],
+    ['Tatort Taunus','Nur beobachtete Taten lösen eine Fahndung aus. Blaue Kreise zeigen die Sichtweite der Polizei. Bei blinkenden Sternen kannst du dich verstecken.'],
     ['Stadtplan','Spiele, Aktivitäten und interaktive Orte. Alle Orte in Schwalbach anzeigen schaltet die Adresssuche frei. Fußgänger bleiben häufiger auf ihrem Gehweg.'],
     ['IFrops Health','Leben und Bedürfnisse im Blick. Leere Balken kosten Leben. Aktion wird beim Essen und Trinken passend beschriftet.'],
     ['Neunmeter','Größeres Stadion mit Comic-Intro, Fans und Pokalfeier. Schieße und halte selbst. Tippe auf das Tor oder drücke 1 bis 6.'],

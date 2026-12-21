@@ -1311,6 +1311,52 @@ body.losingHealth #vitals{animation:lifeAlert 1s ease-in-out alternate infinite}
 body.phoneUI.inPub #glassDown:not([hidden]){display:block;position:static;z-index:6;font-size:12px;padding:8px}
 body.phoneUI.inPub #sip{display:none}
 @media(prefers-reduced-motion:reduce){#wantedStars,#pursuit.evade #wantedStars,body.losingHealth #vitals,.arrestComic svg{animation:none}}
+#mapListSize{display:none}
+@media(max-width:680px),(pointer:coarse){
+ #mapOverlay #mapListSize{display:block;color:#ecdfff;background:#402362;border:1px solid #bc8eff;padding:6px 9px;font:750 12px system-ui}
+ #mapOverlay .maphead h2{font-size:clamp(14px,4vw,18px)}
+ #mapOverlay .maphead{gap:4px}
+ #mapOverlay #closeMap{font-size:11px;padding:5px}
+ #mapOverlay #results{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain}
+ #mapOverlay #results button{padding:10px;font-size:14px;line-height:1.25}
+ #mapOverlay #results small{font-size:12px}
+ #mapOverlay .places{gap:5px;min-width:0}
+ #mapOverlay #atlasToggle{padding:5px;font-size:11px}
+ #mapOverlay .mapdialog{padding:7px;gap:6px}
+}
+@media(max-width:539px),(max-width:680px) and (min-height:511px),(pointer:coarse) and (orientation:portrait){
+ #mapOverlay .mapbody,.phoneUI #mapOverlay .mapbody{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1.18fr)}
+ #mapOverlay .places{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
+ #mapOverlay #results{grid-column:1/-1}
+ #mapOverlay.listLarge .mapbody,.phoneUI #mapOverlay.listLarge .mapbody{grid-template-rows:minmax(0,1fr) minmax(0,3fr)}
+}
+@media(min-width:540px) and (max-height:510px),(pointer:coarse) and (orientation:landscape) and (min-width:681px){
+ #mapOverlay .mapbody,.phoneUI #mapOverlay .mapbody{grid-template-columns:minmax(0,1fr) clamp(220px,36vw,340px);grid-template-rows:minmax(0,1fr)}
+ #mapOverlay.listLarge .mapbody{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
+ #mapOverlay .places{display:flex;flex-direction:column}
+ #mapOverlay .places :is(input,select){padding:5px;font-size:12px}
+ #mapOverlay #mapStatus{flex:1 1 80px}
+}
+#phoneApps #nightTab b{background:linear-gradient(145deg,#743ddd,#2c124f 65%,#f0419c);overflow:hidden}
+#nightTab svg{width:93%}
+#nightPage{color:#fff3ff;padding-bottom:18px}
+#nightPage header{border-radius:16px;padding:15px;background:radial-gradient(circle at 97% 0,#ee4988,transparent 58%),linear-gradient(120deg,#5722a1,#201038);font:700 12px/1.4 system-ui}
+#gamePhone #nightPage h2{font-size:30px;margin:0 0 7px;letter-spacing:-1px;text-shadow:2px 3px #751d71}
+#nightPage h3{margin:19px 0 8px;color:#efa7ff;font:850 16px system-ui}
+#nightPage details{border-radius:14px;border:1px solid #65448b;margin:7px 0;background:#211832;overflow:hidden}
+#nightPage details[open]{border-color:#fa7fce}
+#nightPage summary{cursor:pointer;list-style:none;padding:12px 32px 12px 12px;position:relative;font-size:15px;scroll-margin-top:5px}
+#nightPage summary::-webkit-details-marker{display:none}
+#nightPage summary:after{content:'+';position:absolute;right:11px;top:10px;font:bold 20px system-ui;color:#efafff}
+#nightPage details[open] summary:after{content:'−'}
+#nightPage small{display:block;margin-top:3px;color:#d4c2ed;font:500 12px/1.4 system-ui}
+#nightPage article{padding:0 12px 12px;font:500 14px/1.45 system-ui}
+#nightPage figure{margin:0;position:relative;overflow:hidden;border:2px solid #110b1a;border-radius:10px;background:linear-gradient(135deg,#682877,#14142e)}
+#nightPage figure svg{display:block;margin:auto;height:clamp(125px,25dvh,230px);max-width:100%}
+#nightPage figcaption{position:absolute;bottom:6px;left:5px;max-width:94%;padding:4px 8px;transform:rotate(-2deg);background:#ffdf91;color:#26102d;border:2px solid #240f26;font:italic 950 14px system-ui}
+#nightPage p{margin:10px 0}
+#gamePhone #nightPage button{width:100%;padding:12px;background:linear-gradient(100deg,#ffbb73,#ff80bd);border:0;color:#260f28;font-weight:900}
+#gamePhone #nightPage button:disabled{opacity:.5}
 /* END AKTIONEN */
 </style><style>
     #bootNote{position:absolute;z-index:4;top:6%;padding:10px 20px;background:#1a1025ef;border-radius:20px;color:#ffe1a4;font-weight:800;pointer-events:none}
@@ -1472,4 +1518,4 @@ body.phoneUI.inPub #sip{display:none}
  window.ssLoadError=()=>{status.textContent='Laden fehlgeschlagen · Tippe zum Neuladen';splash.onclick=()=>location.reload()};
 })();
 </script>
-<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-5f76ca6076fd.js" onerror="ssLoadError()"></script></body></html>
+<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-97f3462e05fe.js" onerror="ssLoadError()"></script></body></html>
