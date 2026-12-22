@@ -1582,8 +1582,6 @@ body.hudEditing:not(.phoneUI):not(.inPub) #comic[hidden]{display:block!important
 #counter #choices .shelfItem{display:flex;align-items:center;text-align:left;gap:8px;min-width:0;width:100%;padding:5px 10px;background:linear-gradient(115deg,#492758,#23152f);color:#fff3dc;border:1px solid #aa629e;border-radius:12px}
 #counter #choices .shelfItem strong{margin-left:auto;color:#ffd483;white-space:nowrap;font-size:13px}
 #counter #choices .shelfItem:disabled{opacity:.76}
-#choices .basketLine{display:flex;gap:4px}
-#choices .basketLine>button:last-child{width:44px;min-width:44px;justify-content:center;color:#ffadbe;font-size:21px}
 #choices .productArt svg,#cookTab svg,.recipes svg{display:block;width:100%;height:auto}
 #choices .shelfItem .productArt{width:clamp(44px,14vw,82px);flex-shrink:0}
 #counter.packed #choices .supply:has(.productArt){opacity:1}
@@ -1616,15 +1614,70 @@ body.hudEditing:not(.phoneUI):not(.inPub) #comic[hidden]{display:block!important
 @keyframes retSteam{from{transform:translateY(-31px);opacity:.7}to{transform:translateY(-114px) scale(2);opacity:0}}
 @keyframes retMeal{from{opacity:0;transform:scale(.7) rotate(-6deg)}}
 #cookPage.onlyReady article[data-ready=false]{display:none}
-#cookPage>button,#cookPage summary{background:#522983;border:1px solid #bc86ff;border-radius:9px;color:white;font:700 13px system-ui;cursor:pointer;padding:10px}
+#cookPage>button{background:#522983;border:1px solid #bc86ff;border-radius:9px;color:white;font:700 13px system-ui;cursor:pointer;padding:10px}
 #cookPage>button{margin-bottom:10px;width:100%}
-#cookPage details{margin-top:auto;padding-top:6px}
-#cookPage article:has(details[open]){grid-column:1/-1}
-#cookPage article:has(details[open])>svg{width:min(190px,85%);align-self:center}
-#cookPage article:has(details[open])>span{display:none}
-#cookPage details div{display:flex;align-items:center;gap:8px;font-size:14px;padding:4px 0}
-#cookPage details div svg{width:56px}
-#cookPage details :is(b,small){display:block;margin:10px 0 4px;font-size:13px}
+#cookPage article small{margin-top:auto;color:#dfc4ff}
+/* Einkauf · nur im Verkaufsraum */
+#counter:has(.basketHead){width:min(570px,95vw);padding:14px;box-sizing:border-box;border:1px solid #bc79ec;border-radius:20px;background:linear-gradient(155deg,#351947,#171120 65%);color:#fff3dc}
+#counter:has(.basketHead) h2{margin:5px 0;font:italic 950 24px system-ui}
+#counter:has(.basketHead) p{margin:3px 0 8px;line-height:1.3}
+#counter:has(.basketHead) #choices{display:flex;flex-direction:column;gap:8px}
+.basketHead{border:1px solid #be77ee;border-radius:14px;padding:9px 11px;background:linear-gradient(110deg,#5b2982,#38204c);font:800 15px system-ui}
+.basketHead>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#choices .basketHead strong{margin-left:auto;color:#ffe096;font-size:20px}
+.basketHead small{display:block;color:#ecdafa;margin:2px 0 7px;font:650 13px system-ui}
+.basketHead.over small{color:#ffb1ad}
+#choices .basketHead button,#choices .clearCart{justify-content:center;min-height:40px;padding:6px;border-radius:10px;font:800 14px system-ui;background:#291438;border:1px solid #ce8bfe;color:#fff4fd}
+#choices .basketHead .payNow:enabled{color:#1f1131;background:#65efc3;border-color:#94ffe4}
+#choices .basketRows{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;max-height:clamp(112px,calc(88dvh - 295px),480px);padding:2px}
+.basketProduct{display:grid;grid-template-columns:74px 1fr auto;align-items:center;gap:10px;padding:9px;margin-bottom:7px;border-radius:13px;border:1px solid #634a74;background:#281e34;font:700 14px system-ui}
+.basketProduct.picked{border-color:#6bf1c4;background:linear-gradient(105deg,#193c3a,#252037)}
+.basketDesc{overflow-wrap:anywhere;display:grid;gap:3px}
+.basketDesc small{color:#ffd892}
+.basketDesc span{font-size:12px;color:#c5b7cd}
+.picked .basketDesc span{color:#77f2c8}
+.basketQty{display:flex;align-items:center;text-align:center;gap:3px}
+.basketQty b{min-width:23px;font-size:17px}
+#choices .basketQty button{padding:0;width:42px;height:44px;justify-content:center;font:900 23px system-ui;color:#fff;border-radius:12px;background:#42304d;border:1px solid #9961aa;touch-action:manipulation}
+#choices .basketQty .plus{background:linear-gradient(#aa42e6,#6422a9);border-color:#dc94ff}
+#choices .basketQty button:disabled,#choices .basketHead button:disabled{opacity:.42}
+#choices .basketQty button:active{transform:scale(.94)}
+#choices .clearCart{color:#ffb5bd;border-color:#855163}
+@media(max-width:470px){
+ .basketProduct{grid-template-columns:65px 1fr;gap:6px}
+ .basketQty{grid-column:2;justify-self:end}
+ .basketProduct .productArt{grid-row:1/3}
+ .basketHead{font-size:13px}
+ #choices .basketHead strong{font-size:17px}
+}
+@media(max-height:520px){
+ #counter:has(.basketHead) #counterInfo{display:none}
+ #counter:has(.basketHead) h2{font-size:17px}
+ .basketHead{padding:5px 8px;display:grid;grid-template-columns:1fr 36%;column-gap:5px}
+ .basketHead button{grid-area:1/2/3/3}
+ #choices .basketRows{max-height:max(103px,calc(90dvh - 205px))}
+}
+/* Shared dismiss control, including inventory and weapons */
+body button.menuCross:not([hidden]){
+ display:grid!important;place-items:center!important;flex:0 0 39px!important;box-sizing:border-box!important;
+ width:39px!important;height:39px!important;min-height:39px!important;min-width:39px!important;
+ margin:0!important;padding:0!important;border-radius:12px!important;border:1px solid #ff707f!important;
+ background:#420e24!important;color:#ff586c!important;font:900 30px/1 system-ui!important;
+ cursor:pointer;letter-spacing:0;box-shadow:0 2px 9px #13081566;touch-action:manipulation;z-index:20
+}
+body button.menuCross[hidden]{display:none!important}
+body button.menuCross:is(:hover,:focus-visible,:active){background:#b41339!important;color:white!important}
+#counter .topline{position:sticky;top:0;z-index:10;gap:6px;background:#23172efc;border-radius:10px;padding-left:6px}
+#counter #purse{margin-left:auto;white-space:nowrap}
+#choices .orderAmount{display:flex;gap:5px}
+#choices .orderAmount button:last-child{flex:0 0 44px}
+:is(#choices,#lcBay,#gamePhone) button[aria-pressed=true]{border-color:#dc96ff;box-shadow:inset 0 0 0 2px #ad5aff}
+:is(#purchase,#stickerLogin,#confirmPin,#fullHelp,#welcomeNews,#hudEdit)>.menuCross,#travelWelcome .entryStrip>.menuCross,#oakQuiz header>.menuCross{position:absolute;top:8px;right:8px}
+#oakQuiz header,#travelWelcome .entryStrip{position:relative}
+#hudEdit>.menuCross{top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right))}
+#purchase h2,#confirmPin h2,#fullHelp h2,#welcomeTitle,#stickerLogin form>small,#oakQuiz header{padding-right:44px}
+#basketRows .basketToggle,.basketProduct button.basketToggle{grid-column:1/3;display:grid;grid-template-columns:74px 1fr;align-items:center;text-align:left;background:transparent;border:0;color:inherit;padding:0;gap:10px;font:inherit;width:100%}
+@media(max-width:470px){.basketProduct button.basketToggle{grid-template-columns:65px 1fr;gap:6px}.basketProduct .basketQty{grid-column:2}}
 /* END AKTIONEN */
 </style><style>
     #bootNote{position:absolute;z-index:4;top:6%;padding:10px 20px;background:#1a1025ef;border-radius:20px;color:#ffe1a4;font-weight:800;pointer-events:none}
@@ -1782,4 +1835,4 @@ body.hudEditing:not(.phoneUI):not(.inPub) #comic[hidden]{display:block!important
  window.ssLoadError=()=>{status.textContent='Laden fehlgeschlagen · Tippe zum Neuladen';splash.onclick=()=>location.reload()};
 })();
 </script>
-<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-85c4a1766fcb.js" onerror="ssLoadError()"></script></body></html>
+<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-734676cc8047.js" onerror="ssLoadError()"></script></body></html>
