@@ -4558,10 +4558,16 @@ const auto24=(()=>{
   function restore(s){
     trips={...s?.trips};paid=new Set(s?.paid||[]);current=null;meters=0
   }
-  function ride(o){
+  let rideUntil=0;
+  function ride(o,enter=false){
+    if(enter)rideUntil=performance.now()+5000;
     $('rideStats')?.remove();
     if(!o){$('autoFound').hidden=true;return}
     const m=get(o.model),card=el($('driveBar'),'div');card.id='rideStats';
+    card.dataset.until=rideUntil;
+    fillRide(card,o,m)
+  }
+  function fillRide(card,o,m){
     const perf=customs.stats(o),image=art(m,true,true);
     if(o.garageId)customs.preview(image,o,customs.setup(o),-1.28);
     card.append(image);
@@ -4633,6 +4639,8 @@ const auto24=(()=>{
       input.onchange=render;return input
     }
     const make=filter('Alle Marken',[...new Set(catalogue.map(m=>m.brand))].sort()),kind=filter('Alle Klassen',groups);
+    const now=el(root,'aside');now.id='currentRide';
+    title.after(now);
     const grid=el(root,'div');grid.className='autoGrid';
     const scroll=$('phoneScroll'),thumbs=new Map();
     function show(m){
@@ -4663,7 +4671,11 @@ const auto24=(()=>{
     }
     $('gamePhone').addEventListener('close',()=>{grid.replaceChildren();thumbs.clear()});
     search.oninput=render;search.onkeydown=e=>e.stopPropagation();
-    tab.onclick=()=>{page(root.id);render()}
+    tab.onclick=()=>{
+      page(root.id);now.replaceChildren();now.hidden=!driving;
+      if(driving){el(now,'strong','Aktuelles Fahrzeug');fillRide(now,car,get(car.model))}
+      render()
+    }
   }
   return {list,get,pick,paint,body,mount,restore,drive,ride,reset(){current=null;meters=0},state:()=>({trips,paid:[...paid]})}
 })();
@@ -5053,7 +5065,7 @@ function updateSpeedometer(){
   $('speedFill').style.transform='scaleX('+Math.min(1,Math.abs(carSpeed)*3.6/(carSpeed<0?20:max))+')'
 }
 function setDriving(on){
-  auto24.reset();auto24.ride(on?car:null);if(car){car.signal=0;car.braking=false}
+  auto24.reset();auto24.ride(on?car:null,on);if(car){car.signal=0;car.braking=false}
   city.unhold();driving=on;carSpeed=0;hud.classList.toggle('driving',on);updateSpeedometer()
 }
 function toggleCar(){
@@ -11217,7 +11229,7 @@ const gamePhone=(()=>{
     ['Limes Customs','Fahre neben Shell vor das leuchtende Tor und halte an. Mit E oder Aktion öffnest du die Werkstatt. Die Vorschau ist kostenlos. Deine Umbauten bleiben pro Fahrzeug gespeichert. Über Autohaus Schwalbach rufst du es zu Fuß an eine freie Stelle.'],
     ['Auto fahren',
       'Stell dich neben einen Wagen. „Einsteigen“ oder F steigt ein, „Aussteigen“ oder F wieder aus. Jedes Modell hat sein eigenes Tempolimit und fährt ohne Gangwechsel.',
-      'Halte beim Fahren den linken oder rechten Pfeil zum Lenken. Mit dem anderen Daumen gibst du Gas oder bremst. Halte „Rückwärts“ zum Abbremsen und Zurücksetzen. Am PC lenkst du mit A und D, fährst mit W vorwärts und mit S rückwärts. Die Leertaste bremst.',
+      'Halte beim Fahren den linken oder rechten Pfeil zum Lenken. Mit dem anderen Daumen gibst du Gas oder bremst. Halte „Bremse“ zum Abbremsen und Zurücksetzen. Die Fahrzeugkarte erscheint fünf Sekunden lang und bleibt in Auto24 abrufbar. Am PC lenkst du mit A und D, fährst mit W vorwärts und mit S rückwärts. Die Leertaste bremst.',
       'Am Brater findest du einen orangefarbenen Mustang und ein Taxi.'],
     ['Geld und Aufträge',
       'In der App „Aufträge“ wählst du eine Aufgabe im Raben. Das Ziel erscheint auf der Karte. Der erste Schluck Apfelwein bei Marina, dein erster Dartwurf oder eine Drehung am Automaten zählt für den jeweils aktiven Auftrag.',
@@ -11249,7 +11261,7 @@ const gamePhone=(()=>{
       'Tatort Taunus · Nur wenn die Polizei dich bei der Tat sieht, beginnt die Fahndung. Blaue Kreise zeigen die Reichweite der Streifen (40 m). Gebäude blockieren die Sicht. Bei drei Sternen drohen Sperren, bei vier Polizeibusse, bei fünf SEK und Hubschrauber.',
       'Blinkende Sterne bedeuten Sichtverlust. Versteck dich in einem Hof oder Gebäude. Ein unbemerkter Fahrzeugwechsel hilft, neuer Lack bei Limes Customs senkt die Stufe einmal. Bei Festnahme endet dein Auftrag, der Wagen wird abgeschleppt und du zahlst je nach Stufe bis zu 150 € an der Wache in Eschborn.'],
     ['Einstellungen und Speichern',
-      'Über ☰ änderst du auf dem Handy die Seite und Größe der Steuerung, den Kamerazoom und die Straßennamen. Stelle die Anzahl fahrender Autos und Fußgänger ein. Schalte die Polizei oben links oder in IFrops ein und aus. Im Godmodus sind Käufe und Einsätze kostenlos. Beim Neuladen endet der Modus, gekaufte Gegenstände bleiben im Spielstand.',
+      'In den IFrops-Einstellungen änderst du auf dem Handy die Seite und Größe der Steuerung, den Kamerazoom und die Straßennamen. Stelle die Anzahl fahrender Autos und Fußgänger ein. Schalte die Polizei in IFrops ein und aus. Im Godmodus sind Käufe und Einsätze kostenlos. Beim Neuladen endet der Modus, gekaufte Gegenstände bleiben im Spielstand.',
       'Am PC zoomst du mit dem Mausrad oder + und −. N zeigt Straßennamen, O die Kartendaten für die Entwicklung.',
       'Dieser Browser merkt sich bei verfügbarem Speicher deine Vereinsaufkleber pro Team und die Handy-Einstellungen für diese Website. Geld, Auto, Inventar und laufende Aufträge gelten nur für die aktuelle Sitzung.']
   ];
@@ -12790,6 +12802,8 @@ const controls=(()=>{
   function configure(){
     onPhone=mobile.matches||navigator.maxTouchPoints>0;
     document.body.classList.toggle('phoneUI',onPhone);
+    const label=$('openPhone').querySelector('kbd').previousSibling;
+    label.textContent=onPhone?' IFrops ':' Handy ';
     // Keep a single phone button and the same focus/shortcut handling on both layouts.
     if(onPhone)$(driving?'drivePad':'thumbKeys').append($('openPhone'));
     else $('fanProgress').before($('openPhone'));
@@ -12816,11 +12830,11 @@ const controls=(()=>{
         [key('← und →','A und D'),'Lenke nach links oder rechts.'],
         [key('Gas','W'),'Halte die Taste zum Beschleunigen.'],
         [key('Bremse','Leertaste'),'Bremse bis zum Stillstand.'],
-        [key('Rückwärts','S'),'Gedrückt halten, erst abbremsen, dann zurücksetzen.'],
+        [key('Bremse halten','S'),'Gedrückt halten, erst abbremsen, dann zurücksetzen.'],
         [key('Aussteigen','F'),'Halte an und verlasse den Wagen.']],
       ['Kamera und Karte',
         ['＋ und −','Neben der Minikarte stellst du die Kamera näher oder weiter weg.'],
-        [key('Karte · Minikarte','M · Stadtkarte'),'Öffne die große Karte. Ziehe zum Verschieben.'],
+        [key('Minikarte','M · Stadtkarte'),'Öffne die große Karte. Ziehe zum Verschieben.'],
         [key('Zwei Finger · ＋ / −','Mausrad · ＋ / −'),'Vergrößere oder verkleinere den Kartenausschnitt.'],
         ['Suche · Filter','Suche nach Namen oder wähle eine Kategorie.'],
         ['Ich · Ziel · Alle','Zeige deine Position, dein Ziel oder die ganze Stadt.']],
@@ -12831,7 +12845,7 @@ const controls=(()=>{
         ['OSM-Import','Lade optional zusätzliche Orte aus einer lokalen Kartendatei.'],
         [key('Schließen','M · Esc'),'Zurück ins Spiel.']],
       ['Dein Spielhandy',
-        [key('Handy','P · Handy'),'Öffne deine Apps und pausiere das Spiel.'],
+        [key('IFrops','P · Handy'),'Öffne deine Apps und pausiere das Spiel.'],
         ['Uber','Wähle eines von fünf kostenlosen Reisezielen.'],
         ['Aufträge','Wähle eine Aufgabe im Raben. Das Ziel erscheint auf der Karte.'],
         ['Erklärungen','Lies die Spielregeln oder öffne diese Einführung erneut.'],
@@ -12861,12 +12875,12 @@ const controls=(()=>{
         ['Werfen','Lass los oder nutze die Wurftaste. Spiele 501 mit Doppel-Aus gegen Enrico oder den Automaten.'],
         ['Schließen','Beende das Minispiel.']],
       ['Waffen und Polizei',
-        [key('Waffenanzeige','Q'),'Wechsle zwischen deinen Waffen und unbewaffnet. Weitere Waffen gibt es bei Knarre24.'],
+        ...(!onPhone?[['Q','Wechsle zwischen deinen Waffen und unbewaffnet. Weitere Waffen gibt es bei Knarre24.']]:[]),
         ...(!onPhone?[['1 bis 6 · 0','Wähle eine gekaufte Waffe. Mit 0 steckst du sie weg.']]:[]),
         [key('Spielfeld antippen','Klick · Leertaste'),key('Mit gezogener Waffe aufs Ziel tippen, um zu feuern.','Klicke zum Zielen und Feuern. Die Leertaste feuert in Blickrichtung.')],
         ['Fahndung','Bleib fünf Sekunden außerhalb aller blauen Suchkreise. Nach einer Festnahme geht es an der Wache weiter.']],
       ['Stadtleben',
-        [key('☰ · Einstellungen','Menü'),'Öffne die zusätzlichen Bedienelemente.'],
+        [key('IFrops · Einstellungen','Menü'),'Öffne die zusätzlichen Bedienelemente.'],
         [key('Menschen','Fußgänger'),'Schalte Passanten ein oder aus.'],
         ['Verkehr','Autos und Polizei haben eigene Schalter. In IFrops kannst du die Anzahl der Autos und Fußgänger einstellen.'],
         ['Parkplätze','Blende parkende Fahrzeuge ein oder aus.'],
@@ -12883,7 +12897,8 @@ const controls=(()=>{
     '21.12.2026':[
     ['IFrops','Im Spielhandy findest du die Einstellungen unter dem Zahnrad. Der neue lila Hintergrund zeigt Loki Productions.'],
     ['Stadtderby','Instrumentale Stadionmusik, Fanrufe und Kreisliga-Sprüche in Sprechblasen. Fanrufe und Bestellungen erscheinen einzeln mit Lesepause.'],
-    ['Stadtleben','Standardmäßig weniger Autos und Passanten. Die Polizei schaltest du oben links oder in IFrops ein. Godmodus macht Käufe bis zum Neuladen kostenlos.'],
+    ['Handy-HUD','Minikarte antippen, um die Karte zu öffnen. Bremse halten zum Zurücksetzen. Die Fahrzeugkarte findest du jederzeit in Auto24.'],
+    ['Stadtleben','Standardmäßig weniger Autos und Passanten. Die Polizei schaltest du in IFrops ein. Godmodus macht Käufe bis zum Neuladen kostenlos.'],
     ['Online-Anmeldung','Für bestehende Profile reichen Name und Passwort. Die Vereinswahl erscheint erst unter „Neues Profil anlegen“.'],
     ['Buggy braucht dich','Hol mit dem Auto Nachschub für den Kiosk. Wechselnde Märkte und Geld bei der Rückgabe. Eingangscomics bleiben bis zum Tipp auf Weiter sichtbar.'],
     ['Zalando','Kappen, T-Shirts, Hoodies und Schuhe in Vereinsfarben oder einfarbig. Uber hat jetzt alle Ziele aus Schwalbach Nachtleben.'],
@@ -13038,7 +13053,15 @@ const controls=(()=>{
       pad=null;thumb.style.transform=''
     }
   }
+  let brakeStart=null,reversing=false;
+  const pedal=$('touchBrake');
+  pedal.setAttribute('aria-label','Bremse halten zum Rückwärtsfahren');
+  function releaseBrake(){
+    if(reversing)keys.delete('s');
+    reversing=false;brakeStart=null;pedal.textContent='Bremse'
+  }
   function clear(){
+    releaseBrake();
     resetStick();
     for(const b of pedals.values()){keys.delete(b.dataset.pedal);b.classList.remove('pressed')}
     pedals.clear()
@@ -13064,10 +13087,12 @@ const controls=(()=>{
     b.onpointerdown=e=>{
       if(!driving||b.classList.contains('pressed'))return;
       e.preventDefault();b.setPointerCapture(e.pointerId);pedals.set(e.pointerId,b);
+      if(b===pedal)brakeStart=performance.now();
       keys.add(b.dataset.pedal);b.classList.add('pressed')
     };
     b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
       if(!pedals.delete(e.pointerId))return;
+      if(b===pedal)releaseBrake();
       keys.delete(b.dataset.pedal);b.classList.remove('pressed')
     }
   }
@@ -13139,7 +13164,11 @@ const controls=(()=>{
     if($('handSmoke').disabled!==needs.smoking)$('handSmoke').disabled=needs.smoking;
     if(driving){
       const card=$('rideStats'),container=onPhone?deck:$('driveBar');
-      if(card&&card.parentElement!==container)container.append(card)
+      if(card&&card.parentElement!==container)container.append(card);
+      if(card)card.classList.toggle('rideExpired',onPhone&&performance.now()>=Number(card.dataset.until));
+      if(mode==='car'&&brakeStart!==null&&!reversing&&carSpeed===0&&performance.now()-brakeStart>=600&&!keys.has('w')){
+        keys.delete(' ');keys.add('s');reversing=true;pedal.textContent='Rückwärts'
+      }
     }
     if(mode===lastMode){placeNotice();return}
     lastNotice='';

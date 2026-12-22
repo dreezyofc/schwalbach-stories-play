@@ -1396,6 +1396,51 @@ body.phoneUI.inPub #sip{display:none}
 #pedCap,#phoneSettings label:has(#policeSwitch,#godSwitch){display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;font:750 14px system-ui}
 #pedCap select,#trafficCap select{min-width:66px;min-height:36px;border-radius:8px;background:#30263f;color:white}
 .freeMode #missionHUD:before{content:'GOD · ';color:#ffe27d}
+/* Kompaktes Touch-HUD */
+.phoneUI :is(#loadout,#layerShortcuts,#fanProgress,#policeBtn,#touchMenu,#touchReverse),
+.phoneUI .hud:not(.driving),.phoneUI:not(.inPub) #touchMap,
+.phoneUI #touchDeck[data-mode=car] #handSmoke,.phoneUI #rideStats.rideExpired{display:none!important}
+.phoneUI .mapbox #mini{pointer-events:auto;touch-action:manipulation;cursor:pointer}
+.phoneUI:not(.inPub) #personal{left:max(8px,env(safe-area-inset-left));right:auto;top:39px;width:min(124px,calc(100vw - var(--miniSize) - 83px))}
+.phoneUI #personal #vitals{padding:5px 7px;background:#191327ed;border-color:#ad74ed}
+.phoneUI #vitals span{line-height:1.35}
+.phoneUI #vitals i{width:53%}
+.phoneUI #missionHUD{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box;max-width:calc(100vw - var(--miniSize) - 83px)}
+.phoneUI .hud.driving{top:110px;padding:4px 8px}
+.phoneUI .hud.driving #driveBar{display:flex;align-items:center;gap:4px}
+.phoneUI .hud.driving #driveBar :is(.track,#driveName){display:none}
+.phoneUI .hud.driving #driveBar .units{margin:0}
+.phoneUI #target,.phoneUI:has(#loadout:not([hidden])) #target{top:148px;max-width:41vw}
+.phoneUI #touchDeck[data-mode=car] #rideStats{position:fixed;top:calc(var(--miniSize)*.584 + 23px);bottom:auto;right:max(8px,env(safe-area-inset-right));width:min(225px,54vw)}
+#autoPage #currentRide:not([hidden]){display:grid;grid-template-columns:30% 1fr;gap:8px;align-items:center;background:#20142f;border:1px solid #bc76ff;border-radius:12px;padding:10px;margin-bottom:12px;font:600 13px/1.45 system-ui}
+#currentRide>strong{grid-column:1/-1;color:#dfafff}
+#currentRide b{display:block;color:#ffdd99}
+.phoneUI #touchDeck[data-mode=walk] #openPhone{grid-area:3/1/4/9}
+.phoneUI #touchDeck[data-mode=pub] #touchMap{grid-area:3/1/4/5}
+.phoneUI #touchDeck[data-mode=pub] #openPhone{grid-area:3/5/4/9}
+.phoneUI #touchDeck[data-mode=car] #touchAct{grid-area:1/1/2/5}
+.phoneUI #touchDeck[data-mode=car] #touchCar{grid-area:1/5/2/9}
+.phoneUI #touchDeck[data-mode=car] #handBag{grid-area:1/1/2/2}
+.phoneUI #touchDeck[data-mode=car] #openPhone{grid-area:1/2/2/3}
+.phoneUI #touchDeck[data-mode=car] :is(#steerLeft,#steerRight,#touchBrake,#touchGas){grid-row:2}
+.phoneUI #touchDeck[data-mode=car] #touchBrake{font-size:clamp(11px,3.35vw,18px)}
+.phoneUI #touchDeck button:not(#touchBrake),.phoneUI #zoomKeys button{
+ background:linear-gradient(165deg,#361851f2,#160e27ee);color:#faf0ff;border-color:#bc75ff;
+ box-shadow:inset 0 1px 5px #a540ff33,0 0 8px #9f36ff44,0 3px 6px #10071f88}
+.phoneUI #touchDeck #touchGas:not(#touchBrake),.phoneUI #touchDeck #touchAct:not(#touchBrake){
+ background:linear-gradient(155deg,#bd51ff,#7521de 80%);border-color:#e8adff;box-shadow:0 0 13px #ac3cff88,inset 0 -4px 0 #450b8244;color:white}
+.phoneUI #stick{border-color:#c995ff99;background:#190c2d99}
+.phoneUI #stick i{background:radial-gradient(circle at 38% 30%,#f0c9ff,#aa49fa 55%,#5f14b8);border-color:#ecc3ff;box-shadow:0 0 14px #b15cff88}
+@media (orientation:landscape) and (max-height:540px){
+ .phoneUI #target,.phoneUI:has(#loadout:not([hidden])) #target{top:8px;max-width:28vw}
+ .phoneUI #missionHUD{max-width:30vw}
+ .phoneUI #touchDeck[data-mode=car] #rideStats{width:190px;padding:4px}
+ .phoneUI:not(.inPub) #personal{top:36px}
+ .phoneUI .hud.driving{top:103px}
+}
+@media (orientation:landscape) and (max-height:385px){
+ .phoneUI #touchDeck[data-mode=car] #rideStats{top:48px;right:calc(var(--miniSize) + 71px);width:min(190px,32vw)}
+}
 /* END AKTIONEN */
 </style><style>
     #bootNote{position:absolute;z-index:4;top:6%;padding:10px 20px;background:#1a1025ef;border-radius:20px;color:#ffe1a4;font-weight:800;pointer-events:none}
@@ -1557,4 +1602,4 @@ body.phoneUI.inPub #sip{display:none}
  window.ssLoadError=()=>{status.textContent='Laden fehlgeschlagen · Tippe zum Neuladen';splash.onclick=()=>location.reload()};
 })();
 </script>
-<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-883d610b88f5.js" onerror="ssLoadError()"></script></body></html>
+<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-0e86c199c05b.js" onerror="ssLoadError()"></script></body></html>
