@@ -3157,6 +3157,15 @@ const playerHome=(()=>{
     for(let y=0;y<60;y+=6)for(let x=0;x<100-y*1.6;x+=6)g.fillRect(x+y%4,y,2,2);
     g.strokeStyle='#f9b4de';g.lineWidth=3;g.strokeRect(4,4,472,286);return canvas
   }
+  function paint(g,l,t,w){
+    if(l>261||l+w<222||t>644||t+w<619)return;
+    g.save();g.translate(241,632);g.rotate(a);
+    g.fillStyle='#756479';g.fillRect(-15,-2.5,6.1,5);g.fillStyle='#c89c87';g.fillRect(.8,4,2.4,4);
+    for(let i=0;i<4;i++){g.fillStyle='#433348';g.fillRect(-14.6+i*1.4,-2.5,.07,5)}
+    garden(g);model(g,false);
+    g.font='900 .82px system-ui';g.textAlign='center';g.fillStyle='#25132c';g.fillRect(-15,.2,5.4,1.5);g.fillStyle='#ffcb91';g.fillText('GARAGE',-12.3,1.27);
+    g.fillStyle='#271339';g.fillRect(-2,-2,7.7,1.8);g.fillStyle='#ffce8b';g.fillText('⌂ ZUHAUSE',1.85,-.8);g.restore()
+  }
   const room={title:'Zuhause · Am Brater',origin:[-426,5],bounds:[1086,440],spawn:[326,366],
     floorParts:[[-408,35,640,420]],plan:new Path2D('M-408 35H640V420H-408Z'),circles:[],surfaces:[],
     fixtures:[[30,35,610,24],[233,35,10,101],[233,195,10,46],[30,231,154,10],[233,231,10,57],[233,356,10,64],
