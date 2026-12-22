@@ -1441,6 +1441,41 @@ body.phoneUI.inPub #sip{display:none}
 @media (orientation:landscape) and (max-height:385px){
  .phoneUI #touchDeck[data-mode=car] #rideStats{top:48px;right:calc(var(--miniSize) + 71px);width:min(190px,32vw)}
 }
+/* Hinweise und Bedienelemente auf dem Smartphone */
+.phoneUI{--corner-h:calc(10px + env(safe-area-inset-bottom));--corner-w:calc(10px + env(safe-area-inset-right))}
+.phoneUI #mapOverlay .mapStage .credit{display:block;position:absolute;inset:auto 4px 3px auto;max-width:95%;padding:2px 4px;background:#1a102bdd;color:white;font:9px/1.2 system-ui;z-index:3}
+.phoneUI #mapOverlay .credit a{color:white}
+.phoneUI #hudNotices:not([hidden]){display:flex;flex-direction:column;align-items:stretch;gap:4px;position:fixed;z-index:5;pointer-events:none;right:max(8px,env(safe-area-inset-right));top:calc(var(--miniSize)*.584 + 23px);width:min(230px,54vw)}
+.phoneUI.inPub #hudNotices:not([hidden]){top:max(9px,env(safe-area-inset-top))}
+.phoneUI #hudNotices>:not([hidden]){position:relative!important;inset:auto!important;transform:none!important;box-sizing:border-box;min-width:0;max-width:100%!important;width:100%!important;white-space:normal;font:700 11px/1.3 system-ui;overflow-wrap:anywhere;letter-spacing:0;border-radius:9px;padding:6px 8px;box-shadow:0 2px 8px #12062488;margin:0}
+.phoneUI #hudNotices>[hidden],.phoneUI #hudNotices .rideExpired{display:none!important}
+.phoneUI #hudNotices #actHint{pointer-events:auto;min-height:33px;font-size:12px}
+.phoneUI #hudNotices #comic{text-align:left;background:#251735f5;color:#fff4ff;border:1px solid #d599ff}
+.phoneUI #hudNotices #comic b{color:#ffd27d}
+.phoneUI #hudNotices #rideStats{order:-1;background:#1a102bef;border:1px solid #bb75f5;font-size:10px;padding:5px}
+.phoneUI #hudNotices #autoFound{display:block;text-align:center}
+.phoneUI #hudNotices #autoFound :is(canvas,strong){display:none}
+.phoneUI #hudNotices #target{order:3}
+#centerView{position:absolute;top:calc(100% + 6px);right:0;min-height:36px;border-radius:10px;background:#321651f5;color:white;border:1px solid #c781ff;font:800 12px system-ui;pointer-events:auto;padding:5px 10px}
+.phoneUI:has(#centerView:not([hidden])) #hudNotices{margin-top:42px}
+.phoneUI #touchDeck #handSmoke{color:#f2dfff;border-color:#c277ff}
+#counter.packed #choices .supply i.k24pic{width:100%;aspect-ratio:1.95}
+#counter.packed .bagMeters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:10px 20px}
+.bagMeters span{display:grid;grid-template-columns:65px 1fr 46px;gap:6px;align-items:center;color:#fff7ff;font-weight:750}
+.bagMeters i{height:9px;border-radius:8px;background:linear-gradient(to right,var(--meter,#f7b258) var(--level),#50444a var(--level))}
+.bagMeters b{text-align:right;font-variant-numeric:tabular-nums}
+.bagMeters span:nth-child(2){--meter:#60c6e2}
+.bagMeters span:nth-child(3){--meter:#c0aec7}
+.bagMeters span:last-child{--meter:#64e3af;color:#7ef4bb}
+.bagMeters span.low{color:#ff737e;--meter:#ff737e}
+@media (orientation:landscape) and (max-height:480px){
+ .phoneUI #hudNotices:not([hidden]){width:min(210px,31vw)}
+ .phoneUI #hudNotices>:not([hidden]){padding:4px 6px;font-size:10px}
+ .phoneUI #hudNotices #rideStats{grid-template-columns:36px 1fr;font-size:9px}
+ .phoneUI #hudNotices:has(#comic:not([hidden]),#actHint:not([hidden])) #target{display:none}
+ .phoneUI #centerView{right:calc(100% + 54px);top:0}
+ .phoneUI:has(#centerView:not([hidden])) #hudNotices{margin-top:0}
+}
 /* END AKTIONEN */
 </style><style>
     #bootNote{position:absolute;z-index:4;top:6%;padding:10px 20px;background:#1a1025ef;border-radius:20px;color:#ffe1a4;font-weight:800;pointer-events:none}
@@ -1602,4 +1637,4 @@ body.phoneUI.inPub #sip{display:none}
  window.ssLoadError=()=>{status.textContent='Laden fehlgeschlagen · Tippe zum Neuladen';splash.onclick=()=>location.reload()};
 })();
 </script>
-<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-0e86c199c05b.js" onerror="ssLoadError()"></script></body></html>
+<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-dfa005a068ee.js" onerror="ssLoadError()"></script></body></html>

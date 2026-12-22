@@ -2908,7 +2908,7 @@ let mission=null,cash=50,comicUntil=0;
 let godMode=false;
 const gameCost=amount=>godMode?0:amount;
 function say(title,msg){let el=$('comic');el.replaceChildren();let b=document.createElement('b');b.textContent=title+' — ';el.append(b,document.createTextNode(msg));el.hidden=false;comicUntil=performance.now()+8000}
-function formAction(){if(!active||mapOpen)return;if(!mission){let point=null,best=Infinity;let v=visible(pos.x-135,pos.y-135,pos.x+135,pos.y+135);for(let r of v.r){if(r[7]||r[9]||r[10]!==0||r[6])continue;for(let i=1;i<r[0].length;i++){let a=r[0][i-1],b=r[0][i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let t=.15;t<.9;t+=Math.min(.5,8/(len||1))){let x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,d=Math.hypot(x-pos.x,y-pos.y);if(d>60&&d<125&&Math.abs(d-90)<best&&!blocked(x,y)){best=Math.abs(d-90);point={x,y}}}}}if(!point){say('AMT FÜR ALLES','Hier ist leider kein Platz für einen weiteren Vorgang. Geh ein paar Meter weiter.');return}mission=point;$('missionHUD').textContent='FORMULAR 27B · '+cash+' €';say('AMT FÜR ALLES (FIKTIV)','Bring Formular 27B zum gelben Punkt. Es bestätigt, dass du das Formular beantragen darfst. Belohnung: 25 € in Spielgeld.');return}if(Math.hypot(pos.x-mission.x,pos.y-mission.y)<6){cash+=25;mission=null;$('missionHUD').textContent='FREIES SPIEL · '+cash+' €';say('AMT FÜR ALLES (FIKTIV)','Ausgezeichnet. Das Formular ist eingegangen. Für die Bearbeitung fehlt nur noch das Formular über den Eingang. +25 €');}else say('FORMULAR 27B','Noch '+Math.round(Math.hypot(pos.x-mission.x,pos.y-mission.y))+' m Luftlinie. Am gelben Punkt E drücken.')}
+function formAction(){if(!active||mapOpen)return;if(!mission){let point=null,best=Infinity;let v=visible(pos.x-135,pos.y-135,pos.x+135,pos.y+135);for(let r of v.r){if(r[7]||r[9]||r[10]!==0||r[6])continue;for(let i=1;i<r[0].length;i++){let a=r[0][i-1],b=r[0][i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let t=.15;t<.9;t+=Math.min(.5,8/(len||1))){let x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,d=Math.hypot(x-pos.x,y-pos.y);if(d>60&&d<125&&Math.abs(d-90)<best&&!blocked(x,y)){best=Math.abs(d-90);point={x,y}}}}}if(!point){say('AMT FÜR ALLES','Hier ist leider kein Platz für einen weiteren Vorgang. Geh ein paar Meter weiter.');return}mission=point;$('missionHUD').textContent='FORMULAR 27B · '+cash+' €';say('AMT FÜR ALLES (FIKTIV)','Bring Formular 27B zum gelben Punkt. Es bestätigt, dass du das Formular beantragen darfst. Belohnung: 25 € in Spielgeld.');return}if(Math.hypot(pos.x-mission.x,pos.y-mission.y)<6){cash+=25;mission=null;adventure.wallet();say('AMT FÜR ALLES (FIKTIV)','Ausgezeichnet. Das Formular ist eingegangen. Für die Bearbeitung fehlt nur noch das Formular über den Eingang. +25 €');}else say('FORMULAR 27B','Noch '+Math.round(Math.hypot(pos.x-mission.x,pos.y-mission.y))+' m Luftlinie. Am gelben Punkt E drücken.')}
 function drawMission(){if(comicUntil&&performance.now()>comicUntil){$('comic').hidden=true;comicUntil=0}if(!mission)return;let x=sx(mission.x),y=sy(mission.y),d=Math.hypot(mission.x-pos.x,mission.y-pos.y);x=Math.max(26,Math.min(W-26,x));y=Math.max(100,Math.min(H-100,y));c.save();c.translate(x,y);c.rotate(Math.PI/4);c.fillStyle='#edbd57';c.strokeStyle='#30231d';c.lineWidth=3;c.fillRect(-9,-9,18,18);c.strokeRect(-9,-9,18,18);c.restore();c.fillStyle='#251e1a';c.font='900 11px system-ui';c.textAlign='center';c.fillText('!',x,y+4)}
 
 
@@ -4070,6 +4070,12 @@ const knarre24=(()=>{
     if(!owned.has(id))return false;
     selected=id;document.dispatchEvent(new Event('ss-save'));return true
   }
+  function picture(pic,id){
+    const i=id-1,x=[18,534,1027][i%3],y=i<3?224:655,width=[489,467,490][i%3],height=i<3?248:255;
+    pic.classList.add('k24pic');
+    pic.style.backgroundSize=153600/width+'% '+102400/height+'%';
+    pic.style.backgroundPosition=x*100/(1536-width)+'% '+y*100/(1024-height)+'%'
+  }
   function mount(page){
     const el=(parent,tag,text='',cls='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e};
     const tab=el($('phoneApps'),'button'),root=el($('phoneScroll'),'section');
@@ -4079,12 +4085,10 @@ const knarre24=(()=>{
     function render(){
       root.replaceChildren();
       const head=el(root,'header','KNARRE24');el(head,'strong',cash.toLocaleString('de-DE')+' €');
-      el(root,'p','Unbegrenzte Munition · Kauf mit Spielgeld. Wechsel über Q oder die Waffenanzeige.');
+      el(root,'p','Unbegrenzte Munition · Kauf mit Spielgeld. Wechsel über „Waffen“ oder Q.');
       for(const w of gear.slice(1)){
-        const box=el(root,'article'),i=w.id-1,mine=owned.has(w.id);
-        const pic=el(box,'div','','k24pic'),x=[18,534,1027][i%3],y=i<3?224:655,width=[489,467,490][i%3],height=i<3?248:255;
-        pic.style.backgroundSize=153600/width+'% '+102400/height+'%';
-        pic.style.backgroundPosition=x*100/(1536-width)+'% '+y*100/(1024-height)+'%';
+        const box=el(root,'article'),mine=owned.has(w.id);
+        picture(el(box,'div'),w.id);
         el(box,'h3',w.name);el(box,'p','„'+w.quote+'“');
         const row=el(box,'div','','k24stats');
         for(const [label,value] of [['Schaden',(w.spread.length>1?w.spread.length+' × ':'')+w.damage],['Ladedauer',w.delay.toLocaleString('de-DE')+' s'],['Preis',gameCost(w.price)?gameCost(w.price).toLocaleString('de-DE')+' €':'Gratis']]){
@@ -4123,7 +4127,7 @@ const knarre24=(()=>{
     }
     c.restore()
   }
-  return {gear,mount,restore,choose,projectile,owns:id=>owned.has(id),state:()=>({owned:[...owned],selected})}
+  return {gear,picture,mount,restore,choose,projectile,owns:id=>owned.has(id),state:()=>({owned:[...owned],selected})}
 })();
 
 
@@ -6453,10 +6457,14 @@ const city=(()=>{
   }
   const cursor=e=>{const b=game.getBoundingClientRect();return {x:(e.clientX-b.left)*W/b.width,y:(e.clientY-b.top)*H/b.height}};
   game.addEventListener('pointermove',e=>{if(weapon&&!driving)aim=cursor(e)});
-  game.addEventListener('pointerdown',e=>{
+  function touchFire(e){
     if(!weapon||driving||!active||mapOpen||adventure.locked||e.button!==0)return;
     aim=cursor(e);held=true;
     fire();
+  }
+  game.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='touch'||!weapon||driving||!active||mapOpen||adventure.locked||e.button!==0)return;
+    touchFire(e);
     if(game.hasPointerCapture&&!game.hasPointerCapture(e.pointerId)&&e.buttons)game.setPointerCapture(e.pointerId);
   });
   const unhold=()=>{held=false};
@@ -6503,7 +6511,7 @@ const city=(()=>{
     if(away&&!swapped&&!witnessed()){swapped=true;away+=grace*.3;disguise=time+7}
     select(0)
   }
-  return {bridgeRoof,restoreWeapons:data=>select(knarre24.restore(data)),draw,mini,tick,navigation,routeStop,restart,solid,occupied,walkBlocked,bumper,impact,input,unhold,updatePanel,actors,parked,closest,take,disarm:()=>select(0),
+  return {touchFire,bridgeRoof,restoreWeapons:data=>select(knarre24.restore(data)),draw,mini,tick,navigation,routeStop,restart,solid,occupied,walkBlocked,bumper,impact,input,unhold,updatePanel,actors,parked,closest,take,disarm:()=>select(0),
     get enabled(){return enabled},get people(){return people},get traffic(){return traffic},get lots(){return lots},
     hideTick,respray,air,get stars(){return level},get searching(){return away>0},get policeAudio(){return {level,radio,message,horn,away}},get wanted(){return wanted},get away(){return away},get contact(){return contact},
     get armed(){return !!weapon&&!driving},get weapon(){return weapon},get detained(){return arrestDelay>0},
@@ -9051,7 +9059,7 @@ const adventure=(()=>{
   function setText(el,t){if(el.textContent!==t)el.textContent=t}
   function wallet(){
     $('purse').textContent=cash+' €';
-    if(!mission)setText($('missionHUD'),'FREIES SPIEL · '+cash+' €')
+    if(!mission)setText($('missionHUD'),(document.body.classList.contains('phoneUI')?'':'FREIES SPIEL · ')+cash+' €')
   }
   function shut(){
     if(ticket)return;
@@ -9274,9 +9282,9 @@ const adventure=(()=>{
     open('INVENTAR', 'Deine Tasche',count?count+' Artikel · Wähle aus, was du verwenden möchtest.':'Die Tasche ist leer. Vorräte gibt es am Kiosk oder im Supermarkt, Honig bei Peter.');
     const meters=document.createElement('div');meters.className='bagMeters';
     for(const bar of $('vitals').querySelectorAll('span')){
-      const summary=document.createElement('span');
-      summary.textContent=bar.firstChild.textContent+' '+bar.lastChild.dataset.value+' %';
-      meters.append(summary)
+      const row=bar.cloneNode(true),n=row.lastChild.dataset.value;
+      if(bar===bar.parentElement.lastElementChild)row.firstChild.textContent='♥ Leben';
+      const value=document.createElement('b');value.textContent=n+' %';row.append(value);meters.append(row)
     }
     options.append(meters);
     for(const [name,n] of inventory){
@@ -9525,7 +9533,20 @@ const adventure=(()=>{
   $('closeCounter').onclick=shut;
   panel.oncancel=e=>{e.preventDefault();shut()};
   $('smoke').hidden=false;
-  $('handSmoke').onclick=$('smoke').onclick=smoke;
+  $('smoke').onclick=smoke;
+  const weaponsButton=$('handSmoke');
+  weaponsButton.textContent='Waffen';
+  weaponsButton.onclick=()=>{
+    if(!active||mapOpen||ticket||driving)return;
+    open('INVENTAR','Waffen','Antippen zum Ausrüsten. Weitere Waffen gibt es bei Knarre24.');
+    for(const w of knarre24.gear.slice(1)){
+      if(!knarre24.owns(w.id))continue;
+      const card=item(w.name,city.weapon===w.id?'✓ Aktiv':w.damage+' TP',()=>{shut();city.input(String(w.id))},'supply');
+      const pic=document.createElement('i');knarre24.picture(pic,w.id);card.prepend(pic)
+    }
+    item('Unbewaffnet',city.weapon?'Wegstecken':'✓ Aktiv',()=>{shut();city.input('0')});
+    item('Zurück ins Spiel','Esc',shut,'subtle')
+  };
   $('handBag').onclick=$('vitals').onclick=bag;
   $('bagBtn').onclick=bag;$('actHint').onclick=action;
   wallet();
@@ -9644,13 +9665,7 @@ const cityMap=(()=>{
       skip.push([x,y,size]);fc.lineWidth=3.5;fc.strokeStyle='#10161b';fc.lineJoin='round';
       fc.strokeText(name,x,y,156);fc.fillStyle=color;fc.fillText(name,x,y,156)
     }
-    function route(p,color,dashed){
-      const x=X(p.x),y=Y(p.y);
-      fc.save();fc.lineWidth=3;fc.shadowColor='#9024ff';fc.shadowBlur=5;fc.strokeStyle=color;
-      fc.setLineDash(dashed?[6,6]:[2,4]);fc.beginPath();fc.moveTo(here,there);fc.lineTo(x,y);fc.stroke();fc.restore()
-    }
-    if(mission)route(mission,'#ffb85b',false);
-    if(target)route(target,'#9400ff',true);
+
     icons=[];
     const occupied=new Set();
     for(const p of cityGuide.pins){
@@ -11242,7 +11257,7 @@ const gamePhone=(()=>{
     ['Schwalbach Nachtleben','Tippe auf dem Spielhandy auf das Mondsymbol. Öffne eine Aktivität für Comic und Spieltipps. Die kostenlose Schnellreise bringt dich zu Fuß ans Ziel. Während eines Auftrags oder einer Fahndung ist sie gesperrt.'],
     ['Tasche, Hunger und Durst',
       '„Tasche“ oder I zeigt deine Vorräte. Wähle einen Artikel zum Essen oder Trinken. Volle Balken bedeuten satt und versorgt. Hunger und Durst sinken langsam, in etwa 60 und 45 Spielminuten. Ein leerer Balken kostet alle zwei Sekunden einen Lebenspunkt.',
-      'Im Supermarkt und am Kiosk kaufst du Vorräte und Zigaretten. Mit „Rauchen“ oder C verbrauchst du eine Zigarette. Der Nikotinbalken sinkt in etwa 20 Minuten. IFrops Health zeigt alle Werte. Über 10 % bei allen drei Bedürfnissen erholst du dich.'],
+      'Im Supermarkt und am Kiosk kaufst du Vorräte und Zigaretten. Über „Tasche → Zigaretten“ oder C verbrauchst du eine Zigarette. Der Nikotinbalken sinkt in etwa 20 Minuten. IFrops Health zeigt alle Werte. Über 10 % bei allen drei Bedürfnissen erholst du dich.'],
     ['Essen und Einkaufen',
       'Bei Petro kommt Essen in die Tasche. Bei Mehmet wählst du zwischen Mitnehmen und Hier essen. Mit Tablett am markierten Stuhl Aktion zum Hinsetzen drücken, dann für jeden Artikel erneut Aktion. Bei Mehmet gibt es Döner, Dönerbox, Cheeseburger und Dönerpizza sowie Ayran und Wasser. Der Ausgang ist rechts, der Wintergarten unten. Bei Petro bekommst du Pizza Salami, Pizza Schinken oder Nudeln.',
       'Im Forsthaus gibt es Diplomatenplatte, Schnitzel und Ćevapčići. Hira im Historischen Rathaus serviert Handkäs und Frankfurter Schnitzel. Hier isst und trinkst du direkt vor Ort. In der Kult Eiche serviert Diana nur Getränke. Der Ausgang ist oben im Vorraum. Unten findest du Eichen-Trio und E-Dart. Drei ♣ bringen beim Eichen-Trio den Jackpot.'],
@@ -11257,11 +11272,11 @@ const gamePhone=(()=>{
       'Spiele 501 gegen Enrico. Ihr werft abwechselnd bis zu drei Pfeile. Ziele mit dem Finger, der Maus oder den Pfeiltasten. Loslassen oder die Leertaste wirft.',
       'Das äußere schmale Feld zählt doppelt, das innere dreifach. Das Zentrum zählt 50, der Ring darum 25. Gewinne mit einem Doppel oder Bullseye genau auf null. Bei Überwurf, Rest eins oder null ohne Doppel gilt wieder der Stand vor deinen drei Würfen.'],
     ['Waffen und Polizei',
-      'Zu Fuß wechselst du über die Waffenanzeige oder Q zwischen deinen gekauften Waffen. Du beginnst mit einer Holzpistole und kaufst weitere Waffen bei Knarre24. Am PC wählen 1 bis 6 direkt aus, 0 steckt die Waffe weg. Tippe oder klicke in die Spielwelt zum Zielen und Feuern. Alle Waffen folgen auch mit Leertaste dem Fadenkreuz. Autos vertragen 25 Schadenspunkte. Begehbare Orte sind geschützt.',
+      'Zu Fuß wechselst du über „Waffen“ oder Q zwischen deinen gekauften Waffen. Du beginnst mit einer Holzpistole und kaufst weitere Waffen bei Knarre24. Am PC wählen 1 bis 6 direkt aus, 0 steckt die Waffe weg. Tippe oder klicke in die Spielwelt zum Zielen und Feuern. Alle Waffen folgen auch mit Leertaste dem Fadenkreuz. Autos vertragen 25 Schadenspunkte. Begehbare Orte sind geschützt.',
       'Tatort Taunus · Nur wenn die Polizei dich bei der Tat sieht, beginnt die Fahndung. Blaue Kreise zeigen die Reichweite der Streifen (40 m). Gebäude blockieren die Sicht. Bei drei Sternen drohen Sperren, bei vier Polizeibusse, bei fünf SEK und Hubschrauber.',
       'Blinkende Sterne bedeuten Sichtverlust. Versteck dich in einem Hof oder Gebäude. Ein unbemerkter Fahrzeugwechsel hilft, neuer Lack bei Limes Customs senkt die Stufe einmal. Bei Festnahme endet dein Auftrag, der Wagen wird abgeschleppt und du zahlst je nach Stufe bis zu 150 € an der Wache in Eschborn.'],
     ['Einstellungen und Speichern',
-      'In den IFrops-Einstellungen änderst du auf dem Handy die Seite und Größe der Steuerung, den Kamerazoom und die Straßennamen. Stelle die Anzahl fahrender Autos und Fußgänger ein. Schalte die Polizei in IFrops ein und aus. Im Godmodus sind Käufe und Einsätze kostenlos. Beim Neuladen endet der Modus, gekaufte Gegenstände bleiben im Spielstand.',
+      'Ziehe im Freien mit einem Finger die Kamera und zoome mit zwei Fingern. „Zentrieren“ bringt dich zurück zur Figur. In den IFrops-Einstellungen änderst du auf dem Handy die Seite und Größe der Steuerung, den Kamerazoom und die Straßennamen. Stelle die Anzahl fahrender Autos und Fußgänger ein. Schalte die Polizei in IFrops ein und aus. Im Godmodus sind Käufe und Einsätze kostenlos. Beim Neuladen endet der Modus, gekaufte Gegenstände bleiben im Spielstand.',
       'Am PC zoomst du mit dem Mausrad oder + und −. N zeigt Straßennamen, O die Kartendaten für die Entwicklung.',
       'Dieser Browser merkt sich bei verfügbarem Speicher deine Vereinsaufkleber pro Team und die Handy-Einstellungen für diese Website. Geld, Auto, Inventar und laufende Aufträge gelten nur für die aktuelle Sitzung.']
   ];
@@ -12802,6 +12817,8 @@ const controls=(()=>{
   function configure(){
     onPhone=mobile.matches||navigator.maxTouchPoints>0;
     document.body.classList.toggle('phoneUI',onPhone);
+    arrangeNotices();
+    adventure.wallet();
     const label=$('openPhone').querySelector('kbd').previousSibling;
     label.textContent=onPhone?' IFrops ':' Handy ';
     // Keep a single phone button and the same focus/shortcut handling on both layouts.
@@ -12854,7 +12871,7 @@ const controls=(()=>{
         ['Kaufen','Wähle einen Artikel und bestätige den Preis. „Abbrechen“ kostet nichts.'],
         [key('Tasche','I · Tasche'),'Wähle Essen oder ein Getränk zum Verbrauchen.'],
         ['Balken','Zeigen Hunger, Durst und Nikotin. Tippe darauf für die Tasche.'],
-        [key('Rauchen','C · Rauchen'),'Verbrauche eine Zigarette aus der Tasche.'],
+        [key('Tasche · Zigaretten','C · Rauchen'),'Verbrauche eine Zigarette aus der Tasche.'],
         ['Weiter','Schließe das Comicbild sofort.']],
       ['Verein und Jobs',
         ['Vereinszähler','Zeige die Aufkleber auf der Karte. Neun weitere sind im Raben.'],
@@ -12875,7 +12892,7 @@ const controls=(()=>{
         ['Werfen','Lass los oder nutze die Wurftaste. Spiele 501 mit Doppel-Aus gegen Enrico oder den Automaten.'],
         ['Schließen','Beende das Minispiel.']],
       ['Waffen und Polizei',
-        ...(!onPhone?[['Q','Wechsle zwischen deinen Waffen und unbewaffnet. Weitere Waffen gibt es bei Knarre24.']]:[]),
+        [key('Waffen','Q'),'Wähle deine Waffe oder stecke sie weg. Weitere Waffen gibt es bei Knarre24.'],
         ...(!onPhone?[['1 bis 6 · 0','Wähle eine gekaufte Waffe. Mit 0 steckst du sie weg.']]:[]),
         [key('Spielfeld antippen','Klick · Leertaste'),key('Mit gezogener Waffe aufs Ziel tippen, um zu feuern.','Klicke zum Zielen und Feuern. Die Leertaste feuert in Blickrichtung.')],
         ['Fahndung','Bleib fünf Sekunden außerhalb aller blauen Suchkreise. Nach einer Festnahme geht es an der Wache weiter.']],
@@ -12897,7 +12914,8 @@ const controls=(()=>{
     '21.12.2026':[
     ['IFrops','Im Spielhandy findest du die Einstellungen unter dem Zahnrad. Der neue lila Hintergrund zeigt Loki Productions.'],
     ['Stadtderby','Instrumentale Stadionmusik, Fanrufe und Kreisliga-Sprüche in Sprechblasen. Fanrufe und Bestellungen erscheinen einzeln mit Lesepause.'],
-    ['Handy-HUD','Minikarte antippen, um die Karte zu öffnen. Bremse halten zum Zurücksetzen. Die Fahrzeugkarte findest du jederzeit in Auto24.'],
+    ['Kamera & Ausrüstung','Mit einem Finger verschieben, mit zwei Fingern zoomen. Zentrieren folgt wieder deiner Figur. Die Minikarte bleibt eingenordet. Waffen mit Comicbildern, Lebensbalken und Zigaretten in der Tasche.'],
+    ['Handy-HUD','Oben links steht im freien Spiel nur das Guthaben. Minikarte antippen, um die Karte zu öffnen. Bremse halten zum Zurücksetzen. Die Fahrzeugkarte findest du jederzeit in Auto24.'],
     ['Stadtleben','Standardmäßig weniger Autos und Passanten. Die Polizei schaltest du in IFrops ein. Godmodus macht Käufe bis zum Neuladen kostenlos.'],
     ['Online-Anmeldung','Für bestehende Profile reichen Name und Passwort. Die Vereinswahl erscheint erst unter „Neues Profil anlegen“.'],
     ['Buggy braucht dich','Hol mit dem Auto Nachschub für den Kiosk. Wechselnde Märkte und Geld bei der Rückgabe. Eingangscomics bleiben bis zum Tipp auf Weiter sichtbar.'],
@@ -13135,22 +13153,18 @@ const controls=(()=>{
   },true);
   fullLabels();
 
-  // Measure only when a message or the touch layout changes.
-  let lastNotice='';
-  function placeNotice(){
-    const el=$('comic');
-    if(!onPhone||deck.hidden||el.hidden){lastNotice='';return}
-    const key=[mode,innerWidth,innerHeight,deck.className,deck.dataset.size,$('actHint').hidden,el.textContent].join('|');
-    if(key===lastNotice)return;
-    lastNotice=key;
-    const boxes=[mode==='car'?$('drivePad'):stick,$('thumbKeys')].map(b=>b.getBoundingClientRect()).sort((a,b)=>a.left-b.left);
-    const [left,right]=boxes,gap=right.left-left.right-20;
-    const hint=$('actHint').getBoundingClientRect();
-    const between=innerWidth>innerHeight&&gap>=165;
-    const edge=between?Math.min(left.bottom,right.bottom):Math.min(left.top,right.top);
-    el.style.setProperty('--notice-x',(between?(left.right+right.left)/2:innerWidth/2)+'px');
-    el.style.setProperty('--notice-w',Math.min(425,between?gap:innerWidth-28)+'px');
-    el.style.setProperty('--notice-bottom',(innerHeight-Math.min(edge,hint.height?hint.top:innerHeight)+7)+'px')
+  const rack=document.createElement('div'),anchors=new Map();
+  rack.id='hudNotices';document.body.append(rack);
+  function arrangeNotices(){
+    if(!onPhone){
+      for(const [el,anchor] of anchors)anchor.replaceWith(el);
+      anchors.clear();return
+    }
+    for(const el of [$('pursuit'),$('lowVitals'),$('comic'),$('actHint'),$('autoFound'),$('target'),document.querySelector('.credit')]){
+      if(!el||anchors.has(el))continue;
+      const anchor=document.createComment('HUD');anchors.set(el,anchor);
+      el.before(anchor);(el.classList.contains('credit')?document.querySelector('.mapStage'):rack).append(el)
+    }
   }
   function sync(){
     mainMenu.tick();townSound.tick();
@@ -13161,17 +13175,16 @@ const controls=(()=>{
     }
     mode=!onPhone||!active||mapOpen||adventure.panel||gamePhone.visible||menu.open||!splash.hidden?'off':
       pubRoom.inside?'pub':driving?'car':'walk';
-    if($('handSmoke').disabled!==needs.smoking)$('handSmoke').disabled=needs.smoking;
+    rack.hidden=mode==='off';
     if(driving){
-      const card=$('rideStats'),container=onPhone?deck:$('driveBar');
+      const card=$('rideStats'),container=onPhone?rack:$('driveBar');
       if(card&&card.parentElement!==container)container.append(card);
       if(card)card.classList.toggle('rideExpired',onPhone&&performance.now()>=Number(card.dataset.until));
       if(mode==='car'&&brakeStart!==null&&!reversing&&carSpeed===0&&performance.now()-brakeStart>=600&&!keys.has('w')){
         keys.delete(' ');keys.add('s');reversing=true;pedal.textContent='Rückwärts'
       }
     }
-    if(mode===lastMode){placeNotice();return}
-    lastNotice='';
+    if(mode===lastMode)return;
     $('layerShortcuts').classList.toggle('visible',mode==='car'||mode==='walk');
     layerLabels();
     clear();lastMode=mode;deck.hidden=mode==='off';deck.dataset.mode=mode;
@@ -13181,7 +13194,7 @@ const controls=(()=>{
       if(onPhone)tools.append($('openPhone'))
     }
     $('touchCar').textContent=mode==='pub'?'Raus':driving?'Aussteigen':'Einsteigen';
-    $('touchMap').textContent=mode==='pub'?'Plan':'Karte';placeNotice()
+    $('touchMap').textContent=mode==='pub'?'Plan':'Karte';
   }
   return {sync,init,skipGuide(){introduced=true},renderNews:mainMenu.renderNews,get paused(){return tutorial.open||gamePhone.visible||menu.open||!splash.hidden}}
 })();
@@ -13302,24 +13315,35 @@ function draw(){
  c.setTransform(dpr,0,0,dpr,0,0);let v=(showNames||debugRoads)&&visible(cam.x-W/zoom/2-20,cam.y-H/zoom/2-20,cam.x+W/zoom/2+20,cam.y+H/zoom/2+20);
  drawScene();drawAtmosphere();drawGardenFire();placesArt.customsHall();route3014.draw();derby.draw();nine.draw();stickers.draw();city.draw();if(debugRoads)roadAndBuildingDebug(v);
  if(showNames)labels(v);for(const p of cityGuide.mapMarkers()){let x=sx(p[2]),y=sy(p[3]);if(showNames&&x>0&&x<W&&y>0&&y<H&&Math.hypot(p[2]-pos.x,p[3]-pos.y)<60)marker(c,x,y,p,7,true)}
- if(target){let x=sx(target.x),y=sy(target.y);c.save();c.strokeStyle='#75eed9';c.lineWidth=2;c.setLineDash([6,8]);c.beginPath();c.moveTo(sx(pos.x),sy(pos.y));c.lineTo(x,y);c.stroke();c.setLineDash([]);c.beginPath();c.arc(x,y,16,0,Math.PI*2);c.stroke();c.restore()}
+
  gamePhone.album.draw();
  drawCar();
  if(!driving)drawCitizen(c,sx(pos.x),sy(pos.y),Math.max(12,zoom*1.52),angle,moving?walk:0,8,'#e49838',false,true);
  if(!driving)needs.smokeArt(sx(pos.x),sy(pos.y),Math.max(12,zoom*1.52),angle);
- city.air();drawMission();drawMini();adventure.draw()
+
+ city.air();
+ if(target){
+   const dx=target.x-pos.x,dy=target.y-pos.y;
+   if(Math.hypot(dx,dy)>2){
+     c.save();c.translate(sx(pos.x),sy(pos.y));c.rotate(Math.atan2(dy,dx));
+     c.translate(Math.max(28,zoom*(driving?2.8:1.55)),0);
+     c.beginPath();c.moveTo(11,0);c.lineTo(-7,-8);c.lineTo(-3,0);c.lineTo(-7,8);c.closePath();
+     c.strokeStyle='#21132c';c.lineJoin='round';c.lineWidth=4;c.stroke();c.fillStyle='#d591ff';c.fill();c.restore()
+   }
+ }
+ drawMission();drawMini();adventure.draw()
 }
 const miniScale=.75;
-let miniAngle=0,miniCos=1,miniSin=0,miniTime=-100,miniRoads,miniOrigin;
+let miniTime=-100,miniRoads,miniOrigin;
 function miniPoint(x,y){
-  const dx=x-pos.x,dy=y-pos.y,u=dx*miniCos+dy*miniSin,v=dy*miniCos-dx*miniSin;
+  const u=x-pos.x,v=y-pos.y;
   const scale=miniScale/Math.max(.66,1-v*.00155);
   return [144+u*scale,104+v*scale*.86,scale]
 }
 function drawMini(){
   const now=performance.now();
   if(now-miniTime<62&&miniOrigin&&Math.hypot(pos.x-miniOrigin.x,pos.y-miniOrigin.y)<50)return;
-  miniTime=now;miniAngle=driving?car.a:0;miniCos=Math.cos(miniAngle);miniSin=Math.sin(miniAngle);
+  miniTime=now;
   if(mc.canvas.width!==576){mc.canvas.width=576;mc.canvas.height=336;mc.setTransform(2,0,0,2,0,0)}
   if(!miniOrigin||Math.hypot(pos.x-miniOrigin.x,pos.y-miniOrigin.y)>48){
     miniOrigin={x:pos.x,y:pos.y};
@@ -13349,13 +13373,7 @@ function drawMini(){
   }
   const goal=mission||target;
   if(goal){
-    const route=city.navigation(goal);
-    mc.beginPath();mc.moveTo(144,104);
-    for(const p of route){const [x,y]=miniPoint(p.x,p.y);mc.lineTo(x,y)}
-    const [x,y]=miniPoint(goal.x,goal.y);mc.lineTo(x,y);
-    mc.lineWidth=7;mc.strokeStyle='#381450';mc.stroke();
-    if(!route.length)mc.setLineDash([6,4]);
-    mc.strokeStyle='#be79ff';mc.lineWidth=4.5;mc.stroke();mc.setLineDash([]);
+    const [x,y]=miniPoint(goal.x,goal.y);
     const dx=x-144,dy=y-104,k=Math.min(1,135/Math.abs(dx),dy<0?95/-dy:33/dy);
     mc.fillStyle=mission?'#ffcd52':'#dcabff';mc.beginPath();mc.arc(144+k*dx,104+k*dy,5,0,Math.PI*2);mc.lineWidth=2;mc.strokeStyle='#201329';mc.stroke();mc.fill()
   }
@@ -13377,14 +13395,14 @@ function drawMini(){
     mc.textAlign='right';mc.fillStyle='#dcaaff';mc.fillText(d>=1000?(d/1000).toFixed(2).replace('.',',')+' km':Math.round(d)+' m',280,156)
   }
   mc.save();mc.translate(18,18);mc.fillStyle='#15121e';mc.beginPath();mc.arc(0,0,12,0,Math.PI*2);mc.fill();
-  mc.textAlign='center';mc.fillStyle='white';mc.fillText('N',0,1);mc.rotate(-miniAngle);mc.fillStyle='#cc8aff';mc.fillRect(-2,-15,4,6);mc.restore();
-  mc.translate(144,104);mc.rotate(driving?0:angle);
+  mc.textAlign='center';mc.fillStyle='white';mc.fillText('N',0,1);mc.fillStyle='#cc8aff';mc.fillRect(-2,-15,4,6);mc.restore();
+  mc.translate(144,104);mc.rotate(driving?car.a:angle);
   mc.beginPath();mc.moveTo(0,-12);mc.lineTo(9,9);mc.lineTo(0,5);mc.lineTo(-9,9);mc.closePath();
   mc.strokeStyle='#150c21';mc.lineWidth=4;mc.stroke();mc.fillStyle='#fffaff';mc.fill();mc.restore()
 }
 function teleport(x,y){if(!city.allowed)return;
   const model=car?.model||'vw',color=car?.color,garageId=car?.garageId;
-  city.restart();setDriving(false);pos=safePoint(x,y);cam={...pos};
+  viewPan.reset();city.restart();setDriving(false);pos=safePoint(x,y);cam={...pos};
   const parking=placesArt.parkingAt(x,y);
   if(parking)car={...parking};
   else if(x===hallSite.entry[0]&&y===hallSite.entry[1])car={...hallSite.parking};
@@ -13403,13 +13421,72 @@ function frame(t){let dt=Math.min(.05,(t-last)/1000||0);last=t;debugFrames++;if(
  if(controls.paused){requestAnimationFrame(frame);return}
  gamePhone.business.tick(dt);
  if(pubRoom.inside){
-   city.hideTick(dt);
+   viewPan.reset();city.hideTick(dt);
    if(!adventure.panel)pubRoom.move(dt);
    c.setTransform(dpr,0,0,dpr,0,0);pubRoom.draw();adventure.hint();
    requestAnimationFrame(frame);return
  }
- if(active&&!mapOpen&&!adventure.panel){if(city.detained){keys.clear()}else if(driving){moveCar(dt)}else{let dx=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),dy=(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0);if(dx||dy){let l=Math.hypot(dx,dy),v=keys.has('shift')?10:4.8;dx=dx/l*v*dt;dy=dy/l*v*dt;angle=Math.atan2(dx,-dy);if(!city.walkBlocked(pos.x+dx,pos.y)){pos.x+=dx;moving=true}if(!city.walkBlocked(pos.x,pos.y+dy)){pos.y+=dy;moving=true}walk+=dt*14}}city.tick(dt);cam.x+=(pos.x-cam.x)*Math.min(1,dt*12);cam.y+=(pos.y-cam.y)*Math.min(1,dt*12);if(t-nearTimer>220){nearest();updateTarget();nearTimer=t}}draw();requestAnimationFrame(frame)}
+ if(active&&!mapOpen&&!adventure.panel){if(city.detained){keys.clear()}else if(driving){moveCar(dt)}else{let dx=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),dy=(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0);if(dx||dy){let l=Math.hypot(dx,dy),v=keys.has('shift')?10:4.8;dx=dx/l*v*dt;dy=dy/l*v*dt;angle=Math.atan2(dx,-dy);if(!city.walkBlocked(pos.x+dx,pos.y)){pos.x+=dx;moving=true}if(!city.walkBlocked(pos.x,pos.y+dy)){pos.y+=dy;moving=true}walk+=dt*14}}city.tick(dt);viewPan.follow(dt);if(t-nearTimer>220){nearest();updateTarget();nearTimer=t}}draw();requestAnimationFrame(frame)}
 function changeZoom(f){zoom=Math.max(3,Math.min(19,zoom*f))}
+// Touch gestures are confined to the world canvas. Pedals and stick keep their own pointers.
+const viewPan=(()=>{
+  const fingers=new Map(),home=document.createElement('button');
+  home.id='centerView';home.textContent='Zentrieren';home.hidden=true;
+  $('mini').parentElement.append(home);
+  let x=0,y=0,start=null,drag=false,shot=0;
+  function cancel(){
+    clearTimeout(shot);shot=0;fingers.clear();start=null;drag=false;city.unhold()
+  }
+  function reset(){
+    cancel();x=y=0;home.hidden=true
+  }
+  home.onclick=()=>{reset();home.blur()};
+  function sample(){
+    const [a,b]=fingers.values();
+    return b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(12,Math.hypot(a.x-b.x,a.y-b.y))}:a
+  }
+  function allowed(){return active&&!mapOpen&&!pubRoom.inside&&!adventure.locked&&!controls.paused}
+  function fire(e){
+    shot=0;
+    if(allowed()&&!drag&&fingers.size===1)city.touchFire(e)
+  }
+  game.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='touch'||!allowed())return;
+    game.setPointerCapture(e.pointerId);
+    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    start=sample();drag=fingers.size>1;
+    if(drag){clearTimeout(shot);shot=0;city.unhold()}
+    else if(city.armed)shot=setTimeout(()=>fire(e),220)
+  });
+  game.addEventListener('pointermove',e=>{
+    if(!fingers.has(e.pointerId))return;
+    if(!allowed()){cancel();return}
+    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const p=sample();
+    if(!drag&&Math.hypot(p.x-start.x,p.y-start.y)<8)return;
+    if(!drag&&city.armed&&!shot)return;
+    drag=true;clearTimeout(shot);shot=0;city.unhold();
+    const before=zoom;
+    if(p.d)changeZoom(p.d/start.d);
+    x+=(start.x-W/2)/before-(p.x-W/2)/zoom;
+    y+=(start.y-H/2)/before-(p.y-H/2)/zoom;
+    x=Math.max(xmin-pos.x,Math.min(xmax-pos.x,x));
+    y=Math.max(ymin-pos.y,Math.min(ymax-pos.y,y));
+    home.hidden=Math.hypot(x,y)*zoom<1;start=p
+  });
+  function end(e){
+    if(!fingers.has(e.pointerId))return;
+    if(shot&&e.type==='pointerup'){clearTimeout(shot);fire(e)}
+    fingers.delete(e.pointerId);
+    if(!fingers.size)cancel();else start=sample()
+  }
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])game.addEventListener(name,end);
+  addEventListener('blur',cancel);document.addEventListener('visibilitychange',cancel);
+  return {reset,follow(dt){
+    const t=drag?1:Math.min(1,dt*12);
+    cam.x+=(pos.x+x-cam.x)*t;cam.y+=(pos.y+y-cam.y)*t
+  }}
+})();
 game.addEventListener('wheel',e=>{e.preventDefault();if(adventure.locked)return;changeZoom(e.deltaY<0?1.18:1/1.18)},{passive:false});
 game.addEventListener('pointermove',e=>{
   const b=game.getBoundingClientRect();
