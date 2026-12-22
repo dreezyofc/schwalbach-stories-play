@@ -1409,7 +1409,16 @@ const marketSquare=(()=>{
     return u>169&&u<181&&v> -23&&v<5
   }
   // Shopfronts follow the two surveyed rows. Height projects back onto each roof.
+  let passage;
   function arcade(g){
+    if(!passage){
+      const image=document.createElement('canvas');image.width=87*22;image.height=35*22;
+      const layer=image.getContext('2d');layer.scale(22,22);layer.translate(108,17);
+      buildArcade(layer);passage=image
+    }
+    g.drawImage(passage,-108,-17,87,35)
+  }
+  function buildArcade(g){
     const ink='#21182e',cream='#eee0ce',steel='#84949f';
     function quad(q,c,s=ink,w=.055){
       g.beginPath();for(const p of q)g.lineTo(...p);g.closePath();g.fillStyle=c;g.fill();
@@ -3334,7 +3343,7 @@ function world(ctx,v,detail=true,rect){
  ctx.lineJoin='round';ctx.lineCap='round';for(let a of [...v.a].sort((a,b)=>orderA(a)-orderA(b))){surface(ctx,a[0],areaColors[a[1]]||'#4b5744');if(detail&&a[1]==='pitch'){path(ctx,a[0],true);ctx.strokeStyle='#9ca98c';ctx.lineWidth=.18;ctx.stroke()}}if(detail){ctx.save();ctx.globalAlpha=.48;let pat=ctx.createPattern(noise,'repeat');if(pat){let m=new DOMMatrix().scale(.15);pat.setTransform(m);ctx.fillStyle=pat;ctx.fillRect(left-1,top-1,right-left+2,bottom-top+2)}ctx.restore()}if(detail)groundArt(ctx,v);let roads=[...v.r].sort((a,b)=>a.w-b.w),ground=roads.filter(r=>!r[9]&&!r[7]&&!r[8]&&r[10]===0&&meta(r).indoor!=='yes'),over=roads.filter(r=>!r[9]&&!r[7]&&meta(r).indoor!=='yes'&&(r[8]||r[10]>0));roadLayer(ctx,ground,detail);for(let l of v.l)if(!l.meta?.[0]&&!(l.meta?.[2]>0))rail(ctx,l,detail);if(detail)v=placesArt.paint(ctx,v,left,top,right,bottom);if(detail&&left<258&&right>225&&top<737&&bottom>704)pubSite.draw(ctx,v,detail);else drawBlocks(ctx,v,detail);for(let level of [...new Set(over.map(r=>Math.max(1,r[10])).concat([...v.l].filter(l=>l.meta?.[0]||l.meta?.[2]>0).map(l=>Math.max(1,l.meta[2]))))].sort((a,b)=>a-b)){roadLayer(ctx,over.filter(r=>Math.max(1,r[10])===level),detail,true);for(let l of v.l)if((l.meta?.[0]||l.meta?.[2]>0)&&Math.max(1,l.meta[2])===level)rail(ctx,l,detail)}for(let t of v.t)comicTree(ctx,t,detail);if(detail)streetProps(ctx,v);ctx.restore()
 }
 function allWorld(){return {a:D.a,b:osmBlocks,h:HP.buildings,r:D.r,l:D.l,t:D.t,g:D.gardens,d:D.decor,e:D.extras,p:D.props}}const atlas=document.createElement('canvas');atlas.width=1250;atlas.height=1250;const ac=atlas.getContext('2d'),as=Math.min(1250/(xmax-xmin),1250/(ymax-ymin));ac.fillStyle='#151a1c';ac.fillRect(0,0,1250,1250);ac.setTransform(as,0,0,as,-xmin*as,-ymin*as);world(ac,allWorld(),false);ac.resetTransform();function framedZoom(value){return Math.max(3,Math.min(19,value*(W<H ? .90 : 1)))}
-function resize(){const portrait=W<H;dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;if(portrait!==(W<H))zoom=framedZoom(zoom/(portrait ? .90 : 1));game.width=Math.round(W*dpr);game.height=Math.round(H*dpr);if(mapOpen)drawMap()}addEventListener('resize',resize);resize();function sx(x){return (x-cam.x)*zoom+W/2}function sy(y){return (y-cam.y)*zoom+H/2}function distSeg(x,y,a,b){let dx=b[0]-a[0],dy=b[1]-a[1],q=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(x-a[0]-dx*q,y-a[1]-dy*q)}function inside(x,y,p){let ok=false;for(let i=0,j=p.length-1;i<p.length;j=i++){let a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])ok=!ok}return ok}
+let renderCap=2;function resize(){const portrait=W<H;dpr=Math.min(devicePixelRatio||1,renderCap);W=innerWidth;H=innerHeight;if(portrait!==(W<H))zoom=framedZoom(zoom/(portrait ? .90 : 1));game.width=Math.round(W*dpr);game.height=Math.round(H*dpr);if(mapOpen)drawMap()}addEventListener('resize',resize);resize();function sx(x){return (x-cam.x)*zoom+W/2}function sy(y){return (y-cam.y)*zoom+H/2}function distSeg(x,y,a,b){let dx=b[0]-a[0],dy=b[1]-a[1],q=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(x-a[0]-dx*q,y-a[1]-dy*q)}function inside(x,y,p){let ok=false;for(let i=0,j=p.length-1;i<p.length;j=i++){let a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])ok=!ok}return ok}
 function blocked(x,y){return city.solid(x,y)||city.occupied(x,y)}
 function safePoint(x,y){if(!blocked(x,y))return{x,y};for(let d=2;d<=100;d+=2)for(let a=0;a<Math.PI*2;a+=Math.PI/8){let xx=x+Math.cos(a)*d,yy=y+Math.sin(a)*d;if(!blocked(xx,yy))return{x:xx,y:yy}}return {...pos}}
 function roadDistance(r,x,y){let best=Infinity;for(let i=1;i<r[0].length;i++)best=Math.min(best,distSeg(x,y,r[0][i-1],r[0][i]));return best}
@@ -4402,14 +4411,15 @@ const derby=(()=>{
   }
   function stand(g,t){
     const wave=2*Math.PI*t*136/120;
+    const rx=W/(2*zoom),ry=H/(2*zoom);
     for(const a of guests){
-      if(a.gone||a.customer)continue;
+      if(a.gone||a.customer||Math.abs(a.x-cam.x)>rx+2||Math.abs(a.y-cam.y)>ry+2)continue;
       const pulse=Math.max(0,Math.sin(wave+a.v*.12+a.team*3+a.row*.39));
       g.drawImage(supporter(a),a.u-.88,a.v-.88-pulse*.41,1.76,1.76);
       if(a.id%4===0){const y=a.v-.66-pulse*.45;line(g,a.u-.72,y,a.u+.72,y,white,.21);for(let n=0;n<3;n++)rect(g,a.u-.7+n*.52,y-.116,.25,.23,colors[a.team])}
     }
     for(const a of guests){
-      if(a.gone||a.customer||a.seat%8!==5)continue;
+      if(a.gone||a.customer||a.seat%8!==5||Math.abs(a.x-cam.x)>rx+15||Math.abs(a.y-cam.y)>ry+20)continue;
       const x=a.u,y=a.v;
       if(a.row===0||a.row===5){
         const lift=.82*Math.sin(t*3+a.id);
@@ -4882,8 +4892,9 @@ const route3014=(()=>{
     sprites.set(key,img);return img
   }
   function drawGuests(){
+    const rx=W/(2*zoom)+1.6,ry=H/(2*zoom)+1.6;
     for(const a of guests){
-      if(a.gone)continue;
+      if(a.gone||Math.abs(a.x-cam.x)>rx||Math.abs(a.y-cam.y)>ry)continue;
       c.save();c.translate(a.u,a.v);c.rotate(a.heading);
       c.drawImage(sprite(a),-1,-1,2,a.role==='seat'?1.85:2);c.restore()
     }
@@ -5264,6 +5275,7 @@ const twilight=(()=>{
 // Internal units: metres and km/h. Values are balanced for the game.
 const editions=(()=>{
   const sites={
+    fire:['Feuerwehr · Hauptstraße',481,644],
     home:['Am Brater · Zuhause',241,638],old:['Altstadt',398,590],deck:['Tiefgaragenzufahrt am Westring',-208,103],
     hall:['Historisches Rathaus',333,621],hill:['Kronberger Hang',258,-665],industry:['Gewerbegebiet',210,-883],
     oak:['Hinter der Eiche',399,661],rock:['Rock Open Air',-312,542],grave:['Waldfriedhof',-607,-657],
@@ -5310,12 +5322,13 @@ const editions=(()=>{
     ['tuk','Tuktuk',11,'kiosk',2,72,5,8,18,2.68,1.31,'21be74','small','tuk'],
     ['cart','Golfcart',11,'pool',1,34,4,8,16,2.4,1.2,'f2edd6','electric','cart'],
     ['kart','Kart',11,'lc',3,99,9,10,12,1.84,1.31,'e53542','race','kart'],
-    ['side','Motorrad mit Beiwagen',11,'pub',3,102,5,5,23,2.42,1.62,'707953','classic','side']
+    ['side','Motorrad mit Beiwagen',11,'pub',3,102,5,5,23,2.42,1.62,'707953','classic','side'],
+    ['gp7','Taunus GP 7',11,'fire',4,325,10,10,18,4.8,1.98,'ed172e','v10','formula']
   ];
   const list=rows.map(([id,name,group,site,rank,speed,acc,handling,hp,l,w,col,sound,shape],i)=>{
     const bike=group===7||group===8||['strom','rad','escoot','side'].includes(id);
-    return {id,name,brand:name.split(' ')[0],group,site:sites[site],rank:ranks[rank],chance:odds[rank],speed,acc,handling,hp,l,w,color:'#'+col,sound,shape,
-      i:i+105,pct:speed/1.4,brake:[7,8,7,6,8,6][group-6],bike,open:bike||['quad','tractor','kart','buggy','chair','cart'].includes(shape),
+    return {id,name,brand:name.split(' ')[0],group,site:sites[site],rank:ranks[rank],chance:id==='gp7'?1:odds[rank],speed,acc,handling,hp,l,w,color:'#'+col,sound,shape,
+      i:i+105,pct:speed/1.4,brake:id==='gp7'?10:[7,8,7,6,8,6][group-6],bike,open:bike||shape==='formula'||['quad','tractor','kart','buggy','chair','cart'].includes(shape),
       exhaust:sound!=='pedal'&&sound!=='electric',boost:group===6||group===7||group===10||['rzr','hearse','h1','kart','aerox','speedfight'].includes(id)}
   });
   const byId=new Map(list.map(m=>[m.id,m]));
@@ -5331,7 +5344,7 @@ const editions=(()=>{
     const {id,l:L,w:W,shape:s,bike}=m,ink='#151127',steel='#a9b5cf',glass='#292344',white='#fff1c8';
     const scale=print?Math.min(120,326/(L*.84+W*.56),114/(.31*L+.34*W+(bike?1:1.55)) * 1.68):1;
     g.save();
-    if(print){g.translate(201,145);g.scale(scale,scale)}
+    if(print){g.translate(201,s==='formula'?114:145);g.scale(scale,scale)}
     else g.scale(1.82/W,4/L);
     const line=print?1.7/scale:.036;
     const P=(x,y,z)=>print?[y*.84+x*.55,x*.36-y*.28-z*.88]:[x,y];
@@ -5374,6 +5387,46 @@ const editions=(()=>{
         wheel(k*(W-w)*.5,wy,r,w);
         if(!trike||k===1)wheel(trike?0:k*(W-w)*.5,-wy,r,w)
       }
+    }
+    if(s==='formula'){
+      // Open-wheel single seater. The same geometry is projected for the album.
+      const tyre=(k,y)=>{
+        const x=k*.81;
+        wheel(x,y,.345,y<0?.32:.38);
+        if(!print){
+          for(const d of [-1,1])bar([x+d*.095,y-.27,.1],[x+d*.095,y+.27,.1],.025,'#69647b');
+          bar([x-.12,y-.2,.1],[x+.12,y-.2,.1],.028,'#ffc744')
+        }
+      };
+      for(const k of [-1,1]){
+        for(const y of [-1.46,1.47])for(const v of [-.32,.32])bar([0,y+v,.29],[k*.82,y,.27],.065,ink);
+        if(!print||k<0){tyre(k,-1.46);tyre(k,1.47)}
+      }
+      panel(0,.26,.08,1.35,2.06,.08,ink,.88);
+      panel(0,-2.14,.085,1.93,.44,.095,col);
+      panel(0,-2.06,.19,1.76,.11,.07,white);
+      for(const k of [-1,1]){
+        panel(k*.92,-2.14,.09,.08,.51,.28,ink);
+        panel(k*.48,.18,.17,.48,1.47,.31,col,.93);
+        panel(k*.48,-.43,.47,.36,.15,.035,ink);
+        panel(k*.46,.46,.49,.39,.45,.018,white);
+        bar([k*.17,-.41,.5],[k*.51,-.55,.65],.033,ink);
+        panel(k*.52,-.55,.63,.17,.11,.09,col)
+      }
+      panel(0,-1.03,.22,.59,2.56,.25,col,.27);
+      panel(0,.83,.21,.53,2.07,.43,col,1.23);
+      panel(0,.44,.63,.27,.39,.28,col,.93);
+      panel(0,.35,.9,.18,.15,.03,ink);
+      panel(0,-.055,.5,.5,.8,.17,ink,.66);
+      panel(0,-.32,.67,.3,.22,.025,glass);
+      panel(0,1.88,.16,.28,.46,.58,ink);
+      panel(0,1.98,.74,1.44,.47,.08,col);
+      panel(0,2.1,.83,1.39,.13,.025,white);
+      for(const k of [-1,1])panel(k*.72,1.98,.52,.085,.53,.45,ink);
+      bar([-.13,-1.22,.49],[.13,-1.22,.49],.076,white);
+      bar([.13,-1.22,.49],[-.06,-.84,.49],.076,white);
+      if(print){tyre(1,-1.46);tyre(1,1.47)}
+      g.restore();return
     }
     wheels(-1);if(!print)wheels(1);
     if(bike){
@@ -5468,6 +5521,12 @@ const editions=(()=>{
     g.translate((m.id==='side'?-.34:0)+lean+swing*(m.w/2+.24),.03);g.rotate(swing*.72+lean*.7);
     const dot=(x,y,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
     const arm=(x,y,X,Y,w,col)=>{g.lineCap='round';g.lineWidth=w;g.strokeStyle=col;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke()};
+    if(m.shape==='formula'){
+      arm(-.16,.06,.16,.06,.21,'#b61628');
+      for(const k of [-1,1])arm(k*.2,.04,k*.14,-.27,.09,'#f22838');
+      dot(0,-.04,.185,'#201834');dot(0,-.04,.16,'#ff3345');
+      arm(-.12,-.11,.12,-.11,.076,'#232244');arm(-.08,-.13,.05,-.13,.024,'#9bdeff');g.restore();return
+    }
     const jacket=player?'#c86dff':o.id%2?'#ff8b38':'#4b91e6';
     for(const k of [-1,1]){
       arm(.1*k,.19,.21*k,-.05+k*bob,.16,'#292442');dot(.22*k,-.05+k*bob,.073,'#dac6ad');
@@ -5483,6 +5542,11 @@ const editions=(()=>{
     for(const x of [18,368]){
       g.fillStyle='#30213b';g.fillRect(x,64,4,91);g.shadowColor='#ff668c';g.shadowBlur=14;g.fillStyle='#ffdc90';g.fillRect(x-6,64,16,5);g.shadowBlur=0
     }
+    if(m.shape==='formula'){
+      for(let j=0;j<2;j++)for(let i=0;i<34;i++){g.fillStyle=(i+j)%2?'#21142e':'#ffe6c5';g.fillRect(12*i,160+j*10,12,10)}
+      g.fillStyle='#ed1733';g.fillRect(30,34,52,48);g.fillStyle='#fff1c8';g.font='italic 1000 46px system-ui';g.fillText('7',55,75);
+      for(let i=0;i<7;i++){g.fillStyle='#ffbb58';g.fillRect(300+i*12,36,8,5)}
+    }
     g.fillStyle='#110d20cc';g.beginPath();g.ellipse(200,151,145,27,-.11,0,7);g.fill();
     g.lineJoin='round';g.save();if(!found)g.filter='brightness(0.13)';
     model(g,m,m.color,true);g.restore();
@@ -5492,7 +5556,7 @@ const editions=(()=>{
     g.font='700 12px system-ui';g.fillStyle='#ebbcff';g.fillText(found?cls+' · '+m.speed+' km/h · Antrieb '+m.acc+' · Handling '+m.handling+' · Schutz '+m.hp:'Fahre einen Meter zum Freischalten',200,217,376);
     g.restore()
   }
-  const sounds={two:[59,151,.47,15],race:[91,278,.45,0],v2:[32,83,.68,8],small:[82,125,.31,0],electric:[215,225,.06,0],classic:[42,97,.36,9],diesel:[33,72,.63,13],pedal:[140,40,.18,4]};
+  const sounds={v10:[135,620,.38,0],two:[59,151,.47,15],race:[91,278,.45,0],v2:[32,83,.68,8],small:[82,125,.31,0],electric:[215,225,.06,0],classic:[42,97,.36,9],diesel:[33,72,.63,13],pedal:[140,40,.18,4]};
   function audio(m,speed,gas,t){
     const [base,span,grit,pulse]=sounds[m.sound],r=Math.min(1,speed*3.6/m.speed+.26*gas);
     const beat=pulse?Math.pow(.5+.5*Math.sin(t*6.28*pulse*(1+Math.round(r*3))),3):1;
@@ -5724,7 +5788,7 @@ const auto24=(()=>{
       const toast=$('autoFound');
       toast.replaceChildren(art(m,true));
       el(toast,'strong',m.name);
-      el(toast,'span','Auto24 · '+(m.site?extraCount()+'/36':m.group===5?'Bonus':n+'/100')+(reward?'  +'+reward+' €':'')+(reward&&n===100?' · König der Straße':''));
+      el(toast,'span','Auto24 · '+(m.site?extraCount()+'/'+editions.list.length:m.group===5?'Bonus':n+'/100')+(reward?'  +'+reward+' €':'')+(reward&&n===100?' · König der Straße':''));
       toast.hidden=false;clearTimeout(timer);timer=setTimeout(()=>toast.hidden=true,3200)
     }
     document.dispatchEvent(new Event('ss-save'))
@@ -5795,7 +5859,7 @@ const auto24=(()=>{
     }
     function render(){
       const n=count();
-      title.textContent='Autohaus Schwalbach · '+n+'/100 · Extras '+extraCount()+'/36'+(n===100?' · König der Straße':'');
+      title.textContent='Autohaus Schwalbach · '+n+'/100 · Extras '+extraCount()+'/'+editions.list.length+(n===100?' · König der Straße':'');
       filters.hidden=false;grid.className='autoGrid';grid.replaceChildren();
       for(const m of catalogue){
         if(make.value&&make.value!==m.brand||kind.value&&(kind.value==='PKW'?m.group>5:kind.value!==groups[m.group])||!m.name.toLowerCase().includes(search.value.trim().toLowerCase()))continue;
@@ -6591,7 +6655,7 @@ const city=(()=>{
   function nearby(map,range,fn){
     const x=Math.floor(pos.x/40),y=Math.floor(pos.y/40),n=Math.ceil(range/40);
     for(let i=x-n;i<=x+n;i++)for(let j=y-n;j<=y+n;j++){
-      const list=map.get(i+','+j);if(list)for(const o of list)if(dist(o,pos)<range)fn(o);
+      const list=map.get(i+','+j);if(list)for(const o of list)if((o.x-pos.x)**2+(o.y-pos.y)**2<range*range)fn(o);
     }
   }
   // Avoid allocating sets for each separate wheel, person and arcade projectile.
@@ -6645,14 +6709,15 @@ const city=(()=>{
   }
   function collectibles(){
     for(const m of editions.list){
-      const [,X,Y]=m.site,home=m.id==='rad'||m.id==='escoot',d=Math.hypot(X-pos.x,Y-pos.y);
+      const [,X,Y]=m.site,formula=m.id==='gp7',home=m.id==='rad'||m.id==='escoot',d=Math.hypot(X-pos.x,Y-pos.y);
       if(d>160){visits.delete(m.id);continue}
       if(d>120||claimed.has(m.id)||car.model===m.id||parked.some(p=>p.model===m.id))continue;
       if((visits.get(m.id)||0)>time)continue;
-      visits.set(m.id,time+(home?2:120));
+      visits.set(m.id,time+(home||formula?2:120));
       if(!home&&Math.random()>=m.chance)continue;
       let p;
-      if(!home){
+      if(formula)p=findBay(m.id,X,Y,-.29,180);
+      if(!home&&!formula){
         const choices=[];
         nearby(parking,210,q=>{const r=Math.hypot(q.x-X,q.y-Y);if(r<75)choices.push({q,r})});
         choices.sort((a,b)=>a.r-b.r);
@@ -6672,7 +6737,7 @@ const city=(()=>{
   // Walking clearance is separate from driving so the player car never hits itself.
   function walkBlocked(x,y){
     if(solid(x,y)||occupied(x,y,.34)||contains(car,x,y,.34))return true;
-    return actors.some(a=>!a.walk&&!a.gone&&!below(a)&&Math.abs(a.x-x)<3&&Math.abs(a.y-y)<3&&contains(a,x,y,.34))
+    return actors.some(a=>!a.walk&&!a.gone&&Math.abs(a.x-x)<3&&Math.abs(a.y-y)<3&&!below(a)&&contains(a,x,y,.34))
   }
   function overlap(p,q){
     const dx=p.x-q.x,dy=p.y-q.y;
@@ -6693,7 +6758,7 @@ const city=(()=>{
   function bumper(x,y,sin,cos){
     const side=Math.sign(carSpeed),fx=x+side*sin*halfL(car)*.84,fy=y-side*cos*halfL(car)*.84,w=halfW(car)*.66;
     for(const a of actors){
-      if(a.walk||a.gone||below(a)||westringDeck.separate(a,car)||Math.abs(a.x-fx)>3||Math.abs(a.y-fy)>3)continue;
+      if(a.walk||a.gone||Math.abs(a.x-fx)>3||Math.abs(a.y-fy)>3||below(a)||westringDeck.separate(a,car))continue;
       if(((a.x-car.x)*sin-(a.y-car.y)*cos)*side<=0)continue;
       if(contains(a,fx+cos*w,fy+sin*w)||contains(a,fx-cos*w,fy-sin*w)){
         if(Math.abs(carSpeed)>4){
@@ -6938,13 +7003,21 @@ const city=(()=>{
          parked.some(o=>o.bay===p.bay||overlap(o,p))||actors.some(o=>!o.walk&&!o.gone&&dist(o,p)<4))continue;
       parked.push({...p,lot:true})
     }
+    const distance2=p=>(p.x-pos.x)**2+(p.y-pos.y)**2;
+    const closest=(a,b)=>distance2(a)-distance2(b);
     const bays=[];
-    if(lots)nearby(parking,range,p=>{if((start||!visibleNow(p))&&!fixedBays.some(f=>dist(f,p)<4.74))bays.push(p)});
-    bays.sort((a,b)=>dist(a,pos)-dist(b,pos));
+    let free=68;
+    if(lots){
+      for(const p of parked)if(!p.wreck)free--;
+      if(free>0){
+        nearby(parking,range,p=>{if((start||!visibleNow(p))&&!fixedBays.some(f=>dist(f,p)<4.74))bays.push(p)});
+        bays.sort(closest)
+      }
+    }
     for(const p of bays){
       if(placesArt.tentZone(p.x,p.y)||forecourt(p))continue;
       if(westringDeck.roadway(p.x,p.y)||Math.abs(p.x+257)<5.6&&p.y>39&&p.y<54)continue;
-      if(parked.length>=68&&parked.filter(a=>!a.wreck).length>=68)break;
+      if(free<=0)break;
       if(dist(p,pos)<5||dist(p,car)<6||parked.some(q=>overlap(q,p))||
         actors.some(q=>dist(q,p)<4)||!fits(p.x,p.y,p.a))continue;
       if(!p.lot){
@@ -6953,17 +7026,24 @@ const city=(()=>{
       }
       const model=fleet.pick(p.id,rnd(p.id+345)<.063);
       const color=model==='taxi'?undefined:auto24.paint(rnd(p.id+23));
-      parked.push({...p,model,color});
+      parked.push({...p,model,color});free--;
     }
-    const pool=[];
-    nearby(spots,range,s=>{if(start||!visibleNow(s))pool.push(s)});
-    pool.sort((a,b)=>dist(a,pos)-dist(b,pos));
+    // Police and traffic share road candidates. Only gather them when a slot is open.
+    let roads;
     function seed(kind,amount,gap){
-      let count=actors.filter(a=>a.kind===kind).length;
+      let count=0;
+      for(const a of actors)if(a.kind===kind)count++;
+      if(count>=amount)return;
       const walk=kind==='ped',cop=kind==='police';
+      let pool=walk?null:roads;
+      if(!pool){
+        pool=[];
+        nearby(spots,range,s=>{if(s.walk===walk&&(start||!visibleNow(s)))pool.push(s)});
+        pool.sort(closest);if(!walk)roads=pool
+      }
       for(const s of pool){
         if(count>=amount)break;
-        if(s.walk!==walk||dist(s,pos)<(walk?4:cop?35:9)||dist(s,car)<(walk?3:8))continue;
+        if(dist(s,pos)<(walk?4:cop?35:9)||dist(s,car)<(walk?3:8))continue;
         if(!walk){
           if(!cop&&(visibleNow(s)||s.edge.blockedUntil>time||!optionsFor(s.edge).length||
              s.edge.rank<2&&rnd(s.id+Math.floor(time/8))>.44))continue;
@@ -11599,7 +11679,7 @@ const adventure=(()=>{
     keys.clear();city.unhold();
     const strip=document.createElement('div'),caption=document.createElement('strong');
     strip.className='entryStrip';
-    if(retail.stores.has(scene)){const art=retail.preview(scene);art.style.width='100%';strip.append(art)}
+    if(retail.stores.has(scene)){const art=retail.preview(scene);strip.classList.add('marketEntry');strip.append(art)}
     else{drawIntroArt(strip,scene);strip.innerHTML=strip.innerHTML.replaceAll('comic','entryComic')}
     caption.textContent=name;
     const bubble=document.createElement('em');bubble.textContent=line;
@@ -12592,6 +12672,15 @@ const stickers=(()=>{
     ["Meisenstraße",669,830],["Meisenstraße",730,855]
   ];
   const points=[],completed=new Set();
+  // Cache only positions, never ownership. Live changes still apply immediately.
+  let nearbyX=Infinity,nearbyY=Infinity,localPoints=[];
+  function closePoint(owned){
+    if(Math.abs(pos.x-nearbyX)>12||Math.abs(pos.y-nearbyY)>12){
+      nearbyX=pos.x;nearbyY=pos.y;
+      localPoints=points.filter(p=>Math.abs(p[2]-nearbyX)<16&&Math.abs(p[3]-nearbyY)<16)
+    }
+    return localPoints.find(p=>(p[2]-pos.x)**2+(p[3]-pos.y)**2<=3.1**2&&completed.has(streetId(p[5]))===owned)
+  }
   let club=-1,ready=false;
   cat.sticker=['Vereinsaufkleber','#d5a750','★'];
   // The map and interaction use the standing point. The paper has a separate
@@ -12767,7 +12856,7 @@ const stickers=(()=>{
   };
   function close(){
     if(!ready||driving||pubRoom.inside||mission||city.wanted)return null;
-    return points.find(p=>!completed.has(streetId(p[5]))&&Math.hypot(p[2]-pos.x,p[3]-pos.y)<=3.1)
+    return closePoint(false)
   }
   function nearbyLabel(){
     const p=close();
@@ -12776,7 +12865,7 @@ const stickers=(()=>{
   }
   function ownLabel(){
     if(!network.profile||!ready||driving||mission||city.wanted)return '';
-    const p=points.find(p=>completed.has(streetId(p[5]))&&Math.hypot(p[2]-pos.x,p[3]-pos.y)<=3.1);
+    const p=closePoint(true);
     return p?network.label(streetId(p[5])):''
   }
   function paste(p){
@@ -13490,7 +13579,7 @@ const gamePhone=(()=>{
     ['Limes Customs','Fahre neben Shell vor das leuchtende Tor und halte an. Mit E oder Aktion öffnest du die Werkstatt. Die Vorschau ist kostenlos. Deine Umbauten bleiben pro Fahrzeug gespeichert. Über Autohaus Schwalbach rufst du es zu Fuß an eine freie Stelle.'],
     ['Auto fahren',
       'Stell dich neben einen Wagen. „Einsteigen“ oder F steigt ein, „Aussteigen“ oder F wieder aus. Jedes Modell hat sein eigenes Tempolimit und fährt ohne Gangwechsel.',
-      'Autohaus Schwalbach öffnet auch die Auto24-Sammlung. Die 36 Extras zählen separat. Am Brater stehen Fahrrad und E-Scooter bereit. Seltene Fahrzeuge erscheinen mit etwas Glück bei späteren Besuchen.',
+      'Autohaus Schwalbach öffnet auch die Auto24-Sammlung. Die Extras zählen separat. Der rote Taunus GP 7 steht an der Feuerwehr. Am Brater stehen Fahrrad und E-Scooter bereit. Seltene Fahrzeuge erscheinen mit etwas Glück bei späteren Besuchen.',
       'Limes Customs nahe Shell: Auf die Rollen fahren, anhalten und Aktion drücken. Der Prüfstand ist kostenlos. Auf dem Vorplatz kannst du bei Limes Nights mit Aktion teilnehmen. X zündet Nitro, H hupt oder klingelt. Am Handy gibt es dafür eigene Tasten.',
       'Halte beim Fahren den linken oder rechten Pfeil zum Lenken. Mit dem anderen Daumen gibst du Gas oder bremst. Halte „Bremse“ zum Abbremsen und Zurücksetzen. Die Fahrzeugkarte erscheint fünf Sekunden lang und bleibt in Auto24 abrufbar. Am PC lenkst du mit A und D, fährst mit W vorwärts und mit S rückwärts. Die Leertaste bremst.',
       'Am Brater findest du einen orangefarbenen Mustang und ein Taxi.'],
@@ -14791,6 +14880,9 @@ function createMainMenu(guideSteps,releases,patchButton){
     menuCross(box,()=>box.close());box.showModal();next.focus({preventScroll:true})
   }
   function enterRoom(dest){
+    const profileKey=key(selected),introKey='schwalbach.inheritance.1.'+profileKey;
+    if(read(introKey)||read(storage)?.[profileKey])return moveIn(dest);
+    write(introKey,true);
     const panels=[
       ['releaseDay','Endlich draußen','Für meine alten Nummern bin ich im Knast gelandet. Heute geht das Tor auf. In der Tasche habe ich ein paar Euro und einen Schlüssel.'],
       ['legacyLetter','Der Brief','Meine Tante ist gestorben, als ich noch einsaß. Sie hat mir ihr altes Haus am Brater vererbt. Der Schlüssel lag im Brief vom Nachlassgericht.'],
@@ -15191,6 +15283,43 @@ const controls=(()=>{
   const pedals=new Map(),mobile=matchMedia('(any-pointer:coarse), (max-width:900px)');
   let pad=null,mode='',lastMode='',onPhone=false,prefs={};
   try{prefs=JSON.parse(localStorage.getItem(storage))||{}}catch{}
+  // Resolution affects canvas pixels only. Touch targets and world coordinates stay in CSS pixels.
+  const graphics=document.createElement('label');
+  graphics.innerHTML='Grafikmodus<select id="renderMode"><option value="auto">Automatisch</option><option value="fast">Performance</option><option value="middle">Ausgewogen</option><option value="full">Qualität</option></select>';
+  $('fullMobile').after(graphics);
+  const selector=graphics.querySelector('select'),scales=[1,1.4,2];
+  const modes={fast:0,middle:1,full:2,auto:1};
+  selector.value=Object.hasOwn(modes,prefs.graphics)?prefs.graphics:'auto';
+  let tier=modes[selector.value],since=0,frames=0,steady=0,holdUntil=0,retryAt=0;
+  function setTier(n){
+    tier=n;renderCap=scales[n];
+    if(dpr!==Math.min(devicePixelRatio||1,renderCap))resize();
+    since=frames=steady=0
+  }
+  selector.onchange=()=>{
+    prefs.graphics=selector.value;
+    try{localStorage.setItem(storage,JSON.stringify(prefs))}catch{}
+    holdUntil=retryAt=0;setTier(modes[selector.value])
+  };
+  function adapt(t,playing){
+    if(selector.value!=='auto'||devicePixelRatio<=1||!playing||document.hidden||t<holdUntil){
+      since=frames=steady=0;return
+    }
+    if(!since){since=t;return}
+    frames++;
+    if(t-since<2000)return;
+    const rate=frames*1000/(t-since);
+    since=t;frames=0;
+    if(rate<34&&tier>0){
+      setTier(tier-1);holdUntil=t+3000;retryAt=t+45000;return
+    }
+    // Require sustained headroom and back off if the higher tier was too expensive.
+    steady=rate>53?steady+1:0;
+    if(steady>=6&&t>=retryAt&&tier<2&&devicePixelRatio>renderCap){
+      setTier(tier+1);holdUntil=t+1500
+    }
+  }
+  document.addEventListener('visibilitychange',()=>{since=frames=steady=0});
   function applyPad(){
     deck.classList.toggle('mirrored',side.value==='right');
     deck.dataset.size=size.value
@@ -15308,6 +15437,8 @@ const controls=(()=>{
   }
   const releases={
     '22.12.2026':[
+      ['Grafikmodus','IFrops passt die Auflösung automatisch an. Unter Einstellungen kannst du auch Performance, Ausgewogen oder Qualität festlegen.'],
+      ['Taunus GP 7','An der Feuerwehr wartet ein roter Formelwagen. Fahre ihn für deine Auto24-Sammlung.'],
       ['Dartstube','Nach der Anmeldung bei Enrico liegt der Spielplan neben dem Pokal am Tresen. Dort startest du dein Leg. Sechs neue Ausrufe nach drei Pfeilen.'],
       ['Garten','Terrasse und Feuerkorb sind jetzt einzeln erhältlich.'],
       ['Ladenpassage','Neue Glasdächer, Schaufenster und Terrassen zwischen Pasta La Vista und dem Backhaus.'],
@@ -15444,6 +15575,7 @@ const controls=(()=>{
         $(id).blur()
       }
     }
+    setTier(tier);
     configure();
     twilight.toggle();
     for(const input of layerInputs){
@@ -15818,7 +15950,7 @@ const controls=(()=>{
     }
     mode=!onPhone||!active||mapOpen||adventure.panel||gamePhone.visible||menu.open||!splash.hidden?'off':
       pubRoom.inside?'pub':driving?'car':'walk';
-    rack.hidden=mode==='off';
+    if(rack.hidden!==(mode==='off'))rack.hidden=mode==='off';
     if(driving){
       const card=$('rideStats'),container=onPhone?deck:$('driveBar');
       if(card&&card.parentElement!==container)container.append(card);
@@ -15840,7 +15972,7 @@ const controls=(()=>{
     $('touchCar').textContent=driving?'Aussteigen':'Einsteigen';
     $('touchMap').textContent=mode==='pub'?'Plan':'Karte';
   }
-  return {sync,init,skipGuide(){introduced=true},renderNews:mainMenu.renderNews,get paused(){return $('confirmPin')?.open||tutorial.open||gamePhone.visible||menu.open||!splash.hidden}}
+  return {sync,init,adapt,skipGuide(){introduced=true},renderNews:mainMenu.renderNews,get paused(){return $('confirmPin')?.open||tutorial.open||gamePhone.visible||menu.open||!splash.hidden}}
 })();
 
 
@@ -15877,13 +16009,15 @@ function paintTile(x,y,scale,limit){
   return tile;
 }
 function drawScene(){
-  const n=sceneSize,scale=zoom*dpr;
-  if(sceneScale!==scale){sceneTiles.clear();sceneScale=scale}
-  const left=Math.round(cam.x*scale-game.width/2),top=Math.round(cam.y*scale-game.height/2);
-  const right=left+game.width,bottom=top+game.height;
-  const x1=Math.floor(left/n),x2=Math.floor((right-1)/n);
-  const y1=Math.floor(top/n),y2=Math.floor((bottom-1)/n);
-  const limit=(Math.ceil(game.width/n)+3)*(Math.ceil(game.height/n)+3);
+  // Reuse static scenery during small pinch movements. Actors use the exact camera.
+  const n=sceneSize,actual=zoom*dpr;
+  if(actual>sceneScale*1.14||actual<sceneScale*.86){sceneTiles.clear();sceneScale=actual}
+  const scale=sceneScale,ratio=actual/scale;
+  const left=cam.x*scale-game.width/(2*ratio),top=cam.y*scale-game.height/(2*ratio);
+  const right=left+game.width/ratio,bottom=top+game.height/ratio;
+  const x1=Math.floor(left/n),x2=Math.ceil(right/n)-1;
+  const y1=Math.floor(top/n),y2=Math.ceil(bottom/n)-1;
+  const limit=(Math.ceil(game.width/(n*ratio))+3)*(Math.ceil(game.height/(n*ratio))+3);
   const dx=(pos.x-cam.x)*scale,dy=(pos.y-cam.y)*scale;
   let missing=false,next=null,priority=Infinity;
   sceneAge++;
@@ -15893,7 +16027,8 @@ function drawScene(){
     if(x>=x1&&x<=x2&&y>=y1&&y<=y2){
       if(!tile){tile=paintTile(x,y,scale,limit);missing=true}
       tile.age=sceneAge;
-      c.drawImage(tile.canvas,x*n-left,y*n-top);
+      const px=Math.round((x*n-left)*ratio),py=Math.round((y*n-top)*ratio);
+      c.drawImage(tile.canvas,px,py,Math.round(((x+1)*n-left)*ratio)-px,Math.round(((y+1)*n-top)*ratio)-py);
     }else if(!tile){
       const gapX=Math.max(left-(x+1)*n,x*n-right,0);
       const gapY=Math.max(top-(y+1)*n,y*n-bottom,0);
@@ -15959,7 +16094,7 @@ function drawGardenFire(){
 function draw(){
  c.setTransform(dpr,0,0,dpr,0,0);let v=(showNames||debugRoads)&&visible(cam.x-W/zoom/2-20,cam.y-H/zoom/2-20,cam.x+W/zoom/2+20,cam.y+H/zoom/2+20);
  drawScene();playerHome.gate();drawAtmosphere();drawGardenFire();placesArt.customsHall();placesArt.tentDraw();route3014.draw();derby.draw();nine.draw();stickers.draw();city.draw();if(debugRoads)roadAndBuildingDebug(v);
- if(showNames)labels(v);if(zoom>7.5)for(const p of cityGuide.mapMarkers()){let x=sx(p[2]),y=sy(p[3]);if(showNames&&x>0&&x<W&&y>0&&y<H&&Math.hypot(p[2]-pos.x,p[3]-pos.y)<60)marker(c,x,y,p,7,true)}
+ if(showNames)labels(v);if(showNames&&zoom>7.5)for(const p of cityGuide.mapMarkers()){let x=sx(p[2]),y=sy(p[3]);if(showNames&&x>0&&x<W&&y>0&&y<H&&Math.hypot(p[2]-pos.x,p[3]-pos.y)<60)marker(c,x,y,p,7,true)}
 
  gamePhone.album.draw();
  drawCar();
@@ -15980,7 +16115,8 @@ function draw(){
  placesArt.tentTalk();drawMission();drawMini();adventure.draw();viewPan.drawPins()
 }
 const miniScale=.75;
-let miniTime=-100,miniRoads,miniOrigin;
+let miniTime=-100,miniRoads,miniOrigin,miniBase;
+const miniLayer=document.createElement('canvas');miniLayer.width=576;miniLayer.height=336;
 function miniPoint(x,y){
   const u=x-pos.x,v=y-pos.y;
   const scale=miniScale/Math.max(.66,1-v*.00155);
@@ -15995,7 +16131,17 @@ function drawMini(){
     miniOrigin={x:pos.x,y:pos.y};
     miniRoads=[...visible(pos.x-440,pos.y-440,pos.x+440,pos.y+440).r].filter(r=>!r[6]&&(r.kind==='street'||r[2]||r.w>=3.5))
   }
-  mc.save();mc.fillStyle='#353439';mc.fillRect(0,0,288,168);mc.lineCap='round';mc.lineJoin='round';
+  mc.save();
+  if(!miniBase||miniBase.street!==nearStreet||Math.abs(pos.x-miniBase.x)+Math.abs(pos.y-miniBase.y)>.65){
+    const layer=miniLayer.getContext('2d');layer.setTransform(2,0,0,2,0,0);
+    miniBase={x:pos.x,y:pos.y,street:nearStreet,names:paintMiniRoads(layer)}
+  }
+  mc.drawImage(miniLayer,0,0,288,168);
+  const names=miniBase.names;
+  drawMiniLive(names)
+}
+function paintMiniRoads(mc){
+  mc.fillStyle='#353439';mc.fillRect(0,0,288,168);mc.lineCap='round';mc.lineJoin='round';
   const names=new Map();
   for(const r of miniRoads){
     const road=r.kind==='street';
@@ -16017,6 +16163,9 @@ function drawMini(){
     const [x,y]=miniPoint(p[2],p[3]);
     if(x>0&&x<288&&y>0&&y<145){mc.fillStyle='#20182c';mc.fillRect(x-3,y-3,6,6);mc.fillStyle=cat[p[1]][1];mc.fillRect(x-2,y-2,4,4)}
   }
+  return names
+}
+function drawMiniLive(names){
   const goal=mission||target;
   if(goal){
     const [x,y]=miniPoint(goal.x,goal.y);
@@ -16062,12 +16211,20 @@ function teleport(x,y){if(!city.allowed)return;
     }
   }
   nearest();updateTarget()}
+let nextBackdrop=0;
 function frame(t){let dt=Math.min(.05,(t-last)/1000||0);last=t;debugFrames++;if(t-debugStamp>=500){debugFps=Math.round(debugFrames*1000/(t-debugStamp));debugFrames=0;debugStamp=t}moving=false;
  controls.sync();needs.tick(dt);customs.tick(dt);
+ controls.adapt(t,active&&!controls.paused&&!mapOpen&&!adventure.panel);
  if(controls.paused){requestAnimationFrame(frame);return}
  gamePhone.business.tick(dt);
+ if(pubRoom.inside)city.hideTick(dt);
+ // Limit just the backdrop while a menu is on top. Minigames run their own frames.
+ if(mapOpen||adventure.panel){
+   if(t<nextBackdrop){requestAnimationFrame(frame);return}
+   nextBackdrop=t+65
+ }else nextBackdrop=0;
  if(pubRoom.inside){
-   viewPan.reset();city.hideTick(dt);
+   viewPan.reset();
    if(!adventure.panel)pubRoom.move(dt);
    c.setTransform(dpr,0,0,dpr,0,0);pubRoom.draw();adventure.hint();
    requestAnimationFrame(frame);return

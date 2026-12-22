@@ -1409,6 +1409,15 @@ body.phoneUI.inPub #sip{display:none}
 @media(prefers-reduced-motion:no-preference){#travelWelcome[open] .entryStrip{animation:comicArrival .3s ease-out}}
 @keyframes comicArrival{from{transform:translateX(-85vw) rotate(-4deg)}to{transform:none}}
 #travelWelcome footer button{touch-action:manipulation}
+#travelWelcome .entryStrip.marketEntry{display:grid;grid-template-columns:47% minmax(0,1fr);align-items:center;width:min(670px,90vw);gap:0;border-radius:16px;font-size:clamp(20px,3.8vw,30px)}
+#travelWelcome .marketEntry canvas{display:block;width:100%;height:auto;aspect-ratio:640/390;object-fit:contain;min-width:0}
+#travelWelcome .entryStrip.marketEntry strong{padding:12px;box-sizing:border-box;text-align:left;overflow-wrap:break-word}
+#travelWelcome .marketEntry em{font-size:clamp(14px,1.9vw,17px);margin-top:8px;padding:8px}
+#travelWelcome .marketEntry footer{padding-top:10px}
+@media(max-aspect-ratio:1/1),(max-width:475px){
+ #travelWelcome .entryStrip.marketEntry{grid-template-columns:minmax(0,1fr);width:min(86vw,362px,65dvh);font-size:clamp(19px,5.6vw,25px)}
+ #travelWelcome .marketEntry canvas{max-height:34dvh}
+}
 #personal #policeBtn[aria-pressed=true]{border-color:#85baff;color:#bce1ff;background:#172e54}
 .inPub #personal #policeBtn{display:none}
 .phoneUI #personal #policeBtn{position:fixed;left:9px;top:117px;min-width:96px}
@@ -1836,4 +1845,4 @@ body button.menuCross:is(:hover,:focus-visible,:active){background:#b41339!impor
  window.ssLoadError=()=>{status.textContent='Laden fehlgeschlagen · Tippe zum Neuladen';splash.onclick=()=>location.reload()};
 })();
 </script>
-<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-e90d22d88956.js" onerror="ssLoadError()"></script></body></html>
+<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-764917d59905.js" onerror="ssLoadError()"></script></body></html>
