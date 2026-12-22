@@ -491,6 +491,15 @@
 #gamePhone h2{color:#fff1d2;font:italic 880 26px/1.15 system-ui;letter-spacing:-.75px;margin:17px 0 10px}
 #rideNote{font-size:13px;line-height:1.45;color:#d4cbd0;margin:0 0 13px}
 #rideNote.locked{color:#ffb383}
+#rideMode{display:flex;gap:6px;margin:0 0 12px}
+#gamePhone #rideMode button{flex:1;padding:9px 5px;min-height:44px;background:#282135;border:1px solid #73548d;color:#e8dafa;font:750 13px system-ui;border-radius:12px}
+#gamePhone #rideMode button[aria-pressed=true]{background:linear-gradient(125deg,#7233ca,#ad369b);border-color:#d395ff;color:white}
+#ridePage [hidden]{display:none!important}
+#rideJobs article{margin:0 0 10px;padding:12px;border-radius:14px;border:1px solid #72569a;background:linear-gradient(130deg,#35224f,#191725);color:#fff;font:600 13px/1.45 system-ui;overflow-wrap:anywhere}
+#rideJobs strong{float:right;color:#86ffcd;font:900 22px system-ui}
+#rideJobs b{font:900 17px system-ui}
+#rideJobs small{display:block;color:#ffdc95;font-size:12px;margin:3px 0 7px}
+#gamePhone #rideJobs button{width:100%;margin-top:9px;min-height:42px;border:0;border-radius:10px;background:#9ef3d0;color:#141123;font:850 14px system-ui}
 #rides{display:grid;gap:7px}
 #gamePhone #rides button{display:flex;align-items:center;text-align:left;gap:11px;background:#222430;border:1px solid #363743;padding:10px 12px;min-height:63px}
 #rides svg{flex:none;color:#ffc489;width:25px;height:25px}
@@ -992,6 +1001,12 @@
 #welcomeNews[open]{display:flex;flex-direction:column;box-sizing:border-box;width:min(510px,94vw);max-height:88vh;max-height:88dvh;margin:auto;padding:clamp(12px,3vh,24px);background:linear-gradient(145deg,#50204a,#1e142d 62%);color:#fff2da;border:2px solid #ffb774;border-radius:20px;box-shadow:0 12px 60px #13051c99;overflow:hidden}
 #welcomeNews::backdrop{background:#10091edb}
 #welcomeNews h2{font:italic 1000 clamp(22px,6vw,34px)/1 system-ui;margin:0 0 10px}
+#confirmPin{box-sizing:border-box;width:min(340px,90vw);padding:21px;border:2px solid #bc88ff;border-radius:19px;background:linear-gradient(145deg,#39204e,#151025);color:#fff3dc;text-align:center;box-shadow:0 0 32px #9c32ee55}
+#confirmPin::backdrop{background:#10082290}
+#confirmPin h2{margin:0;font:italic 900 23px system-ui}
+#confirmPin p{margin:9px 0 19px;color:#ffd595;font:700 16px system-ui;overflow-wrap:anywhere}
+#confirmPin button{width:46%;min-height:48px;margin:0 2%;border:1px solid #ba90ed;border-radius:12px;background:#28203b;color:white;font:900 17px system-ui;touch-action:manipulation}
+#confirmPin button:last-child{background:linear-gradient(120deg,#7932d5,#af35d1)}
 #welcomeNews>div{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:#b55282 transparent}
 #welcomeNews h3{margin:10px 0 3px;color:#ffbb70;font:900 15px system-ui;letter-spacing:.08em}
 #welcomeNews details{border-bottom:1px solid #ffffff23}
@@ -1447,6 +1462,15 @@ body.phoneUI.inPub #sip{display:none}
 .phoneUI.inPub #hudNotices:not([hidden]){top:max(9px,env(safe-area-inset-top))}
 .phoneUI #hudNotices>:not([hidden]){position:relative!important;inset:auto!important;transform:none!important;box-sizing:border-box;min-width:0;max-width:100%!important;width:100%!important;white-space:normal;font:700 11px/1.3 system-ui;overflow-wrap:anywhere;letter-spacing:0;border-radius:9px;padding:6px 8px;box-shadow:0 2px 8px #12062488;margin:0}
 .phoneUI #hudNotices>[hidden],.phoneUI #hudNotices .rideExpired{display:none!important}
+.phoneUI #touchDeck > button#actHint:not([hidden]){
+ position:absolute;inset:auto auto calc(100% + 10px) 50%;transform:translateX(-50%);
+ display:flex;align-items:center;justify-content:center;gap:10px;width:max-content;max-width:min(100%,420px);height:auto;min-height:48px;
+ box-sizing:border-box;padding:10px 17px;border-radius:15px;border:2px solid #e8adff;color:#fff;white-space:normal;text-align:center;
+ background:linear-gradient(115deg,#5412a4fa,#9617e5fa 60%,#6215b6fa);font:850 clamp(13px,3.55vw,16px)/1.22 system-ui;
+ box-shadow:0 0 16px #b33bff99,inset 0 1px 5px #f4aaff66,0 4px 9px #16052ccc;cursor:pointer}
+.phoneUI #touchDeck > button#actHint:not([hidden])::after{content:"›";font:900 24px/1 system-ui;color:#ffdcff}
+.phoneUI #touchDeck > button#actHint:active{filter:brightness(1.3)}
+@media(orientation:landscape) and (max-height:420px){.phoneUI #touchDeck > button#actHint:not([hidden]){bottom:calc(100% + 5px);min-height:40px;padding:6px 12px;font-size:13px}}
 .phoneUI #hudNotices #actHint{pointer-events:auto;min-height:33px;font-size:12px}
 .phoneUI #hudNotices #comic{text-align:left;background:#251735f5;color:#fff4ff;border:1px solid #d599ff}
 .phoneUI #hudNotices #comic b{color:#ffd27d}
@@ -1656,4 +1680,4 @@ body.phoneUI.inPub #sip{display:none}
  window.ssLoadError=()=>{status.textContent='Laden fehlgeschlagen · Tippe zum Neuladen';splash.onclick=()=>location.reload()};
 })();
 </script>
-<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-be2c0943869d.js" onerror="ssLoadError()"></script></body></html>
+<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-c9647ea267d2.js" onerror="ssLoadError()"></script></body></html>

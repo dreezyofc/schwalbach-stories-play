@@ -5556,6 +5556,7 @@ function toggleCar(){
   }else{
     const a=city.closest();
     if(!a){say('EINSTEIGEN','Geh näher an ein Auto. Am Brater findest du ein Taxi und den Mustang.');return}
+    if(mission?.type==='uber'&&!mission.pickup&&a!==car){say('UBER','Dein Fahrgast wartet im bisherigen Auto.');return}
     if(mission?.type==='taxi'&&a!==car){say('FAHRGAST','Nimm dein Taxi oder beende den Auftrag über I.');return}
     city.take(a);
     pos={x:car.x,y:car.y};angle=car.a;setDriving(true);
@@ -5588,6 +5589,12 @@ function moveCar(dt){
 
   // Kleinere Lenkschritte bei hohem Tempo und maximal 48 cm zwischen Kollisionsprüfungen.
   const turnRate=2.55*turn*(1+(model.handling-7)*.047)/(1+Math.max(0,Math.abs(carSpeed)-12)*.032);
+  const ride=mission?.type==='uber'&&!mission.pickup?mission:null;
+  if(ride){
+    const speed=Math.abs(carSpeed);
+    if(steer&&speed>15)ride.rough+=dt*.08;
+    if(car.braking&&speed>12)ride.rough+=dt*.14
+  }
   let blockedDrive=false;
   const steps=Math.max(1,Math.ceil(Math.abs(carSpeed)*dt/.48));
   for(let i=0;i<steps&&carSpeed!==0;i++){
@@ -5598,7 +5605,9 @@ function moveCar(dt){
     for(const off of [-1.45,0,1.45])for(const side of [-.56,.56]){
       if(marketSquare.pedestrian(x+sin*off+cos*side,y-cos*off+sin*side)||blocked(x+sin*off+cos*side,y-cos*off+sin*side))ok=false;
     }
-    if(!ok||city.bumper(x,y,sin,cos)){blockedDrive=!!gas&&!brake&&gas*carSpeed>0;carSpeed=0;break}
+    if(!ok||city.bumper(x,y,sin,cos)){
+      if(ride&&Math.abs(carSpeed)>2)ride.rough+=Math.min(.75,.2+Math.abs(carSpeed)*.022);
+      blockedDrive=!!gas&&!brake&&gas*carSpeed>0;carSpeed=0;break}
     city.impact(x,y,car.a,carSpeed);
     auto24.drive(car,Math.hypot(x-car.x,y-car.y));
     car.x=x;
@@ -5900,11 +5909,11 @@ const city=(()=>{
   // Choose destinations on the same connected directed road network as the pickup.
   // Stop on a straight segment, away from the intersection, near an open kerb.
   let dispatchNumber=0;
-  function routeStop(minimum,maximum){
+  function routeStop(minimum,maximum,origin=pos,all=false){
     let start=null,best=Infinity;
     for(const n of roads.values()){
       if(!n.out.length)continue;
-      const d=dist(n,pos);
+      const d=dist(n,origin);
       if(d<best){best=d;start=n}
     }
     if(!start)return;
@@ -5915,13 +5924,14 @@ const city=(()=>{
         const len=seen.get(n)+e.len;
         if(len<=maximum*1.6&&!seen.has(e.b)){seen.set(e.b,len);queue.push(e.b)}
         if(e.level||!e.street||e.len<12||len>maximum*1.95)continue;
-        const p=point(e,.5),d=dist(pos,p);
+        const p=point(e,.5),d=dist(origin,p);
         if(d>maximum||d<minimum||solid(p.x,p.y)||!fits(p.x,p.y,e.heading))continue;
         const k=1.84/e.offset,x=p.x+e.ox*k,y=p.y+e.oy*k;
         const ok=!solid(x,y)&&!occupied(x,y);
         options.push({x:ok?x:p.x,y:ok?y:p.y,street:e.street,d:Math.round(d),a:e.heading})
       }
     }
+    if(all)return options;
     return options[Math.floor(rnd(++dispatchNumber*43+time)*options.length)]
   }
   // Reuse the directed traffic graph, without changing police routing.
@@ -6640,6 +6650,7 @@ const city=(()=>{
     fx.push({x,y,color,down,at:time});
   }
   function hit(a,vehicle,shot=null){
+    if(vehicle&&mission?.type==='uber'&&!mission.pickup)mission.rough=1;
     if(a.walk){a.gone=true;mark(a.x,a.y,a.color,true)}
     else mark(a.x,a.y,'#ffc471');
     offence(vehicle?'Person angefahren':a.walk?'Person getroffen':a.cop?'Streife getroffen':'Sachschaden',shot);
@@ -6751,6 +6762,7 @@ const city=(()=>{
         parked.push({x:a.x,y:a.y,a:a.a,model:a.model,wreck:true})
       }
       fx.push({x:a.x,y:a.y,at:time,blast:true});
+      if(a===car&&mission?.type==='uber'&&!mission.pickup){adventure.endTaxi();say('UBER','Fahrzeug zerstört. Die Fahrt endet ohne Lohn.')} 
       if(a===car&&mission?.type==='taxi'){
         adventure.endTaxi();say('TAXI','Taxi zerstört. Die Fahrt ist beendet.')
       }
@@ -6758,6 +6770,7 @@ const city=(()=>{
     offence(a.cop?'Streife getroffen':a.wreck?'Auto zerstört':'Sachschaden',s)
   }
   function officerHit(p,shot=null){
+    if(!shot&&mission?.type==='uber'&&!mission.pickup)mission.rough=1;
     offence('Streife getroffen',shot);
     mark(p.officer.x,p.officer.y,p.officer.color,true);
     p.officer=null;p.recover=time+3;
@@ -6825,6 +6838,7 @@ const city=(()=>{
     }
   }
   function tick(dt){
+    if(mission?.type==='uber'&&!mission.pickup)mission.seconds+=dt;
     time+=dt;arrestDelay=Math.max(0,arrestDelay-dt);
     if(crash){
       if(time>crash.until)crash=null;
@@ -9852,7 +9866,52 @@ const adventure=(()=>{
     if(mission)item('Auftrag abbrechen','Ohne Lohn',()=>{end();shut()},'danger');
     if(pubRoom.inside)item('Zum Ausgang','↘',()=>{shut();pubRoom.exit()});
   }
+  function uberOffers(){
+    const stops=city.routeStop(28,450,pos,true)||[];
+    const offers=[],names=['Mira','Ben','Jasmin','Olli','Sam','Timo','Aylin','Jule'];
+    const pick=list=>list[Math.floor(Math.random()*list.length)];
+    // Start near the player. Calculate each onward trip from its own pickup.
+    for(const [low,high] of [[60,185],[186,345],[346,650]]){
+      const unused=stops.filter(s=>offers.every(o=>Math.hypot(s.x-o.x,s.y-o.y)>20));
+      const local=unused.filter(s=>s.d<210&&!offers.some(o=>o.street===s.street));
+      const start=pick(local.length?local:unused.length?unused:stops);
+      if(!start)break;
+      const ends=city.routeStop(50,650,start,true)||[];
+      const fresh=ends.filter(s=>s.street!==start.street&&!offers.some(o=>o.dest.street===s.street));
+      const pool=fresh.length?fresh:ends;
+      const band=pool.filter(s=>s.d>=low&&s.d<=high);
+      const dest=pick(band.length?band:pool);
+      if(!dest)continue;
+      const guest=names.splice(Math.floor(Math.random()*names.length),1)[0];
+      offers.push({...start,type:'uber',guest,dest,pickup:true,fare:10+Math.round(dest.d/8)})
+    }
+    return offers.sort((a,b)=>a.fare-b.fare)
+  }
+  function uberPin(){
+    const m=mission;if(m?.type!=='uber')return;
+    setTarget([(m.pickup?'Abholung':'Fahrtziel')+' · '+m.street,'road',m.x,m.y]);m.pin=target
+  }
+  function acceptUber(job){
+    if(mission||city.wanted||city.detained)return;
+    mission=job;uberPin();city.updatePanel();
+    say('UBER · '+job.fare+' €','Hol '+job.guest+' mit einem Auto ab. Anhalten und Aktion drücken.')
+  }
+  function uberProgress(){
+    const m=mission;
+    if(!driving)return say('UBER',m.pickup?'Steig für die Abholung in ein Auto.':'Steig wieder zum Fahrgast ins Auto.');
+    if(Math.hypot(pos.x-m.x,pos.y-m.y)>8.5){uberPin();return say('UBER',m.street+' · '+m.fare+' € plus Trinkgeld')}
+    if(Math.abs(carSpeed)>1)return say('UBER','Erst anhalten, dann Aktion drücken.');
+    if(m.pickup){
+      Object.assign(m,m.dest,{pickup:false,seconds:0,rough:0});
+      uberPin();return say(m.guest,'Bitte zur '+m.street+'! Am Ziel anhalten und Aktion drücken.')
+    }
+    const pace=Math.min(1,(8+m.dest.d/11)/Math.max(1,m.seconds));
+    const tip=Math.round(m.fare*.35*pace*Math.max(0,1-m.rough));
+    cash+=m.fare+tip;end();document.dispatchEvent(new Event('ss-save'));
+    say('UBER · +'+(m.fare+tip)+' €',m.fare+' € Fahrpreis + '+tip+' € Trinkgeld · '+Math.ceil(m.seconds)+' s')
+  }
   function end(){
+    if(mission?.type==='uber'&&target===mission.pin){target=null;$('target').hidden=true}
     mission=null;wallet();city.updatePanel()
   }
   function arrest(charge,level){
@@ -9879,6 +9938,7 @@ const adventure=(()=>{
   }
   function progress(){
     if(!mission)return;
+    if(mission.type==='uber')return uberProgress();
     if(mission.type==='buggy')return kioskProgress();
     if(mission.type==='schaff')return gamePhone.business.progress();
     if(!mission.type){formAction();city.updatePanel();return}
@@ -10036,7 +10096,8 @@ const adventure=(()=>{
     entryComic(p,()=>store(p.name,menus[p.kind],p.kind==='pizza',false,p.kind==='hira'||p.kind==='forst'))
   }
   function hint(){
-    const el=$('actHint'),verb=pubRoom.verb();
+    const el=$('actHint'),uber=mission?.type==='uber'&&!pubRoom.inside&&Math.hypot(pos.x-mission.x,pos.y-mission.y)<=8.5;
+    const verb=uber&&driving?(mission.pickup?'Abholen':'Absetzen'):pubRoom.verb();
     setText($('touchAct'),verb);setText($('missionBtn'),'E · '+verb);
     if(!active||mapOpen||panel.open||city.wanted&&!city.searching||city.armed){el.hidden=true;return}
     const p=spot();
@@ -10045,11 +10106,12 @@ const adventure=(()=>{
     else if(city.searching&&!pubRoom.inside)t=customs.near()?'Limes Customs · Umlackieren':!driving&&interiors.has(p?.kind)?'Verstecken · '+p.name:'';
     else if(gamePhone.album.near()>=0)t='Goldene Sammelkarte einsammeln';
     else if(pubRoom.inside)t=pubRoom.prompt();
+    else if(uber)t=!driving?'Ins Auto steigen':Math.abs(carSpeed)>1?'Anhalten':mission.pickup?mission.guest+' abholen':mission.guest+' absetzen';
     else if(mission?.type==='buggy'){
-      if(Math.hypot(pos.x-mission.x,pos.y-mission.y)<(mission.pickup?10:6))t=mission.pickup?(!driving?'Mit Auto abholen':Math.abs(carSpeed)>1?'Anhalten':'Ware einladen'):driving?'Aussteigen':'Mit Ware zu Buggy'
+      if(Math.hypot(pos.x-mission.x,pos.y-mission.y)<=(mission.pickup?10:6))t=mission.pickup?(!driving?'Mit Auto abholen':Math.abs(carSpeed)>1?'Anhalten':mission.street+' · '+mission.cargo+' einladen'):driving?'Aussteigen':'Mit Ware zu Buggy'
     }
     else if(mission?.type==='schaff'){
-      if(Math.hypot(pos.x-mission.x,pos.y-mission.y)<=5)t=driving&&Math.abs(carSpeed)>1.4?'Anhalten':mission.pickup?'Bei '+mission.job.sender+' abholen':'An '+mission.job.recipient+' übergeben'
+      if(Math.hypot(pos.x-mission.x,pos.y-mission.y)<=5)t=driving&&Math.abs(carSpeed)>1.4?'Anhalten':mission.pickup?mission.job.cargo+' bei '+mission.job.sender+' abholen':mission.job.cargo+' an '+mission.job.recipient+' übergeben'
     }
     else if(mission&&Math.hypot(pos.x-mission.x,pos.y-mission.y)<(mission.type?8.5:6))t=mission.type==='taxi'?(mission.pickup?'Gast aufnehmen':'Gast absetzen'):mission.type==='pizza'?'Pizza abgeben':'Formular abgeben';
     else if(mission)t='';
@@ -10062,21 +10124,26 @@ const adventure=(()=>{
     else if(!driving&&derby.counter(pos))t=derby.counter(pos)+' · Bestellen';
     else if(!driving&&route3014.counter(pos))t=route3014.counter(pos)+' · Bestellen';
     else if(!(t=stickers.nearbyLabel())&&p&&!driving)t=p.kind==='kiosk'?'Schwalbacher Kiosk betreten':p.kind==='hira'?'Historisches Rathaus betreten':p.kind==='shell'?'Shell Select betreten':p.kind==='reise'?'Selected Travel betreten':p.kind==='pub'?'Zum Raben betreten':p.kind==='eiche'?'Kult Eiche betreten':p.kind==='kebap'?'City Kebap Haus betreten':p.name+(p.kind==='market'?' · Einkaufen':' · Bestellen');
+    const mobile=document.body.classList.contains('phoneUI');
+    if(mobile){
+      const host=$(t?'touchDeck':'hudNotices');
+      if(el.parentElement!==host)host.append(el)
+    }
     if(!t){
       const info=pubRoom.inside?pubRoom.ownStickerInfo():stickers.ownLabel();
       if(info){el.hidden=false;setText(el,info);return}
     }
-    el.hidden=!t;if(t)setText(el,(document.body.classList.contains('phoneUI')?verb+' · ':'E · ')+t)
+    el.hidden=!t;if(t)setText(el,(mobile?'':'E · ')+t)
   }
   function draw(){
     hint();gamePhone.dating.draw();
     if(!mission)return;
     const dx=mission.x-pos.x,dy=mission.y-pos.y,d=Math.hypot(dx,dy);
     if(mission.type==='schaff')gamePhone.business.draw();
-    const name=mission.type==='buggy'?(mission.pickup?'WARE HOLEN':'ZU BUGGY'):mission.type==='schaff'?(mission.pickup?'ABHOLEN':'BRINGEN'):mission.type==='taxi'?(mission.pickup?'ABHOLUNG':'TAXI'):mission.type==='pizza'?'LIEFERUNG':'FORMULAR 27B';
+    const name=mission.type==='uber'?(mission.pickup?'UBER · ABHOLEN':'UBER · ZIEL'):mission.type==='buggy'?(mission.pickup?'WARE HOLEN':'ZU BUGGY'):mission.type==='schaff'?(mission.pickup?'ABHOLEN':'BRINGEN'):mission.type==='taxi'?(mission.pickup?'ABHOLUNG':'TAXI'):mission.type==='pizza'?'LIEFERUNG':'FORMULAR 27B';
     setText($('missionHUD'),name+' · '+(mission.street?mission.street+' · ':'')+Math.round(d)+' m · '+cash+' €');
     const x=sx(mission.x),y=sy(mission.y);
-    if(mission.type==='taxi'&&mission.pickup&&city.people&&d<70)drawCitizen(c,x+zoom*.44,y,Math.max(11,zoom*1.41),mission.a,0,9,'#dc8442');
+    if((mission.type==='uber'||mission.type==='taxi'&&city.people)&&mission.pickup&&d<70)drawCitizen(c,x+zoom*.44,y,Math.max(11,zoom*1.41),mission.a,0,9,'#dc8442');
     if(d>10){
       c.save();c.translate(sx(pos.x),sy(pos.y));c.rotate(Math.atan2(dy,dx));c.translate(48,0);
       c.fillStyle='#ffcb54';c.strokeStyle='#322236';c.lineWidth=2;c.beginPath();c.moveTo(10,0);c.lineTo(-5,-6);c.lineTo(-2,0);c.lineTo(-5,6);c.closePath();c.fill();c.stroke();c.restore()
@@ -10118,7 +10185,10 @@ const adventure=(()=>{
     if(city.weapon)empty.lastChild.hidden=true;
   };
   $('handBag').onclick=$('vitals').onclick=bag;
-  $('bagBtn').onclick=bag;$('actHint').onclick=action;
+  $('bagBtn').onclick=bag;$('actHint').onclick=()=>{
+    if(mission?.type==='buggy'&&!mission.pickup&&driving&&!city.wanted&&Math.hypot(pos.x-mission.x,pos.y-mission.y)<=6)return toggleCar();
+    action()
+  };
   wallet();
   const travelOffice=selectedTravel({open,item,options,panel,info,inventory,shut});
   function protectedSite(b){
@@ -10132,7 +10202,7 @@ const adventure=(()=>{
     for(const entry of items)if(Array.isArray(entry)&&typeof entry[0]==='string'&&Number.isInteger(entry[1])&&entry[1]>0)inventory.set(entry[0],entry[1]);
     $('smoke').hidden=!inventory.has('Zigaretten');wallet()
   },hiraOrder,hiraCounter:()=>store('Hira',menus.hira,false,false,true),
-    kioskCounter,entryComic,shellCounter:()=>store('Shell Select',menus.market),travelOffice,endTaxi:end,draw,action,hint,arrest,bag,talkPeter,smoke,
+    uberOffers,acceptUber,uberPin,kioskCounter,entryComic,shellCounter:()=>store('Shell Select',menus.market),travelOffice,endTaxi:end,draw,action,hint,arrest,bag,talkPeter,smoke,
     kebapCounter,packTray,eatAtTable,get tray(){return tray},
     counter:marina=>store(pubRoom.eiche?'Kult Eiche':'Zum Raben',needs.drinks,false,marina),
     enrico:()=>rabenClub.cup.menu({open,panel,info,options,item,wallet,shut}),
@@ -10269,7 +10339,7 @@ const cityMap=(()=>{
       fc.strokeStyle=color;fc.lineWidth=2.5;fc.stroke();
       label(name,x,y-21,color,true)
     }
-    if(mission)flag(mission,'Auftrag','#ffbd5b');
+    if(mission&&(!mission.pin||target!==mission.pin))flag(mission,'Auftrag','#ffbd5b');
     if(target)flag(target,target.name,'#f1caff');
     fc.beginPath();fc.arc(here,there,6,0,Math.PI*2);fc.fillStyle='#fefefe';fc.fill();
     fc.strokeStyle='#8c19ff';fc.lineWidth=4;fc.stroke();
@@ -11539,24 +11609,24 @@ function createTownApps({page,open,close,restriction}){
     });
     button(estate,confirm?'Abbrechen':'Zurück',()=>confirm?detail(s):market())
   }
-  // Title, pickup, delivery, sender, recipient, comic, request, reply.
+  // Title, pickup, delivery, sender, recipient, comic, request, reply, cargo.
   const offers=[
-    ['Die digitale Akte','3288024708','hira','Frau Heft','Herr Schmitt','form','Bring die ausgedruckte Digitalstrategie ins historische Rathaus. Bitte nicht knicken, der QR-Code ist auf Seite 83.','Super. Jetzt scanne ich das Ganze wieder ein.'],
-    ['Auswärtsbier','raben','eiche','Marina','Diana','Bier','Diana braucht den Leergutschlüssel. Hängt am Flaschenöffner. Der hängt an der Kiste. Nimm die Kiste mit.','Den Schlüssel hab ich. Jetzt fehlt nur noch das Leergut.'],
-    ['Die Mietpreisbremse','kiosk','city','Buggy','Mehmet','bag','Bei mir liegt ein Paket für Mehmet. Aufschrift „Mietpreisbremse“. Ist erstaunlich leicht.','Nur die Bedienungsanleitung? Die Bremse kommt bestimmt nach.'],
-    ['Haushaltsloch','hira','eingang','Frau Kasse','Bademeister Uwe','activities','Bring das Flickzeug zum Naturbad. Im Haushalt ist schon wieder ein Loch.','Hervorragend. Fürs Becken nehmen wir dann den Nachtragshaushalt.'],
-    ['Schiri in Not','sport','kiosk','Trainer Rudi','Bagira','clubs','Bring die defekte Pfeife zur Retoure. Sie funktioniert nur bei Fouls vom Gegner.','Laut Hersteller ist das die Heimspiel-Edition.'],
-    ['Kalte Koalition','2648195877','10902199332','Gina','Jimmy','food','Drei Kugeln Eis zu Jimmy. Jede Sorte will ganz oben sitzen.','Eine stabile Mehrheit aus Vanille und Schoko. Zitrone ist ausgetreten.'],
-    ['Wende beim Verkehr','shell','petro','Manni','Petro','car','Die neue Radwegplanung muss zu Petro. Er hat als Einziger einen Tisch für den ganzen Plan.','Die Strecke endet mitten in meiner Küche. Immerhin gibt es hier Parkplätze.'],
-    ['Sondersitzung','petro','forst','Petro','Frau Vorsitz','pizza','Die Pizza zur Sitzung der AG „Kürzere Sitzungen“ muss los. Die sitzen schon seit gestern.','Perfekt. Über die Verteilung stimmen wir nach der Mittagspause ab.'],
-    ['Einmal danke sagen','1826656523','raben','Lilli','Marina','marina','Bring Marina diesen Strauß vom Stammtisch. Bitte sag ihr, wir kommen heute wirklich nur auf eins.','Die meinen ein Fass, oder?'],
-    ['Transparenzoffensive','8192269604','197504738','Toni','Frau Klar','bag','Bring die Milchglasfolie zur Bürgersprechstunde am REWE.','Endlich kann der Ausschuss für Transparenz ungestört arbeiten.']
+    ['Die digitale Akte','3288024708','hira','Frau Heft','Herr Schmitt','form','Bring die ausgedruckte Digitalstrategie ins historische Rathaus. Bitte nicht knicken, der QR-Code ist auf Seite 83.','Super. Jetzt scanne ich das Ganze wieder ein.','Akte'],
+    ['Auswärtsbier','raben','eiche','Marina','Diana','Bier','Diana braucht den Leergutschlüssel. Hängt am Flaschenöffner. Der hängt an der Kiste. Nimm die Kiste mit.','Den Schlüssel hab ich. Jetzt fehlt nur noch das Leergut.','Bierkiste'],
+    ['Die Mietpreisbremse','kiosk','city','Buggy','Mehmet','bag','Bei mir liegt ein Paket für Mehmet. Aufschrift „Mietpreisbremse“. Ist erstaunlich leicht.','Nur die Bedienungsanleitung? Die Bremse kommt bestimmt nach.','Paket'],
+    ['Haushaltsloch','hira','eingang','Frau Kasse','Bademeister Uwe','activities','Bring das Flickzeug zum Naturbad. Im Haushalt ist schon wieder ein Loch.','Hervorragend. Fürs Becken nehmen wir dann den Nachtragshaushalt.','Flickzeug'],
+    ['Schiri in Not','sport','kiosk','Trainer Rudi','Bagira','clubs','Bring die defekte Pfeife zur Retoure. Sie funktioniert nur bei Fouls vom Gegner.','Laut Hersteller ist das die Heimspiel-Edition.','Pfeife'],
+    ['Kalte Koalition','2648195877','10902199332','Gina','Jimmy','food','Drei Kugeln Eis zu Jimmy. Jede Sorte will ganz oben sitzen.','Eine stabile Mehrheit aus Vanille und Schoko. Zitrone ist ausgetreten.','Eis'],
+    ['Wende beim Verkehr','shell','petro','Manni','Petro','car','Die neue Radwegplanung muss zu Petro. Er hat als Einziger einen Tisch für den ganzen Plan.','Die Strecke endet mitten in meiner Küche. Immerhin gibt es hier Parkplätze.','Radwegplan'],
+    ['Sondersitzung','petro','forst','Petro','Frau Vorsitz','pizza','Die Pizza zur Sitzung der AG „Kürzere Sitzungen“ muss los. Die sitzen schon seit gestern.','Perfekt. Über die Verteilung stimmen wir nach der Mittagspause ab.','Pizza'],
+    ['Einmal danke sagen','1826656523','raben','Lilli','Marina','marina','Bring Marina diesen Strauß vom Stammtisch. Bitte sag ihr, wir kommen heute wirklich nur auf eins.','Die meinen ein Fass, oder?','Blumenstrauß'],
+    ['Transparenzoffensive','8192269604','197504738','Toni','Frau Klar','bag','Bring die Milchglasfolie zur Bürgersprechstunde am REWE.','Endlich kann der Ausschuss für Transparenz ungestört arbeiten.','Milchglasfolie']
   ].filter(j=>sites.has(j[1])&&sites.has(j[2]));
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   function offer(row){
-    const [title,from,to,sender,recipient,art,request,reply]=row;
+    const [title,from,to,sender,recipient,art,request,reply,cargo]=row;
     const a=stopAt(from),b=stopAt(to),meters=Math.round(distance(a,b));
-    return {title,a,b,sender,recipient,art,request,reply,meters,pay:15+Math.round(meters/24)}
+    return {title,a,b,sender,recipient,art,request,reply,cargo,meters,pay:15+Math.round(meters/24)}
   }
   function jobList(){
     if(mission?.type==='schaff')return chat(mission.job);
@@ -11784,7 +11854,7 @@ function createAlbum(page){
 }
 
 
-// In-game phone. All rides use local destinations. No network, fare or account.
+// In-game phone. Fast travel and passenger jobs both work offline.
 // Outfit colours are independent of the player's club and sticker ownership.
 const fanOutfit=(()=>{
   const colors=new Map([
@@ -11819,6 +11889,7 @@ const gamePhone=(()=>{
       'Ziehe das runde Steuerfeld zum Laufen. Am Rand sprintest du. Am PC nutzt du WASD oder die Pfeiltasten und hältst zum Sprinten die Umschalttaste.',
       'Geh dicht an einen Eingang, eine Person oder einen Automaten. Tippe auf „Aktion“ oder drücke E. Der Hinweis im Bild zeigt dir, was „Aktion“ gerade macht.'],
     ['Uber und Stadtkarte',
+      'Über Fahrgast suchen findest du drei Aufträge. Der Festpreis steigt mit der Luftlinie zwischen Abholung und Ziel. Mit jedem Auto möglich. An beiden Markierungen anhalten und Aktion drücken. Zügiges Fahren ohne Unfälle, harte Bremsungen oder schnelle Kurven bringt bis zu 35 % Trinkgeld.',
       'In Uber bringt dich ein Tipp kostenlos vor den gewählten Laden. Du kommst zu Fuß an. Dein Auto steht in der Nähe. Aktive Aufträge und Fahndungen sperren die Schnellreise.',
       'Öffne „Karte“ mit M oder tippe auf die Minikarte. Ziehe zum Verschieben und zoome mit zwei Fingern, dem Mausrad oder + und −. „Ich“, „Ziel“ und „Alle“ ändern den Ausschnitt.',
       'Suche einen Ort oder eine Straße oder tippe direkt auf die Karte. Neonlila zeigt die Luftlinie zu deinem Ziel. Erst „Zum Ziel reisen“ versetzt dich dorthin. Nach der Schnellreise verschwindet die Markierung automatisch.'],
@@ -11886,6 +11957,52 @@ const gamePhone=(()=>{
   $('rides').before(rideFilter);
   const rideSearch=document.createElement('input');rideSearch.placeholder='Gebäude oder Aktivität suchen …';
   rideSearch.type='search';rideSearch.onkeydown=e=>e.stopPropagation();rideFilter.before(rideSearch);
+  const rideMode=document.createElement('div'),rideJobs=document.createElement('div');
+  rideMode.id='rideMode';rideJobs.id='rideJobs';
+  rideMode.innerHTML='<button>Schnellreise</button><button>Fahrgast suchen</button>';
+  const [travelMode,driverMode]=rideMode.children;
+  $('rideNote').before(rideMode);$('rides').after(rideJobs);
+  let offers=null;
+  function showRides(driver){
+    const note=$('rideNote'),reason=restriction();
+    $('ridePage').querySelector('h2').textContent=driver?'Fahraufträge':'Wohin geht’s?';
+    travelMode.setAttribute('aria-pressed',String(!driver));
+    driverMode.setAttribute('aria-pressed',String(driver));
+    for(const el of [rideFilter,rideSearch,$('rides')])el.hidden=driver;
+    rideJobs.hidden=!driver;rideJobs.replaceChildren();$('phoneScroll').scrollTop=0;
+    note.classList.toggle('locked',!!reason&&!(driver&&mission?.type==='uber'));
+    if(!driver){
+      note.textContent=reason||(pubRoom.inside?'Bei der Fahrt verlässt du das Gebäude. Dein Glas bleibt hier.':'Wähle ein Ziel. Du kommst zu Fuß am Eingang an.');
+      renderRides();return
+    }
+    if(mission?.type==='uber'){
+      const m=mission;
+      note.textContent=m.guest+' · '+m.fare+' € plus Trinkgeld · '+(m.pickup?'Abholung':'Ziel')+' in der '+m.street+'. Halte an und drücke Aktion.';
+      const b=document.createElement('button');b.textContent='Wegpunkt erneut setzen';
+      b.onclick=()=>{close();adventure.uberPin()};rideJobs.append(b);return
+    }
+    if(reason){note.textContent=reason;return}
+    note.textContent='Fahr mit einem Auto zur Abholung. Halte an beiden Punkten an und drücke Aktion. Eine zügige, ruhige Fahrt bringt bis zu 35 % Trinkgeld.';
+    offers??=adventure.uberOffers();
+    if(!offers.length){note.textContent='Hier ist gerade keine Fahrt verfügbar. Öffne Uber an einer anderen Straße erneut.';return}
+    for(const job of offers){
+      const card=document.createElement('article');
+      card.innerHTML='<strong></strong><b></b><small></small><div></div><div></div><button>Auftrag annehmen</button>';
+      card.querySelector('strong').textContent=job.fare+' €';
+      card.querySelector('b').textContent=job.guest;
+      card.querySelector('small').textContent=job.dest.d+' m Luftlinie · plus Trinkgeld';
+      const [from,to]=card.querySelectorAll('div');
+      from.textContent='Abholung · '+job.street+' ('+job.d+' m)';
+      to.textContent='Ziel · '+job.dest.street;
+      card.querySelector('button').onclick=()=>{
+        if(!dialog.open||restriction())return;
+        close();if(pubRoom.inside)pubRoom.exit();
+        city.disarm();adventure.acceptUber(job);offers=null
+      };
+      rideJobs.append(card)
+    }
+  }
+  travelMode.onclick=()=>showRides(false);driverMode.onclick=()=>showRides(true);
   function ride(id,p){
     if(!dialog.open||restriction()||adventure.panel||mapOpen)return;
     const site=placesArt.entries.get(id);
@@ -12179,7 +12296,7 @@ const gamePhone=(()=>{
     updateStickerTab();renderJobs();page();dialog.showModal();rideTab.focus({preventScroll:true})
   }
   show.onclick=open;
-  rideTab.onclick=()=>{renderRides();page('ridePage')};helpTab.onclick=()=>page('phoneGuide');
+  rideTab.onclick=()=>{offers=null;page('ridePage');showRides(mission?.type==='uber')};helpTab.onclick=()=>page('phoneGuide');
   $('jobTab').onclick=()=>page('jobPage');$('phoneBack').onclick=()=>page();
   $('phoneClose').onclick=close;
   dialog.oncancel=e=>{e.preventDefault();if(settings.open)finishSettings();else if($('phoneApps').hidden)page();else close()};
@@ -13534,6 +13651,9 @@ const controls=(()=>{
   }
   const releases={
     '22.12.2026':[
+      ['Aktionen','Tippe am Ziel auf die neonlila Aktion direkt über der Handy-Steuerung.'],
+      ['Uber','Fahrgast suchen zeigt drei Aufträge. Hol den Gast mit dem Auto ab und fahr zügig und unfallfrei für mehr Trinkgeld.'],
+      ['Zielpunkt','Beim Herauszoomen zeigt dir ein Tipp auf ein Symbol zuerst den Ortsnamen. Erst mit Ja setzt du das Ziel.'],
       ['Zuhause','Schrauberhaus mit Vereinsfahne, Garten und begehbarer Neongarage. Geh zum geparkten Auto, um es auszuparken.'],
       ['Startorte','Im Startmenü siehst du die Gebäude aus der Spielwelt als Comic.']],
     '21.12.2026':[
@@ -13828,7 +13948,7 @@ const controls=(()=>{
     $('touchCar').textContent=driving?'Aussteigen':'Einsteigen';
     $('touchMap').textContent=mode==='pub'?'Plan':'Karte';
   }
-  return {sync,init,skipGuide(){introduced=true},renderNews:mainMenu.renderNews,get paused(){return tutorial.open||gamePhone.visible||menu.open||!splash.hidden}}
+  return {sync,init,skipGuide(){introduced=true},renderNews:mainMenu.renderNews,get paused(){return $('confirmPin')?.open||tutorial.open||gamePhone.visible||menu.open||!splash.hidden}}
 })();
 
 
@@ -13955,7 +14075,7 @@ function draw(){
  if(!driving)needs.smokeArt(sx(pos.x),sy(pos.y),Math.max(12,zoom*1.52),angle);
 
  city.air();
- if(target){
+ if(target&&mission?.type!=='uber'){
    const dx=target.x-pos.x,dy=target.y-pos.y;
    if(Math.hypot(dx,dy)>2){
      c.save();c.translate(sx(pos.x),sy(pos.y));c.rotate(Math.atan2(dy,dx));
@@ -14109,6 +14229,20 @@ const viewPan=(()=>{
     }
     c.restore()
   }
+  const confirmPin=document.createElement('dialog');
+  confirmPin.id='confirmPin';confirmPin.setAttribute('aria-labelledby','pinQuestion');
+  confirmPin.innerHTML='<h2 id="pinQuestion">Zielpunkt setzen?</h2><p></p><button autofocus>Nein</button><button>Ja</button>';
+  document.body.append(confirmPin);
+  const [no,yes]=confirmPin.querySelectorAll('button');
+  no.onclick=()=>confirmPin.close();
+  confirmPin.onkeydown=e=>e.stopPropagation();
+  function askPin(p){
+    if(confirmPin.open)return;
+    keys.clear();city.unhold();
+    confirmPin.querySelector('p').textContent=p[0];
+    yes.onclick=()=>{confirmPin.close();setTarget(p)};
+    confirmPin.showModal()
+  }
   function hitPin(e){
     if(!overview()||!allowed())return null;
     const b=game.getBoundingClientRect(),u=(e.clientX-b.left)*W/b.width,v=(e.clientY-b.top)*H/b.height;
@@ -14117,7 +14251,7 @@ const viewPan=(()=>{
   game.addEventListener('pointerdown',e=>{
     if(e.pointerType==='touch'||e.button!==0)return;
     const p=hitPin(e);
-    if(p){e.stopImmediatePropagation();setTarget(p)}
+    if(p)e.stopImmediatePropagation()
   },true);
   function cancel(){
     clearTimeout(shot);shot=0;picked=null;fingers.clear();start=null;drag=false;city.unhold()
@@ -14166,13 +14300,19 @@ const viewPan=(()=>{
   });
   function end(e){
     if(!fingers.has(e.pointerId))return;
-    if(picked&&!drag&&e.type==='pointerup'&&allowed()&&Math.hypot(e.clientX-start.x,e.clientY-start.y)<8)setTarget(picked);
+    if(picked&&!drag&&e.type==='pointerup'&&allowed()&&Math.hypot(e.clientX-start.x,e.clientY-start.y)<8)askPin(picked);
     if(shot&&e.type==='pointerup'){clearTimeout(shot);fire(e)}
     fingers.delete(e.pointerId);
     if(!fingers.size)cancel();else start=sample()
   }
   for(const name of ['pointerup','pointercancel','lostpointercapture'])game.addEventListener(name,end);
   addEventListener('blur',cancel);document.addEventListener('visibilitychange',cancel);
+  game.addEventListener('click',e=>{
+    if(!overview())return;
+    e.stopImmediatePropagation();
+    if(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents)return;
+    const p=hitPin(e);if(p)askPin(p)
+  },true);
   return {reset,drawPins,follow(dt){
     const t=drag?1:Math.min(1,dt*12);
     cam.x+=(pos.x+x-cam.x)*t;cam.y+=(pos.y+y-cam.y)*t
