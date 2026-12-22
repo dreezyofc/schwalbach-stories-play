@@ -3368,8 +3368,88 @@ let mission=null,cash=50,comicUntil=0;
 let godMode=false;
 const gameCost=amount=>godMode?0:amount;
 function say(title,msg){let el=$('comic');el.replaceChildren();let b=document.createElement('b');b.textContent=title+' — ';el.append(b,document.createTextNode(msg));el.hidden=false;comicUntil=performance.now()+8000}
-function formAction(){if(!active||mapOpen)return;if(!mission){let point=null,best=Infinity;let v=visible(pos.x-135,pos.y-135,pos.x+135,pos.y+135);for(let r of v.r){if(r[7]||r[9]||r[10]!==0||r[6])continue;for(let i=1;i<r[0].length;i++){let a=r[0][i-1],b=r[0][i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let t=.15;t<.9;t+=Math.min(.5,8/(len||1))){let x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,d=Math.hypot(x-pos.x,y-pos.y);if(d>60&&d<125&&Math.abs(d-90)<best&&!blocked(x,y)){best=Math.abs(d-90);point={x,y}}}}}if(!point){say('AMT FÜR ALLES','Hier ist leider kein Platz für einen weiteren Vorgang. Geh ein paar Meter weiter.');return}mission=point;$('missionHUD').textContent='FORMULAR 27B · '+cash+' €';say('AMT FÜR ALLES (FIKTIV)','Bring Formular 27B zum gelben Punkt. Es bestätigt, dass du das Formular beantragen darfst. Belohnung: 25 € in Spielgeld.');return}if(Math.hypot(pos.x-mission.x,pos.y-mission.y)<6){cash+=25;mission=null;adventure.wallet();say('AMT FÜR ALLES (FIKTIV)','Ausgezeichnet. Das Formular ist eingegangen. Für die Bearbeitung fehlt nur noch das Formular über den Eingang. +25 €');}else say('FORMULAR 27B','Noch '+Math.round(Math.hypot(pos.x-mission.x,pos.y-mission.y))+' m Luftlinie. Am gelben Punkt E drücken.')}
+function formAction(){if(!active||mapOpen)return;if(!mission){let point=null,best=Infinity;let v=visible(pos.x-135,pos.y-135,pos.x+135,pos.y+135);for(let r of v.r){if(r[7]||r[9]||r[10]!==0||r[6])continue;for(let i=1;i<r[0].length;i++){let a=r[0][i-1],b=r[0][i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let t=.15;t<.9;t+=Math.min(.5,8/(len||1))){let x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,d=Math.hypot(x-pos.x,y-pos.y);if(d>60&&d<125&&Math.abs(d-90)<best&&!blocked(x,y)){best=Math.abs(d-90);point={x,y}}}}}if(!point){say('AMT FÜR ALLES','Hier ist leider kein Platz für einen weiteren Vorgang. Geh ein paar Meter weiter.');return}mission=point;$('missionHUD').textContent='FORMULAR 27B · '+cash+' €';say('AMT FÜR ALLES (FIKTIV)','Bring Formular 27B zum gelben Punkt. Es bestätigt, dass du das Formular beantragen darfst. Belohnung: 25 € in Spielgeld.');return}if(Math.hypot(pos.x-mission.x,pos.y-mission.y)<6){paybach.book(25,'Amt für alles · Formular 27B');mission=null;adventure.wallet();say('AMT FÜR ALLES (FIKTIV)','Ausgezeichnet. Das Formular ist eingegangen. Für die Bearbeitung fehlt nur noch das Formular über den Eingang. +25 €');}else say('FORMULAR 27B','Noch '+Math.round(Math.hypot(pos.x-mission.x,pos.y-mission.y))+' m Luftlinie. Am gelben Punkt E drücken.')}
 function drawMission(){if(comicUntil&&performance.now()>comicUntil){$('comic').hidden=true;comicUntil=0}if(!mission)return;let x=sx(mission.x),y=sy(mission.y),d=Math.hypot(mission.x-pos.x,mission.y-pos.y);x=Math.max(26,Math.min(W-26,x));y=Math.max(100,Math.min(H-100,y));c.save();c.translate(x,y);c.rotate(Math.PI/4);c.fillStyle='#edbd57';c.strokeStyle='#30231d';c.lineWidth=3;c.fillRect(-9,-9,18,18);c.strokeRect(-9,-9,18,18);c.restore();c.fillStyle='#251e1a';c.font='900 11px system-ui';c.textAlign='center';c.fillText('!',x,y+4)}
+
+
+// Game money only. Store integer cents and the booking date in each save.
+const paybach=(()=>{
+  let entries=[],opening=0,carried=false;
+  const euro=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'});
+  const date=new Intl.DateTimeFormat('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  const format=n=>euro.format(n/100);
+  function restore(s){
+    cash=s?.cash??50;
+    const bank=s?.paybach;
+    entries=Array.isArray(bank?.entries)?bank.entries.slice():[];
+    opening=bank?.opening??Math.round(cash*100);
+    carried=bank?bank.carried:!!s
+  }
+  function book(amount,title){
+    const cents=Math.round(amount*100);
+    if(!cents||!Number.isSafeInteger(cents))return;
+    cash=(Math.round(cash*100)+cents)/100;
+    entries.push([Date.now(),cents,title])
+  }
+  function install(page){
+    const button=document.createElement('button'),view=document.createElement('section');
+    button.id='paybachTab';button.type='button';
+    button.innerHTML='<b><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#fff3ef" d="M12 51 21 9h20C61 9 56 39 36 39H26l-3 12ZM28 29h9c7 0 10-10 3-10h-10Z" fill-rule="evenodd"/><path d="M32 46h13v-6l12 9-16 9 2-6H30Z" fill="#6ffff0"/></svg></b>Paybach';
+    view.id='paybach';view.hidden=true;
+    $('phoneApps').append(button);$('phoneScroll').append(view);
+    view.innerHTML='<div class="pbCard"><b>Paybach</b><small>Spielkonto</small><span>Kontostand</span><strong></strong><div><span>Eingänge<output></output></span><span>Ausgänge<output></output></span></div></div><nav aria-label="Umsätze filtern"></nav><div class="pbRows"></div><button class="pbMore">Ältere Buchungen</button>';
+    const card=view.firstElementChild,nav=view.querySelector('nav'),list=view.querySelector('.pbRows'),more=view.lastElementChild;
+    const [income,outgo]=card.querySelectorAll('output');
+    let filter=0,index=0,balance=0;
+    function next(){
+      let added=0;
+      while(index>=0&&added<30){
+        const [time,cents,title]=entries[index--],after=balance;
+        balance-=cents;
+        if(filter&&Math.sign(cents)!==filter)continue;
+        const row=document.createElement('article');
+        row.innerHTML='<i></i><b></b><strong></strong><small></small><small></small>';
+        const [arrow,label,sum,when,remaining]=row.children;
+        row.className=cents>0?'credit':'debit';
+        arrow.textContent=cents>0?'↙':'↗';label.textContent=title;
+        sum.textContent=(cents>0?'+':'')+format(cents);
+        when.textContent=date.format(time);remaining.textContent='Saldo '+format(after);
+        list.append(row);added++
+      }
+      more.hidden=index<0;
+      if(index<0){
+        if(!list.children.length){
+          const empty=document.createElement('p');
+          empty.textContent=filter>0?'Noch keine Eingänge.':filter<0?'Noch keine Ausgänge.':'Noch keine Buchungen.';
+          list.append(empty)
+        }
+        if(!filter){
+          const base=document.createElement('p');
+          base.textContent=(carried?'Übernommener Kontostand':'Startguthaben')+' · '+format(opening);
+          list.append(base)
+        }
+      }
+    }
+    function select(value){
+      filter=value;index=entries.length-1;balance=Math.round(cash*100);
+      for(const b of nav.children)b.setAttribute('aria-pressed',String(Number(b.value)===value));
+      list.replaceChildren();next();$('phoneScroll').scrollTop=0
+    }
+    for(const [text,value] of [['Alle',0],['Eingänge',1],['Ausgänge',-1]]){
+      const b=document.createElement('button');b.type='button';b.textContent=text;b.value=value;
+      b.onclick=()=>select(filter===value?0:value);nav.append(b)
+    }
+    more.onclick=next;
+    button.onclick=()=>{
+      let plus=0,minus=0;
+      for(const [,n] of entries)if(n>0)plus+=n;else minus-=n;
+      card.querySelector('strong').textContent=format(Math.round(cash*100));
+      income.textContent=format(plus);outgo.textContent=format(minus);
+      page(view.id);select(0)
+    }
+  }
+  return {book,restore,install,state:()=>({entries,opening,carried})}
+})();
 
 
 // Am Brater: local axes follow the footpath. All dimensions outside are metres.
@@ -3409,7 +3489,7 @@ const playerHome=(()=>{
         open('HAUS AUSBAUEN',title,desc);
         item(cash<price?'Dir fehlen '+(price-cash)+' €':'Jetzt einbauen',price+' €',cash<price?null:()=>{
           if(has(id)||cash<price)return;
-          cash-=price;built.add(id);furnish();pubRoom.refreshHome();adventure.wallet();save();shut();
+          paybach.book(-price,'Hausausbau · '+title);built.add(id);furnish();pubRoom.refreshHome();adventure.wallet();save();shut();
           say('ZUHAUSE',title+' fertig · '+built.size+'/'+upgrades.length)
         });
         item('Andere Ausbauten','‹',()=>renovate({open,item,shut}))
@@ -4015,7 +4095,7 @@ const nine=(()=>{
                 write()
               }
               if(game.done&&game.champion===me&&record.prize!==game.id){
-                record.prize=game.id;write();cash+=prize;wallet();document.dispatchEvent(new Event('ss-save'))
+                record.prize=game.id;write();paybach.book(prize,'9-Meter-Turnier · Preisgeld');wallet();document.dispatchEvent(new Event('ss-save'))
               }
             }
             if(!valid())return;
@@ -4997,7 +5077,7 @@ const knarre24=(()=>{
         b.disabled=mine||cash<gameCost(w.price);
         b.onclick=()=>{
           if(owned.has(w.id)||cash<gameCost(w.price))return;
-          owned.add(w.id);cash-=gameCost(w.price);adventure.wallet();$('phoneMoney').textContent=cash+' €';
+          owned.add(w.id);paybach.book(-gameCost(w.price),'Knarre24 · '+w.name);adventure.wallet();$('phoneMoney').textContent=cash+' €';
           document.dispatchEvent(new Event('ss-save'));render()
         }
       }
@@ -5784,7 +5864,7 @@ const auto24=(()=>{
     trips[m.id]=(trips[m.id]||0)+1;ride(o);
     if(first){
       const n=count(),reward=m.group<5&&!paid.has(n)?milestones[n]:0;
-      if(reward){paid.add(n);cash+=reward;adventure.wallet()}
+      if(reward){paid.add(n);paybach.book(reward,'Auto24 · Sammelbonus');adventure.wallet()}
       const toast=$('autoFound');
       toast.replaceChildren(art(m,true));
       el(toast,'strong',m.name);
@@ -6282,7 +6362,7 @@ const customs=(()=>{
     });
     if(row?.kit[5]&&charges(row)<capacity[row.kit[5]])button(left,'N₂O '+charges(row)+'/'+capacity[row.kit[5]]+' · +1 für '+gameCost(10)+' €',()=>{
       if(cash<gameCost(10)){dlg.querySelector('output').textContent='Guthaben reicht nicht.';return}
-      cash-=gameCost(10);row.charges=charges(row)+1;adventure.wallet();saveKit();refresh()
+      paybach.book(-gameCost(10),'Limes Customs · Nitro');row.charges=charges(row)+1;adventure.wallet();saveKit();refresh()
     })
   }
   const colorOf=o=>paint[setup(o)[4]]||o.color||fleet.cars[auto24.get(o.model).id][4];
@@ -6344,7 +6424,7 @@ const customs=(()=>{
     const old=owned.get(car.garageId);
     owned.set(car.garageId,{charges:before[5]===draft[5]?charges(old):capacity[draft[5]],dark:before[6]===draft[6]&&old?.dark,garageId:car.garageId,model:car.model,color:car.color,kit:draft.slice()});
     if(draft[4]&&draft[4]!==before[4])city.respray();
-    cash-=price;adventure.wallet();before=setup(car);auto24.ride(car);updateSpeedometer();
+    paybach.book(-price,'Limes Customs · Tuning');adventure.wallet();before=setup(car);auto24.ride(car);updateSpeedometer();
     document.dispatchEvent(new Event('ss-save'));refresh();
     dlg.querySelector('output').textContent='Eingebaut! Autohaus · #'+car.garageId
   }
@@ -8296,7 +8376,7 @@ function createRabenCup({score,enricoAim,start}){
     const field=rounds[rounds.length-1].map(m=>m.winner);
     if(field.length>1)return advance(field);
     winner=field[0];current=null;
-    if(winner===home){cash+=pot;ui.wallet();document.dispatchEvent(new Event('ss-save'))}
+    if(winner===home){paybach.book(pot,'Dartturnier · Preisgeld');ui.wallet();document.dispatchEvent(new Event('ss-save'))}
   }
   function join(){
     if(current||cash<gameCost(10))return;
@@ -8308,7 +8388,7 @@ function createRabenCup({score,enricoAim,start}){
     for(let i=7;i>0;i--){
       const k=Math.floor(Math.random()*(i+1));[field[k],field[i]]=[field[i],field[k]]
     }
-    cash-=gameCost(10);ui.wallet();document.dispatchEvent(new Event('ss-save'));
+    paybach.book(-gameCost(10),'Dartturnier · Startgeld');ui.wallet();document.dispatchEvent(new Event('ss-save'));
     rounds=[];winner='';advance(field);party=true;pubRoom.cupMusic();explain()
   }
   let explainUntil=0;
@@ -8625,14 +8705,14 @@ const rabenClub=(()=>{
       const result=Array.from({length:3},()=>Math.floor(Math.random()*symbols.length));
       const count=new Set(result).size;
       const multiple=count===1?(result[0]===0?14:8):count===2?2:0;
-      cash-=gameCost(stake);wallet();if(!oak)gamePhone.finishJob('slots');
+      paybach.book(-gameCost(stake),oak?'Eichen-Trio · Einsatz':'Raben-Trio · Einsatz');wallet();if(!oak)gamePhone.finishJob('slots');
       spin={bet:stake,result,multiple,from:positions.slice(),elapsed:0};
       status.textContent='Einsatz  ·  '+stake+' €';sync()
     }
     function settle(){
       if(!spin)return;
       const {bet,result,multiple}=spin;spin=null;
-      cash+=bet*multiple;wallet();
+      paybach.book(bet*multiple,oak?'Eichen-Trio · Gewinn':'Raben-Trio · Gewinn');wallet();
       positions.splice(0,3,...result);
       status.textContent=multiple?(multiple===14?jackpot+'!':multiple===8?'Dreier!':'Paar!')+
         '  '+(bet*multiple)+' € ausgezahlt  ·  +'+(bet*(multiple-1))+' €':'Kein Treffer  ·  −'+bet+' €';
@@ -9211,7 +9291,7 @@ const oakQuiz=(()=>{
   }
   function finish(win,msg){
     if(ended)return;
-    ended=true;stop();stats.total+=win;cash+=win;adventure.wallet();
+    ended=true;stop();stats.total+=win;paybach.book(win,'Quizabend · Gewinn');adventure.wallet();
     if(n===8){stats.wins++;play('jackpot');play('pub')}
     save();render(msg+' · +'+win+' €')
   }
@@ -10829,13 +10909,13 @@ Um 19:14 Uhr bittet dich die Kapelle um einen letzten Wunsch.|Zugabe rufen|Der A
     picture(options,d);
     if(cash>=gameCost(d.price))item('Verbindlich buchen',gameCost(d.price)+' €',()=>{
       if(cash<gameCost(d.price)||!panel.open)return;
-      cash-=gameCost(d.price);
+      paybach.book(-gameCost(d.price),'Selected Travel · '+d.name);
       const first=!passport.has(d);
       passport.set(d,d.gift);
       needs.consume('Reisemenü',1,true);needs.consume('Wasser',2.5);
       if(d.id===1)inventory.set('Apfelwein',(inventory.get('Apfelwein')||0)+1);
       const bonus=first&&passport.size===12;
-      if(bonus)cash+=50;
+      if(bonus)paybach.book(50,'Selected Travel · Reisepass voll');
       page(d.name,d.question);picture(options,d);
       for(const [choice,answer] of d.choices)item(choice,'→',()=>{
         page('Zurück in Schwalbach',answer);
@@ -11019,7 +11099,7 @@ const retail=(()=>{
   const free=()=>capacity()+(cart.has(20)?30:0)-used()-load();
   function checkout(){
     if(!ui.panel.open||!cart.size||free()<0||Math.round(cash*100)<total())return;
-    const cost=total();cash=(Math.round(cash*100)-cost)/100;
+    const cost=total();paybach.book(-cost/100,shop.name+' · Einkauf');
     for(const [i,n] of cart)add(key(i),i===27?10*n:n);
     cart.clear();$('smoke').hidden=!count('Zigaretten');ui.shut();save();sound('pay');
     say(shop.name,'Bezahlt · '+euro(cost)+' · Einkauf in der Tasche.')
@@ -11152,7 +11232,7 @@ const retail=(()=>{
       }
       ids.forEach(i=>add(key(i),-1));add(name,1);discovered.add(j);
       const won=!award&&discovered.size===recipes.length;
-      if(won){award=true;cash=Math.round(cash*100+10000)/100;ui.wallet()}
+      if(won){award=true;paybach.book(100,'Chefkoch · Sternekoch');ui.wallet()}
       save();sound('pay');
       const message=won?'Sternekoch vom Taunus · +100 €':discovered.size+'/15 Gerichten freigeschaltet';
       if(!show){say(name,message);return}
@@ -11360,9 +11440,9 @@ const adventure=(()=>{
     if(cash<cost){info.textContent='Dir fehlen '+(cost-cash)+' €.';return}
     if(pubRoom.inside&&!pubRoom.shell&&!pubRoom.kiosk&&needs.isDrink(name)){
       if(pubRoom.holding){info.textContent='Trink erst aus oder stell dein Glas ab.';return}
-      cash-=cost;shut();pubRoom.pour(name);return
+      paybach.book(-cost,name+' · Getränk');shut();pubRoom.pour(name);return
     }
-    cash-=cost;wallet();
+    paybach.book(-cost,'Einkauf · '+name);wallet();
     if(serve){
       needs.consume(name);
       info.textContent=name+(needs.isDrink(name)?' getrunken.':' gegessen.')+' · '+cash+' € übrig.';
@@ -11439,7 +11519,7 @@ const adventure=(()=>{
       if(cart.length){
         item(total>cash?'Nicht genug Geld':'Bestellung aufgeben',total+' €',total>cash?null:()=>{
           if(!panel.open||cash<total||tray.length)return;
-          cash-=total;tray.push(...cart.map(r=>r[0]));shut();deliver()
+          paybach.book(-total,'Historisches Rathaus · Bestellung');tray.push(...cart.map(r=>r[0]));shut();deliver()
         },'special');
         item('Letzte Auswahl entfernen','−',()=>{cart.pop();menu()},'subtle')
       }
@@ -11477,7 +11557,7 @@ const adventure=(()=>{
       kebapFrame(here?'Hier essen':'Zum Mitnehmen',names.join(' + ')+' · „Das macht '+total+' €. Passt das so?“',names.slice(-2));
       if(total<=cash)item('Bezahlen',total+' €',()=>{
         if(paid||cash<total)return;
-        paid=true;cash-=total;tray.push(...names);
+        paid=true;paybach.book(-total,'City Kebap Haus · Bestellung');tray.push(...names);
         if(!here)packTray();
         kebapFrame('Mehmet',here?'„Hier ist dein Tablett! Geh an einen Tisch und setz dich mit Aktion hin.“':'„Alles eingepackt. Lass es dir schmecken!“',here?names.slice(-2):['bag']);
         item(here?'Platz suchen':'Mitnehmen','→',shut,'special')
@@ -11567,7 +11647,7 @@ const adventure=(()=>{
     }
     const pace=Math.min(1,(8+m.dest.d/11)/Math.max(1,m.seconds));
     const tip=Math.round(m.fare*.35*pace*Math.max(0,1-m.rough));
-    cash+=m.fare+tip;end();document.dispatchEvent(new Event('ss-save'));
+    paybach.book(m.fare,'Uber · Fahrt');paybach.book(tip,'Uber · Trinkgeld');end();document.dispatchEvent(new Event('ss-save'));
     say('UBER · +'+(m.fare+tip)+' €',m.fare+' € Fahrpreis + '+tip+' € Trinkgeld · '+Math.ceil(m.seconds)+' s')
   }
   function end(){
@@ -11576,7 +11656,7 @@ const adventure=(()=>{
   }
   function arrest(charge,level){
     ticket=true;end();
-    const fine=gameCost(Math.min(cash,[0,15,30,55,90,150][level]));cash-=fine;wallet();
+    const fine=gameCost(Math.min(cash,[0,15,30,55,90,150][level]));paybach.book(-fine,'Polizei · Geldstrafe');wallet();
     open('TATORT TAUNUS  /  '+'★'.repeat(level),'Festgenommen',charge+'. Dein Fahrzeug wird abgeschleppt. Laufende Aufträge enden. An der Wache in Eschborn bekommst du den Startwagen.');
     const art=document.createElement('div');art.className='arrestComic';options.append(art);drawIntroArt(art,'tatort');
     item('Geldstrafe','−'+fine+' €',null,'danger');
@@ -11613,7 +11693,7 @@ const adventure=(()=>{
       say('FAHRGAST','Bitte zur Straße „'+dest.street+'“. Am Ziel anhalten und E drücken.');return
     }
     const pay=(taxi?20:12)+Math.round(mission.d/(taxi?10:17));
-    cash+=pay;end();
+    paybach.book(pay,taxi?'Taxifahrt':'Pizza Petro · Lieferung');end();
     say(taxi?'FAHRT ABGESCHLOSSEN':'PIZZA GELIEFERT','+'+pay+' € · '+(taxi?'Mit E nimmst du die nächste Fahrt an.':'Weitere Lieferungen gibt es bei Pizza Petro.'))
   }
   const kiosk=places.find(p=>p.kind==='kiosk');
@@ -11657,7 +11737,7 @@ const adventure=(()=>{
   function kioskCounter(){
     if(mission?.type==='buggy'&&!mission.pickup){
       const pay=mission.pay;
-      cash+=pay;end();document.dispatchEvent(new Event('ss-save'));
+      paybach.book(pay,'Buggy · Waren abholen');end();document.dispatchEvent(new Event('ss-save'));
       story('buggyPay','Danke! +'+pay+' €','„Shabash, yaar! Genau rechtzeitig. Bagira hat schon die letzten Chips versteckt. Hier sind deine '+pay+' €. Wenn du wieder Zeit hast, frag mich einfach!“');
       return
     }
@@ -13195,13 +13275,18 @@ function createTownApps({page,open,close,restriction}){
     elapsed+=dt;if(elapsed<1)return;
     const seconds=Math.floor(elapsed);elapsed-=seconds;
     let due=0,count=0;
+    const settlements=[];
     for(const [id,left] of owned){
       const next=left-seconds;
-      if(next<=0){const rate=sites.get(id).rate;due+=rate<0?gameCost(rate):rate;count++}
+      if(next<=0){const rate=sites.get(id).rate;const amount=rate<0?gameCost(rate):rate;due+=amount;settlements.push([amount,sites.get(id).name]);count++}
       owned.set(id,next<=0?cycle+next:next)
     }
     if(!count)return;
-    const delta=Math.max(-cash,due);cash+=delta;earnings+=delta;
+    const delta=Math.max(-cash,due);
+    // Credit income first so the existing loss cap applies to the whole settlement.
+    for(const [amount,name] of settlements)if(amount>0)paybach.book(amount,'Ertrag · '+name);
+    for(const [amount,name] of settlements)if(amount<0)paybach.book(Math.max(-cash,amount),'Unterhalt · '+name);
+    earnings+=delta;
     receipt=count+(count===1?' Betrieb · ':' Betriebe · ')+num(delta)+(due<delta?' · Verlust auf Guthaben begrenzt':'');
     balance();if(!mission&&!pubRoom.inside)say('IMMOTAUNUS',receipt)
   }
@@ -13275,7 +13360,7 @@ function createTownApps({page,open,close,restriction}){
       if(!confirm)return detail(s,true);
       if(owned.has(s.id)!==mine||!mine&&cash<price)return market();
       if(mine)owned.delete(s.id);else owned.set(s.id,cycle);
-      cash+=mine?price:-price;receipt=s.name+' · '+num(mine?price:-price);balance();
+      paybach.book(mine?price:-price,(mine?'Verkauf · ':'Kauf · ')+s.name);receipt=s.name+' · '+num(mine?price:-price);balance();
       header(estate,mine?'Verkauft!':'Schlüsselübergabe',s.art,s.name);
       bubble(estate,'ImmoTaunus',mine?'Der Erlös ist auf deinem Konto.':s.rate<0?'Glückwunsch. Du bist jetzt der kommunale Haushalt.':'Der Laden gehört dir. Erste Abrechnung in drei Spielminuten.');
       button(estate,'Zum Markt',market,'accent')
@@ -13362,7 +13447,7 @@ function createTownApps({page,open,close,restriction}){
   }
   function pay(j,sum,reply){
     if(mission?.job!==j||!j.arrived||distance(pos,j.b)>5)return;
-    cash+=sum;completed++;lastJob=j.title+' · +'+sum+' €';
+    paybach.book(sum,'SchaffWas · '+j.title);completed++;lastJob=j.title+' · +'+sum+' €';
     adventure.endTaxi();balance();
     header(jobs,'Erledigt!',j.art,'+'+sum+' €');
     bubble(jobs,j.recipient,reply);button(jobs,'Weitere Jobs',jobList,'accent');button(jobs,'Zurück ins Spiel',close)
@@ -13487,7 +13572,7 @@ function createAlbum(page){
   function collect(){
     const i=near();if(i<0)return false;
     found.add(i);const n=found.size,reward=paid.has(n)?0:awards[n]||0;
-    if(reward){cash+=reward;paid.add(n)}
+    if(reward){paybach.book(reward,'Sammelkarten · '+n+' Karten');paid.add(n)}
     document.dispatchEvent(new Event('ss-save'));
     toast.replaceChildren();el(toast,'small',(i===19?'Archivfund':'Sammelkarte gefunden')+' · '+n+'/20'+(reward?' · +'+reward+' €':''));
     card(toast,i);if(n===20)el(toast,'strong','Schwalbacher Stadtkenner');
@@ -13799,6 +13884,7 @@ const gamePhone=(()=>{
   function finishSettings(){
     if(fromApps)page();else close()
   }
+  paybach.install(page);
   const newsTab=document.createElement('button'),news=document.createElement('section');
   newsTab.id='newsTab';newsTab.innerHTML='<b>NEU</b>Änderungen';$('phoneApps').append(newsTab);
   news.id='newsPage';news.hidden=true;$('phoneScroll').append(news);
@@ -13961,7 +14047,7 @@ const gamePhone=(()=>{
     $('phoneApps').hidden=!!id;
     $('phoneBack').hidden=!id;
     $('phoneScroll').hidden=!id;
-    for(const name of ['cookPage','zalandoPage','nightPage','healthPage','ridePage','phoneGuide','jobPage','taunusMatch','stickerBoard','immo','schaff','newsPage','albumPage','knarre','dealerPage','autoPage'])$(name).hidden=name!==id;
+    for(const name of ['paybach','cookPage','zalandoPage','nightPage','healthPage','ridePage','phoneGuide','jobPage','taunusMatch','stickerBoard','immo','schaff','newsPage','albumPage','knarre','dealerPage','autoPage'])$(name).hidden=name!==id;
     $('phoneScroll').scrollTop=0;
     if(dialog.open)(id?$('phoneBack'):rideTab).focus({preventScroll:true})
   }
@@ -14725,7 +14811,7 @@ function createMainMenu(guideSteps,releases,patchButton){
   function save(){
     if(!active||!selected||!Number.isFinite(pos.x)||!Number.isFinite(pos.y))return;
     const all=read(storage)||{},p=selected;
-    all[key(p)]={...p,x:pos.x,y:pos.y,cash,time:Date.now(),outfit:fanOutfit.state(),weapons:knarre24.state(),atHome:pubRoom.atHome,kitchen:retail.state(),residence:playerHome.state(),garage:customs.state(),quiz:oakQuiz.state(),auto24:auto24.state(),album:gamePhone.album.state(),business:gamePhone.business.state(),bag:adventure.savedBag(),levels:[0,1,2,3].map(needs.level)};
+    all[key(p)]={...p,x:pos.x,y:pos.y,cash,paybach:paybach.state(),time:Date.now(),outfit:fanOutfit.state(),weapons:knarre24.state(),atHome:pubRoom.atHome,kitchen:retail.state(),residence:playerHome.state(),garage:customs.state(),quiz:oakQuiz.state(),auto24:auto24.state(),album:gamePhone.album.state(),business:gamePhone.business.state(),bag:adventure.savedBag(),levels:[0,1,2,3].map(needs.level)};
     if(!write(storage,all)&&!failed){failed=true;say('Spielstand','Der Browser konnte den Spielstand nicht speichern.')}
   }
   document.addEventListener('ss-save',save);
@@ -14742,6 +14828,7 @@ function createMainMenu(guideSteps,releases,patchButton){
     view('play');
     if(quickStart)controls.skipGuide();
     if(!loading){
+      paybach.restore(null);
       if(!quickStart){
         const shortcuts={raben:'pub',rathaus:'hira',eiche:'eiche',kiosk:'kiosk'};
         const dest=adventure.mapPlaces.find(p=>p.kind===(firstRoom||shortcuts[location.hash.slice(1)]))||playerHome.place;
@@ -14761,7 +14848,7 @@ function createMainMenu(guideSteps,releases,patchButton){
     }
     active=true;$('start').hidden=true;target=null;$('target').hidden=true;zoom=framedZoom(19);
     {
-      teleport(s.x,s.y);cash=s.cash;gamePhone.business.restore(s.business);adventure.restoreBag(s.bag);needs.restore(s.levels);
+      teleport(s.x,s.y);paybach.restore(s);gamePhone.business.restore(s.business);adventure.restoreBag(s.bag);needs.restore(s.levels);
       if(s.atHome&&!quickStart)pubRoom.enter('home');
       say('Spiel geladen',teams[i][1]+' · '+cash+' €')
     }
@@ -15437,6 +15524,7 @@ const controls=(()=>{
   }
   const releases={
     '22.12.2026':[
+      ['Paybach','Öffne Paybach in IFrops für deinen Kontostand und alle neuen Buchungen. Tippe auf Eingänge oder Ausgänge, um den Verlauf zu filtern.'],
       ['Grafikmodus','IFrops passt die Auflösung automatisch an. Unter Einstellungen kannst du auch Performance, Ausgewogen oder Qualität festlegen.'],
       ['Taunus GP 7','An der Feuerwehr wartet ein roter Formelwagen. Fahre ihn für deine Auto24-Sammlung.'],
       ['Dartstube','Nach der Anmeldung bei Enrico liegt der Spielplan neben dem Pokal am Tresen. Dort startest du dein Leg. Sechs neue Ausrufe nach drei Pfeilen.'],

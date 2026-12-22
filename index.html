@@ -960,6 +960,29 @@
 .cupTree>div:not(:last-child)>div:after,.cupTree>div:not(:first-child)>div:before{content:'';position:absolute;top:50%;width:6px;height:2px;background:#d78c89;left:100%}
 .cupTree>div:not(:first-child)>div:before{left:-6px}
 #start #patchNotes{width:100%;margin-top:12px;padding:12px;border-radius:10px;color:#ffca85;background:#412040;font-size:15px}
+#gamePhone #phoneApps #paybachTab b{background:linear-gradient(140deg,#b553ff,#6623c9 55%,#281872);box-shadow:inset 0 1px 2px #ffc9ff80}
+#paybachTab svg{width:93%;height:93%;transform:rotate(-5deg)}
+#paybach{color:#f9f4ff;font:500 13px system-ui;font-variant-numeric:tabular-nums}
+#paybach .pbCard{padding:16px;border:1px solid #ca92ff88;border-radius:20px;background:radial-gradient(ellipse at 108% -15%,#f890af,transparent 50%),linear-gradient(125deg,#792ad1,#2b155d 82%);box-shadow:0 6px 16px #0e051944}
+#paybach .pbCard>b{font:italic 950 21px system-ui;letter-spacing:-1px}
+#paybach .pbCard>small{float:right;padding:4px 8px;border:1px solid #ffffff66;border-radius:13px}
+#paybach .pbCard>span{display:block;margin-top:18px;color:#e2cdef}
+#paybach .pbCard>strong{display:block;font:850 clamp(22px,6.6vw,32px) system-ui;letter-spacing:-.7px;overflow-wrap:anywhere}
+#paybach .pbCard div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:14px;padding-top:10px;border-top:1px solid #fff4}
+#paybach output{display:block;font-weight:850;font-size:15px;color:#7affdd}
+#paybach span+span output{color:#ffb1b8}
+#paybach nav{display:flex;gap:4px;margin:12px 0;padding:4px;background:#100c1e;border-radius:14px}
+#gamePhone #paybach button{flex:1;background:transparent;color:#d7cde6;font:700 13px system-ui;min-height:40px;padding:4px;border:none}
+#gamePhone #paybach button[aria-pressed=true],#gamePhone #paybach .pbMore{background:#5e3496;color:#fff}
+#paybach .pbMore{width:100%;margin-top:10px}
+#paybach .pbMore[hidden]{display:none}
+#paybach article{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:3px 7px;border-bottom:1px solid #bd94f435;padding:11px 1px;--pb:#78efca}
+#paybach article.debit{--pb:#ff94a7}
+#paybach article i{grid-row:span 2;color:var(--pb);font:800 19px/30px system-ui;background:#ffffff10;text-align:center;border-radius:11px}
+#paybach article strong{color:var(--pb);text-align:right}
+#paybach article b{overflow-wrap:anywhere}
+#paybach article small,#paybach p{color:#c6b8d6;font-size:11px}
+#paybach article small:last-child{text-align:right}
 #newsTab b{background:linear-gradient(135deg,#fd9440,#b72268);font:italic 1000 21px system-ui}
 #newsPage{padding-bottom:14px}
 #newsPage p{font-size:13px;color:#e4cfe4}
@@ -1845,4 +1868,4 @@ body button.menuCross:is(:hover,:focus-visible,:active){background:#b41339!impor
  window.ssLoadError=()=>{status.textContent='Laden fehlgeschlagen · Tippe zum Neuladen';splash.onclick=()=>location.reload()};
 })();
 </script>
-<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-764917d59905.js" onerror="ssLoadError()"></script></body></html>
+<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-e92758090ff7.js" onerror="ssLoadError()"></script></body></html>
