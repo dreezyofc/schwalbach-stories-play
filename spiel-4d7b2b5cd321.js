@@ -14149,7 +14149,7 @@ const controls=(()=>{
   $('mini').parentElement.append(zoomKeys);
   tutorial.id='quickGuide';tutorial.setAttribute('aria-labelledby','guideHeading');
   tutorial.innerHTML='<header><span id="guideStep"></span><button id="guideClose">Schließen ×</button></header>'+
-    '<main aria-live="polite"><h2 id="guideHeading"></h2><dl></dl></main>'+
+    '<main aria-live="polite"><div id="guideArt"></div><h2 id="guideHeading"></h2><p id="guideCopy"></p><dl></dl></main>'+
     '<footer><button id="guidePrev">‹ Zurück</button><button id="guideNext">Weiter ›</button></footer>';
   document.body.append(tutorial);
   function guideSteps(){
@@ -14220,6 +14220,7 @@ const controls=(()=>{
         ['Parkplätze','Blende parkende Fahrzeuge ein oder aus.'],
         ...(!onPhone?[['Stadtleben','Schalte alle drei Gruppen gemeinsam um.']]:[])],
       ['Deine Einstellungen',
+        ['HUD-Editor','Öffne die Einstellungen in IFrops. Wähle dein Layout und die Ansicht, ziehe die Elemente und speichere. Hoch- und Querformat werden getrennt gespeichert.'],
         ...(onPhone?[['Steuerfeld · Größe','Tausche die Seiten der Steuerung und passe die Tastengröße an.'],['Kamerazoom','Stelle den Abstand zur Spielfigur ein.']]:[]),
         [key('Straßennamen','N'),'Schalte die Beschriftung der Straßen um.'],
         [key('Geodaten','O'),'Zeige technische Kartendaten an.'],
@@ -14229,6 +14230,7 @@ const controls=(()=>{
   }
   const releases={
     '22.12.2026':[
+      ['HUD-Editor','In IFrops kannst du Anzeigen und Tasten verschieben und drei Layouts speichern. Vier Tastengrößen, die Fahrzeugkarte über der Steuerung und drei kurze Comicseiten zum Einstieg.'],
       ['Auto24','36 neue Fahrzeugkarten. Fahr einen Meter zum Freischalten. Fahrrad und Elektroroller warten zu Hause.'],
       ['Limes Customs','Prüfstand, Nitro (X), Unterbodenlicht, Rennstreifen und Limes Nights vor der Werkstatt. H für Hupe oder Klingel.'],
       ['Aktionen','Tippe am Ziel auf die neonlila Aktion direkt über der Handy-Steuerung.'],
@@ -14310,15 +14312,25 @@ const controls=(()=>{
   function showStep(index){
     pageIndex=Math.min(steps.length-1,Math.max(0,index));
     const [title,...rows]=steps[pageIndex];
-    $('guideStep').textContent='STEUERUNG  ·  '+(pageIndex+1)+' / '+steps.length;
+    const brief=tutorial.classList.contains('brief');
+    if(brief){drawIntroArt($('guideArt'),rows[0]);$('guideCopy').innerHTML=rows[1]}
+    else $('guideArt').replaceChildren();
+    $('guideStep').textContent=(brief?'KURZSTART':'STEUERUNG')+'  ·  '+(pageIndex+1)+' / '+steps.length;
     $('guideHeading').textContent=title;
-    tutorial.querySelector('dl').innerHTML=rows.map(([button,action])=>'<dt>'+button+'</dt><dd>'+action+'</dd>').join('');
+    tutorial.querySelector('dl').innerHTML=brief?'':rows.map(([button,action])=>'<dt>'+button+'</dt><dd>'+action+'</dd>').join('');
     tutorial.querySelector('main').scrollTop=0;
     $('guidePrev').disabled=!pageIndex;
-    $('guideNext').textContent=pageIndex===steps.length-1?'Fertig':'Weiter ›'
+    $('guideNext').textContent=pageIndex===steps.length-1?(brief?'Los geht’s':'Fertig'):'Weiter ›'
   }
-  function openGuide(){
-    keys.clear();city.unhold();steps=guideSteps();showStep(0);
+  function openGuide(brief=false){
+    keys.clear();city.unhold();tutorial.classList.toggle('brief',brief);
+    steps=brief?[
+      ['Rein ins Viertel','neonDrive',onPhone?
+        'Lauf mit dem <b>Joystick</b> zum Auto und tippe auf <b>Einsteigen</b>. Mit <b>Aktion</b> öffnest du Türen, sprichst Leute an und klebst Sticker.':
+        'Lauf mit <b>WASD</b> zum Auto und steig mit <b>F</b> ein. Mit <b>E</b> öffnest du Türen, sprichst Leute an und klebst Sticker.'],
+      ['Dein erster Auftrag','neonJob','Öffne im Handy <b>SchaffWas</b>, nimm einen Job an und folge dem Pfeil. Vom ersten Lohn holst du dir Essen und Getränke. Die <b>Minikarte</b> öffnet den Stadtplan.'],
+      ['Alles in Griffweite','settings','Unter <b>IFrops › Einstellungen › HUD-Editor</b> verschiebst du Anzeigen und passt ihre Größe an. Speichere dein Layout für unterwegs und am Steuer.']
+    ]:guideSteps();showStep(0);
     tutorial.showModal();$('guideNext').focus({preventScroll:true})
   }
   $('guideClose').onclick=()=>tutorial.close();
@@ -14332,7 +14344,7 @@ const controls=(()=>{
     }
   };
   const replay=document.createElement('button');
-  replay.id='guideReplay';replay.textContent='Steuerung durchblättern';replay.onclick=openGuide;
+  replay.id='guideReplay';replay.textContent='Steuerung durchblättern';replay.onclick=()=>openGuide();
   $('phoneGuide').querySelector('h2').after(replay);
   function init(){
     for(const [id,factor] of [['plus',1.2],['minus',1/1.2]]){
@@ -14354,7 +14366,7 @@ const controls=(()=>{
     else{cover.onload=ready;cover.onerror=skip}
     if(!onPhone)return;
     if(prefs.side==='right')side.value='right';
-    size.value=['small','medium','large'].includes(prefs.size)?prefs.size:'medium';
+    size.value=['tiny','small','medium','large'].includes(prefs.size)?prefs.size:'small';
     applyPad();
     if(Number.isFinite(prefs.zoom))zoom=framedZoom(prefs.zoom);
     if(typeof prefs.names==='boolean')showNames=prefs.names;
@@ -14498,24 +14510,199 @@ const controls=(()=>{
       el.before(anchor);(el.classList.contains('credit')?document.querySelector('.mapStage'):rack).append(el)
     }
   }
+  const hudEdit=(()=>{
+    const key='ss-hud-1',screen=document.createElement('dialog'),launch=document.createElement('button');
+    let state={slot:0,slots:[{},{},{}],snap:false},draft,area,selected,items={},previous='',frame=0,drag,restore;
+    try{const data=JSON.parse(localStorage.getItem(key));if(data?.slots?.[data.slot])state=data}catch{}
+    size.replaceChildren(...[['tiny','Klein'],['small','Normal'],['medium','Groß'],['large','Sehr groß']].map(([id,label])=>new Option(label,id)));
+    size.value='small';
+    launch.textContent='HUD-Editor';launch.id='hudLaunch';$('fullMobile').before(launch);
+    screen.id='hudEdit';screen.setAttribute('aria-label','HUD-Editor');
+    screen.innerHTML='<div id="hudBoxes"></div><section>'+
+      '<div><strong>HUD-EDITOR</strong><button id="dockHud">↕</button><button id="foldHud">−</button><button id="hudQuit">Abbrechen</button><button id="hudDone">Speichern</button></div>'+
+      '<article><div><select id="hudSlot" aria-label="Layout"><option>Layout 1</option><option>Layout 2</option><option>Layout 3</option></select><select id="hudMode" aria-label="Spielmodus"><option value="walk">Zu Fuß</option><option value="car">Fahren</option><option value="pub">Innenraum</option></select><label><input id="hudGrid" type="checkbox">Raster</label></div>'+
+      '<label>Tastengröße<select id="hudKeys">'+size.innerHTML+'</select></label>'+
+      '<div><select id="hudItem" aria-label="Element"></select><label><input type="checkbox" id="hudShow">Sichtbar</label><input type="color" aria-label="Akzentfarbe" id="hudTint"></div>'+
+      '<label>Größe<input type="range" min="50" max="200" step="5" id="hudScale"><output></output></label>'+
+      '<label>Deckkraft<input type="range" min="10" max="100" step="5" id="hudAlpha"><output></output></label>'+
+      '<div><button id="hudOne">Element zurücksetzen</button><button id="hudAll">Ansicht zurücksetzen</button></div><small id="hudHelp"></small></article></section>';
+    document.body.append(screen);
+    const boxes=$('hudBoxes'),speed=document.querySelector('.hud'),map=$('mini').parentElement;
+    const context=()=>pubRoom.inside?'pub':driving?'car':'walk';
+    const name=()=>[onPhone?'touch':'pc',innerWidth>innerHeight?'quer':'hoch',draft?area:context()].join('-');
+    const current=()=>{const s=draft||state;return s.slots[s.slot]};
+    const config=()=>current()[name()]||{};
+    const changed=new Set();
+    function list(m){
+      const ids={vitals:'Leben & Bedürfnisse',openPhone:'IFrops'};
+      if(m!=='pub')Object.assign(ids,{mini:'Minikarte',zoomKeys:'Zoom',missionHUD:'Geld & Mission',speed:m==='car'?'Tacho':'Straße'});
+      if(onPhone){
+        if(m!=='car')delete ids.speed;
+        Object.assign(ids,{hudNotices:'Meldungen',touchAct:'Aktion',handBag:'Tasche'});
+        if(m!=='pub')ids.touchCar=m==='car'?'Aussteigen':'Einsteigen';
+        else ids.touchMap='Plan';
+        if(m!=='car')Object.assign(ids,{stick:'Joystick',handSmoke:'Waffen'});
+        else Object.assign(ids,{steerLeft:'Links',steerRight:'Rechts',touchBrake:'Bremse',touchGas:'Gas',horn:'Hupe',boost:'Nitro',rideStats:'Fahrzeugkarte'});
+      }else if(m!=='pub')Object.assign(ids,{tools:'Werkzeuge',loadout:'Waffen',comic:'Meldungen'});
+      return ids
+    }
+    function element(id){
+      if(id==='speed')return speed;
+      if(id==='tools')return document.querySelector('.tools');
+      if(id==='horn'||id==='boost')return $('driveExtras')?.children[id==='horn'?0:1];
+      return $(id)
+    }
+    function schedule(){
+      if(!frame)frame=requestAnimationFrame(paint)
+    }
+    const observer=new ResizeObserver(()=>{if(draft||changed.size)schedule()});
+    function paint(){
+      frame=0;
+      const cfg=config();
+      for(const el of changed){el.removeAttribute('data-custom-hud');el.removeAttribute('data-hud-color')}
+      changed.clear();map.classList.toggle('freeMini',!!cfg.mini);
+      const positions=[];
+      for(const id of Object.keys(draft?items:cfg)){
+        const el=element(id),v=cfg[id]||{};
+        if(!el)continue;
+        if(cfg[id]){
+          el.dataset.customHud=v.hide&&!draft?'off':'on';
+          if(v.color)el.dataset.hudColor='';
+          const props={dx:'0px',dy:'0px',factor:(v.scale||100)/100,fade:v.hide&&draft ? .25:(v.alpha||100)/100,ink:v.color||'#c26aff'};
+          for(const [k,val] of Object.entries(props))el.style.setProperty('--he-'+k,val);
+          changed.add(el)
+        }
+        positions.push({id,el,v})
+      }
+      for(const row of positions)row.rect=row.el.getBoundingClientRect();
+      for(const {id,el,v,rect:r} of positions){
+        const {width:w,height:h}=r;
+        const x=Number.isFinite(v.x)?v.x*innerWidth-w/2:r.left,y=Number.isFinite(v.y)?v.y*innerHeight-h/2:r.top;
+        const left=Math.max(0,Math.min(innerWidth-w,x)),top=Math.max(0,Math.min(innerHeight-h,y));
+        if(cfg[id]){
+          el.style.setProperty('--he-dx',left-r.left+'px');el.style.setProperty('--he-dy',top-r.top+'px')
+        }
+        if(!draft)continue;
+        const box=boxes.querySelector('[data-id="'+id+'"]');
+        Object.assign(box.style,{left:left+'px',top:top+'px',width:w+'px',height:h+'px',display:w&&h?'block':'none'});
+        box.classList.toggle('chosen',selected===id);box.classList.toggle('muted',!!v.hide)
+      }
+    }
+    function watch(){
+      observer.disconnect();
+      for(const id of Object.keys(draft?items:config())){const el=element(id);if(el)observer.observe(el)}
+      schedule()
+    }
+    function sync(){
+      const n=name(),card=$('rideStats');
+      if(previous!==n||card!==lastCard){previous=n;lastCard=card;watch()}
+    }
+    let lastCard;
+    function fields(){
+      const v=config()[selected]||{};
+      $('hudItem').value=selected;$('hudShow').checked=!v.hide;$('hudTint').value=v.color||'#ba69ff';
+      for(const [id,value] of [['hudScale',v.scale||100],['hudAlpha',v.alpha||100]]){
+        $(id).value=value;$(id).nextElementSibling.textContent=value+'%'
+      }
+      schedule()
+    }
+    function preview(){
+      area=$('hudMode').value;
+      document.body.classList.toggle('inPub',area==='pub');
+      speed.classList.toggle('driving',area==='car');
+      $('hudKeys').parentElement.style.display=onPhone?'flex':'none';
+      if(onPhone){
+        deck.hidden=false;deck.dataset.mode=area;rack.hidden=false;
+        (area==='car'?$('drivePad'):$('thumbKeys')).append($('touchMap'),$('handBag'),$('handSmoke'),$('openPhone'));
+        $('touchCar').textContent=area==='car'?'Aussteigen':'Einsteigen';$('touchMap').textContent='Plan';
+        if(area==='car'&&!$('rideStats')){
+          const sample=document.createElement('div');sample.id='rideStats';sample.dataset.sample='';
+          sample.innerHTML='<strong>Auto24</strong><span>VW Golf · 140 km/h<br>Antrieb 6 · Bremse 7/10<br>Handling 7</span>';deck.append(sample)
+        }
+      }
+      items=list(area);boxes.replaceChildren();$('hudItem').replaceChildren();
+      for(const [id,label] of Object.entries(items)){
+        $('hudItem').add(new Option(label,id));
+        const box=document.createElement('div');box.dataset.id=id;box.title=label;boxes.append(box)
+      }
+      if(!items[selected])selected='vitals';
+      $('hudHelp').textContent=(innerWidth>innerHeight?'Querformat':'Hochformat')+' · Elemente ziehen. ↕ verschiebt das Menü.';
+      fields();watch()
+    }
+    function change(values){
+      const cfg=current()[name()]??={};
+      Object.assign(cfg[selected]??={},values);fields()
+    }
+    boxes.onpointerdown=e=>{
+      if(!e.target.dataset.id||drag)return;
+      selected=e.target.dataset.id;fields();
+      const r=e.target.getBoundingClientRect();
+      drag={id:e.pointerId,x:r.left+r.width/2-e.clientX,y:r.top+r.height/2-e.clientY};
+      boxes.setPointerCapture(e.pointerId)
+    };
+    boxes.onpointermove=e=>{
+      if(drag?.id!==e.pointerId)return;
+      const align=x=>draft.snap?Math.round(x/16)*16:x;
+      change({x:align(e.clientX+drag.x)/innerWidth,y:align(e.clientY+drag.y)/innerHeight})
+    };
+    boxes.onlostpointercapture=()=>drag=null;
+    $('hudItem').onchange=e=>{selected=e.target.value;fields()};
+    $('hudMode').onchange=preview;
+    $('hudSlot').onchange=e=>{draft.slot=e.target.selectedIndex;preview()};
+    $('hudGrid').onchange=e=>screen.classList.toggle('gridOn',draft.snap=e.target.checked);
+    $('hudKeys').onchange=e=>{deck.dataset.size=e.target.value;schedule()};
+    $('hudScale').oninput=e=>change({scale:+e.target.value});
+    $('hudAlpha').oninput=e=>change({alpha:+e.target.value});
+    $('hudShow').onchange=e=>change({hide:!e.target.checked});
+    $('hudTint').oninput=e=>change({color:e.target.value});
+    $('hudOne').onclick=()=>{delete config()[selected];fields()};
+    $('hudAll').onclick=()=>{delete current()[name()];fields()};
+    $('dockHud').onclick=()=>screen.classList.toggle('below');
+    $('foldHud').onclick=e=>e.target.textContent=screen.classList.toggle('folded')?'+':'−';
+    screen.onkeydown=e=>e.stopPropagation();
+    for(const event of ['pointerdown','pointermove','pointerup','click','wheel'])screen.addEventListener(event,e=>e.stopPropagation());
+    $('hudQuit').onclick=()=>screen.close();
+    $('hudDone').onclick=()=>{
+      try{localStorage.setItem(key,JSON.stringify(draft))}catch{$('hudHelp').textContent='Speicher gesperrt. Bitte Browser-Einstellungen prüfen.';return}
+      state=draft;size.value=$('hudKeys').value;save();screen.close()
+    };
+    launch.onclick=()=>{
+      clear();draft=JSON.parse(JSON.stringify(state));
+      restore=[deck.hidden,deck.dataset.mode,rack.hidden,$('touchCar').textContent,$('touchMap').textContent];
+      $('hudSlot').selectedIndex=draft.slot;$('hudMode').value=context();$('hudKeys').value=size.value;
+      $('hudGrid').checked=draft.snap;screen.className=draft.snap?'gridOn':'';
+      document.body.classList.add('hudEditing');screen.showModal();preview()
+    };
+    screen.onclose=()=>{
+      draft=null;drag=null;document.body.classList.remove('hudEditing');
+      document.body.classList.toggle('inPub',pubRoom.inside);speed.classList.toggle('driving',!!driving);
+      deck.querySelector('[data-sample]')?.remove();
+      [deck.hidden,deck.dataset.mode,rack.hidden,$('touchCar').textContent,$('touchMap').textContent]=restore;
+      if(onPhone)(restore[1]==='car'?$('drivePad'):$('thumbKeys')).append($('touchMap'),$('handBag'),$('handSmoke'),$('openPhone'));
+      applyPad();lastMode='';previous='';sync()
+    };
+    window.addEventListener('resize',()=>{if(draft)preview();else{previous='';schedule()}});
+    return {sync,get open(){return !!draft}}
+  })();
   function sync(){
-    mainMenu.tick();townSound.tick();
+    mainMenu.tick();townSound.tick();if(hudEdit.open)return;
     if(active&&!introduced){
       introduced=true;
       if(onPhone&&Number.isFinite(prefs.zoom))zoom=framedZoom(prefs.zoom);
-      requestAnimationFrame(openGuide)
+      requestAnimationFrame(()=>openGuide(true))
     }
     mode=!onPhone||!active||mapOpen||adventure.panel||gamePhone.visible||menu.open||!splash.hidden?'off':
       pubRoom.inside?'pub':driving?'car':'walk';
     rack.hidden=mode==='off';
     if(driving){
-      const card=$('rideStats'),container=onPhone?rack:$('driveBar');
+      const card=$('rideStats'),container=onPhone?deck:$('driveBar');
       if(card&&card.parentElement!==container)container.append(card);
       if(card)card.classList.toggle('rideExpired',onPhone&&performance.now()>=Number(card.dataset.until));
       if(mode==='car'&&brakeStart!==null&&!reversing&&carSpeed===0&&performance.now()-brakeStart>=600&&!keys.has('w')){
         keys.delete(' ');keys.add('s');reversing=true;pedal.textContent='Rückwärts'
       }
     }
+    hudEdit.sync();
     if(mode===lastMode)return;
     $('layerShortcuts').classList.toggle('visible',mode==='car'||mode==='walk');
     layerLabels();

@@ -1537,6 +1537,48 @@ body.phoneUI.inPub #sip{display:none}
 .phoneUI #touchDeck[data-mode=car] #drivePad :is(#handBag,#openPhone) svg.hudInk{width:20px}
 #counter.packed #choices .supply .autoCard strong{position:static;display:block;padding:5px;border:none;font-size:11px;white-space:normal}
 #counter #choices>.autoCard{width:min(360px,100%);margin:auto}
+/* IFrops · HUD */
+.phoneUI #touchDeck[data-size=tiny]{--scale:.76;--key:max(34px,calc(var(--unit)*var(--scale)))}
+.phoneUI #touchDeck[data-mode=car] #rideStats{position:absolute;top:auto;bottom:calc(100% + 8px);right:0;width:min(53%,224px)}
+body [data-custom-hud]{translate:var(--he-dx) var(--he-dy)!important;scale:var(--he-factor)!important;opacity:var(--he-fade)!important;transform-origin:center}
+body [data-custom-hud=off],body [data-custom-hud=off] *{visibility:hidden!important;pointer-events:none!important}
+body [data-hud-color],body [data-hud-color] button{outline:2px solid var(--he-ink)!important;box-shadow:0 0 12px var(--he-ink),inset 0 0 18px color-mix(in srgb,var(--he-ink) 45%,transparent)!important}
+body .mapbox.freeMini{border-color:transparent;background:none;box-shadow:none;pointer-events:none}
+body .mapbox.freeMini :is(button,canvas){pointer-events:auto}
+body.hudEditing :is(#gamePhone,#splash,#start),body.hudEditing #gamePhone::backdrop,body.hudEditing #splash::backdrop{opacity:0!important}
+body.hudEditing #personal[hidden]{display:grid!important}
+body.hudEditing.phoneUI #touchDeck[data-mode=car] #driveExtras,body.hudEditing.phoneUI #touchDeck[data-mode=car] #driveExtras button[hidden]{display:flex!important;align-items:center;justify-content:center}
+body.hudEditing.phoneUI #touchDeck[data-mode=car] #rideStats.rideExpired{display:grid!important}
+body.hudEditing #touchDeck:not([data-mode=car]) :is(#rideStats,#driveExtras){display:none!important}
+body.hudEditing.phoneUI #hudNotices:before,body.hudEditing:not(.phoneUI):not(.inPub) #comic[hidden]:before{content:'★  Aufkleber geklebt!';display:block;padding:7px;background:#231336;color:#fff;border-radius:8px;font:bold 12px system-ui}
+body.hudEditing:not(.phoneUI):not(.inPub) #comic[hidden]{display:block!important}
+#hudEdit[open]{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;box-sizing:border-box;margin:0;padding:0;border:0;background:transparent;color:#fff;overflow:hidden}
+#hudEdit::backdrop{background:#10072055}
+#hudEdit.gridOn{background-image:linear-gradient(#fff2 1px,transparent 1px),linear-gradient(90deg,#fff2 1px,transparent 1px);background-size:16px 16px}
+#hudBoxes{position:absolute;inset:0;touch-action:none}
+#hudBoxes div{position:absolute;outline:1px dashed #e6befd;cursor:grab;border-radius:8px}
+#hudBoxes .muted{background:#ff568832}
+#hudBoxes .chosen{outline:2px solid #61ffef;box-shadow:0 0 14px #3cf9;z-index:1}
+#hudEdit section{position:absolute;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(355px,96%);box-sizing:border-box;background:linear-gradient(145deg,#321854fa,#140f25fa);border:1px solid #ce82ff;padding:8px;border-radius:15px;box-shadow:0 6px 25px #0f0423bf;font:650 12px system-ui;max-height:64dvh;overflow:auto;touch-action:pan-y}
+#hudEdit.below section{top:auto;bottom:max(6px,env(safe-area-inset-bottom))}
+#hudEdit.folded article{display:none}
+#hudEdit section div,#hudEdit label{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:33px}
+#hudEdit article>*{margin-top:5px}
+#hudEdit strong{color:#ffdc91;font:italic 1000 13px system-ui}
+#hudEdit button,#hudEdit select{background:#3a2456;color:white;font:inherit;min-width:0;padding:6px;border:1px solid #ac75d9;border-radius:8px;min-height:34px}
+#hudEdit #hudDone{background:#8534cf}
+#hudEdit input{accent-color:#c465ff}
+#hudEdit input[type=color]{width:32px;padding:0;background:none;border:0}
+#hudEdit input[type=range]{width:56%;touch-action:none}
+#hudEdit output{width:37px;text-align:right}
+#hudEdit small{display:block;color:#e5cfff;font-size:11px}
+#gamePhone #phoneSettings #hudLaunch{background:linear-gradient(110deg,#5b2386,#32224b);color:white}
+#quickGuide.brief{background:linear-gradient(155deg,#391756,#150d21);border-color:#bc72ff}
+#quickGuide:not(.brief) #guideArt,#quickGuide:not(.brief) #guideCopy,#quickGuide.brief dl{display:none}
+#guideArt svg{display:block;margin:auto;width:min(100%,36dvh);border-radius:14px}
+#guideCopy{font:600 16px/1.45 system-ui;margin:10px 0}
+#guideCopy b{color:#ffce85}
+@media(min-aspect-ratio:4/3){#quickGuide.brief main{display:grid;grid-template-columns:37% 1fr;column-gap:15px;align-items:center}#guideArt{grid-area:1/1/3/2}#guideCopy{font-size:14px}}
 /* END AKTIONEN */
 </style><style>
     #bootNote{position:absolute;z-index:4;top:6%;padding:10px 20px;background:#1a1025ef;border-radius:20px;color:#ffe1a4;font-weight:800;pointer-events:none}
@@ -1694,4 +1736,4 @@ body.phoneUI.inPub #sip{display:none}
  window.ssLoadError=()=>{status.textContent='Laden fehlgeschlagen · Tippe zum Neuladen';splash.onclick=()=>location.reload()};
 })();
 </script>
-<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-014ee3950708.js" onerror="ssLoadError()"></script></body></html>
+<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-4d7b2b5cd321.js" onerror="ssLoadError()"></script></body></html>
