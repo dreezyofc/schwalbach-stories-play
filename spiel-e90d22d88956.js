@@ -8260,7 +8260,7 @@ function createRabenCup({score,enricoAim,start}){
     c.restore();
     if(unit>.68)tag('Spielplan',864,66,'#ffe297')
   }
-  function speech(unit,cx,cy,height){
+  function speech(unit,cx,cy,height,clamp){
     if(!party||!current||performance.now()>=explainUntil)return;
     const x=clamp((984-cx)*unit,129-W/2,W/2-129);
     c.save();c.translate(cx+x/unit,cy+(9-height/2)/unit);c.scale(1/unit,1/unit);
@@ -10209,7 +10209,7 @@ const pubRoom=(()=>{
     drawCitizen(c,x,y,32,.06*Math.sin(t*.6),0,34,'#366459');
     oval(x,y-5,6.6,5.2,'#d7cdb5');oval(x,y-7,4.6,3.8,'#d99d75');
     c.restore();
-    rabenClub.cup.speech(unit,centerX,centerY,roomH);
+    rabenClub.cup.speech(unit,centerX,centerY,roomH,clamp);
     if(unit<.68)return;
     function tag(name,X,Y,color){
       c.save();c.translate(X,Y);c.scale(1/unit,1/unit);
