@@ -1559,26 +1559,72 @@ body.hudEditing:not(.phoneUI):not(.inPub) #comic[hidden]{display:block!important
 #hudBoxes div{position:absolute;outline:1px dashed #e6befd;cursor:grab;border-radius:8px}
 #hudBoxes .muted{background:#ff568832}
 #hudBoxes .chosen{outline:2px solid #61ffef;box-shadow:0 0 14px #3cf9;z-index:1}
-#hudEdit section{position:absolute;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(355px,96%);box-sizing:border-box;background:linear-gradient(145deg,#321854fa,#140f25fa);border:1px solid #ce82ff;padding:8px;border-radius:15px;box-shadow:0 6px 25px #0f0423bf;font:650 12px system-ui;max-height:64dvh;overflow:auto;touch-action:pan-y}
-#hudEdit.below section{top:auto;bottom:max(6px,env(safe-area-inset-bottom))}
-#hudEdit.folded article{display:none}
-#hudEdit section div,#hudEdit label{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:33px}
-#hudEdit article>*{margin-top:5px}
-#hudEdit strong{color:#ffdc91;font:italic 1000 13px system-ui}
-#hudEdit button,#hudEdit select{background:#3a2456;color:white;font:inherit;min-width:0;padding:6px;border:1px solid #ac75d9;border-radius:8px;min-height:34px}
-#hudEdit #hudDone{background:#8534cf}
-#hudEdit input{accent-color:#c465ff}
-#hudEdit input[type=color]{width:32px;padding:0;background:none;border:0}
-#hudEdit input[type=range]{width:56%;touch-action:none}
-#hudEdit output{width:37px;text-align:right}
-#hudEdit small{display:block;color:#e5cfff;font-size:11px}
-#gamePhone #phoneSettings #hudLaunch{background:linear-gradient(110deg,#5b2386,#32224b);color:white}
+#hudEdit section{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);display:flex;gap:6px;touch-action:manipulation}
+#hudEdit.lower section{top:64%}
+#hudEdit button,#hudPreferences button{padding:10px 13px;border:1px solid #ca92ff;border-radius:14px;color:#fff;background:#211333f5;box-shadow:0 3px 14px #15092280;font:750 13px system-ui;min-height:44px}
+#hudEdit #hudDone,#gamePhone #phoneSettings #hudLaunch{background:linear-gradient(115deg,#9026cc,#5325ae);color:white}
+#hudEdit output:not(:empty){position:absolute;top:52%;left:50%;transform:translateX(-50%);background:#241434;color:white;padding:8px}
+#hudPreferences summary{font:600 13px system-ui;padding:12px;color:#dbb4ff;cursor:pointer}
+#hudPreferences details div{display:flex;gap:6px}
+#hudPreferences details div select{min-width:0;flex:1}
+#hudPreferences #hudLaunch{width:100%;font-size:16px;text-align:left}
+#hudPreferences input[type=range]{width:48%}
+#hudPreferences input{accent-color:#c465ff}
 #quickGuide.brief{background:linear-gradient(155deg,#391756,#150d21);border-color:#bc72ff}
 #quickGuide:not(.brief) #guideArt,#quickGuide:not(.brief) #guideCopy,#quickGuide.brief dl{display:none}
 #guideArt svg{display:block;margin:auto;width:min(100%,36dvh);border-radius:14px}
 #guideCopy{font:600 16px/1.45 system-ui;margin:10px 0}
 #guideCopy b{color:#ffce85}
 @media(min-aspect-ratio:4/3){#quickGuide.brief main{display:grid;grid-template-columns:37% 1fr;column-gap:15px;align-items:center}#guideArt{grid-area:1/1/3/2}#guideCopy{font-size:14px}}
+/* Schwalbach kocht */
+#counter:has(.recipes,.shelfItem,.cookPan){width:min(710px,95vw);max-height:91dvh;overflow-y:auto;touch-action:pan-y}
+#counter #choices:has(.recipes,.shelfItem,.cookPan){display:flex;flex-direction:column;gap:8px;align-items:stretch}
+#counter #choices .shelfItem{display:flex;align-items:center;text-align:left;gap:8px;min-width:0;width:100%;padding:5px 10px;background:linear-gradient(115deg,#492758,#23152f);color:#fff3dc;border:1px solid #aa629e;border-radius:12px}
+#counter #choices .shelfItem strong{margin-left:auto;color:#ffd483;white-space:nowrap;font-size:13px}
+#counter #choices .shelfItem:disabled{opacity:.76}
+#choices .basketLine{display:flex;gap:4px}
+#choices .basketLine>button:last-child{width:44px;min-width:44px;justify-content:center;color:#ffadbe;font-size:21px}
+#choices .productArt svg,#cookTab svg,.recipes svg{display:block;width:100%;height:auto}
+#choices .shelfItem .productArt{width:clamp(44px,14vw,82px);flex-shrink:0}
+#counter.packed #choices .supply:has(.productArt){opacity:1}
+#gamePhone #cookTab b{background:#562382;overflow:hidden}
+#cookPage{color:#ffeacb;padding:6px}
+#counter #choices .recipes,#cookPage .recipes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,46%),1fr));gap:7px}
+#counter #choices .recipes button,#cookPage .recipes article{display:flex;flex-direction:column;gap:3px;white-space:normal;align-items:stretch;border:1px solid #ab6bc9;border-radius:12px;padding:7px;font:650 12px/1.26 system-ui;text-align:left;background:linear-gradient(160deg,#49245a,#1e132e);opacity:1;color:#ffecd5;min-width:0;overflow-wrap:anywhere}
+#counter #choices .recipes strong,#cookPage .recipes strong{white-space:normal;color:#fff4db;font:italic 950 14px/1.13 system-ui}
+#counter #choices .recipes span.got,#cookPage .recipes .got{color:#76efaf}
+#counter #choices .recipes span.lack,#cookPage .recipes .lack{color:#ff8799}
+.recipes b{color:#ffc870}
+.recipes .locked svg,.recipes .locked strong{filter:grayscale(1);opacity:.54}
+.recipes em{background:#8937b6;color:#fff;border-radius:6px;padding:7px;margin-top:auto;text-align:center}
+.recipes button:disabled em{background:#473748;color:#d4bdcb}
+.cookPan{text-align:center;padding:14px;background:radial-gradient(ellipse at 50% 40%,#973a69,#271435 70%);border-radius:16px}
+.cookPan>div{height:135px;position:relative}
+.cookPan b,.cookPan em,.cookPan i{position:absolute;left:50%;bottom:21px}
+.cookPan b{margin-left:-60px;background:radial-gradient(ellipse,#ffdf71 10%,#b34724 40%,#271529 42%);width:120px;height:53px;border-radius:50%;box-shadow:0 7px #100f17,0 13px 10px #ff7125;animation:sizzlePan .35s infinite alternate}
+.cookPan b:after{content:'';position:absolute;right:-46px;top:17px;width:55px;height:13px;background:#1a1027;border-radius:9px}
+.cookPan i{background:#ffefd6;animation:retSteam 1.4s infinite;border-radius:50%;width:18px;height:22px}
+.cookPan i:nth-child(2){margin-left:-27px;animation-delay:-.45s}
+.cookPan i:nth-child(3){margin-left:15px;animation-delay:-.94s}
+.cookPan[data-stage=cut] b{background:repeating-linear-gradient(90deg,#ffcc70 0 9px,#cb5a35 10px 16px);border-radius:10px;animation:none}
+.cookPan[data-stage=cut] i{display:none}
+.cookPan[data-stage=cut] em{background:#fff1d3;width:65px;height:20px;bottom:70px;border-radius:0 0 0 20px;animation:sizzlePan .12s infinite alternate}
+.cookPan[data-stage=pot] b{border-radius:40% 40% 22% 22%;background:linear-gradient(#ffca54 20%,#c2afc5 22%,#493451 95%)}
+.cookPan progress{display:block;width:90%;margin:12px auto;accent-color:#ffb651}
+.freshMeal{animation:retMeal .46s ease-out}
+@keyframes sizzlePan{to{transform:translateY(-13px) rotate(-8deg)}}
+@keyframes retSteam{from{transform:translateY(-31px);opacity:.7}to{transform:translateY(-114px) scale(2);opacity:0}}
+@keyframes retMeal{from{opacity:0;transform:scale(.7) rotate(-6deg)}}
+#cookPage.onlyReady article[data-ready=false]{display:none}
+#cookPage>button,#cookPage summary{background:#522983;border:1px solid #bc86ff;border-radius:9px;color:white;font:700 13px system-ui;cursor:pointer;padding:10px}
+#cookPage>button{margin-bottom:10px;width:100%}
+#cookPage details{margin-top:auto;padding-top:6px}
+#cookPage article:has(details[open]){grid-column:1/-1}
+#cookPage article:has(details[open])>svg{width:min(190px,85%);align-self:center}
+#cookPage article:has(details[open])>span{display:none}
+#cookPage details div{display:flex;align-items:center;gap:8px;font-size:14px;padding:4px 0}
+#cookPage details div svg{width:56px}
+#cookPage details :is(b,small){display:block;margin:10px 0 4px;font-size:13px}
 /* END AKTIONEN */
 </style><style>
     #bootNote{position:absolute;z-index:4;top:6%;padding:10px 20px;background:#1a1025ef;border-radius:20px;color:#ffe1a4;font-weight:800;pointer-events:none}
@@ -1736,4 +1782,4 @@ body.hudEditing:not(.phoneUI):not(.inPub) #comic[hidden]{display:block!important
  window.ssLoadError=()=>{status.textContent='Laden fehlgeschlagen · Tippe zum Neuladen';splash.onclick=()=>location.reload()};
 })();
 </script>
-<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-4d7b2b5cd321.js" onerror="ssLoadError()"></script></body></html>
+<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-85c4a1766fcb.js" onerror="ssLoadError()"></script></body></html>

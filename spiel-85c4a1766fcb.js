@@ -3143,6 +3143,7 @@ const playerHome=(()=>{
     c.restore()
   }
   function preview(kind){
+    if(retail.stores.has(kind))return retail.preview(kind);
     const canvas=document.createElement('canvas');canvas.width=480;canvas.height=294;
     const g=canvas.getContext('2d'),sky=g.createLinearGradient(0,0,0,294);
     sky.addColorStop(0,'#39175f');sky.addColorStop(.58,'#fc838d');sky.addColorStop(1,'#261630');
@@ -3286,7 +3287,8 @@ const playerHome=(()=>{
     if(kind==='chest'){
       open('INVENTAR','Vorratskiste','Antippen verschiebt jeweils ein Stück.');
       for(const [from,to,label] of [[inventory,box,'Einlagern'],[box,inventory,'Mitnehmen']]){
-        for(const [name,n] of from)item(label+' · '+name,n+' ×',()=>{
+        for(const [name,n] of from)if(!retail.permanent(name))item(label+' · '+name,n+' ×',()=>{
+          if(to===inventory&&retail.space()<1){say('TASCHE','Kein Platz mehr.');return}
           if(n===1)from.delete(name);else from.set(name,n-1);
           to.set(name,(to.get(name)||0)+1);$('smoke').hidden=!inventory.has('Zigaretten');save();use(kind,ui)
         })
@@ -4832,7 +4834,7 @@ const editions=(()=>{
   };
   const ranks=['Gewöhnlich','Ungewöhnlich','Selten','Exotisch','Legendär'],odds=[1,.5,.25,.1,.05];
   const rows=[
-    ['strom','Elektroroller',9,'home',0,25,4,8,11,1.76,.71,'38cfce','electric','vespa'],
+    ['strom','Elektroroller',9,'market',0,25,4,8,11,1.76,.71,'38cfce','electric','vespa'],
     ['rad','Fahrrad',9,'home',0,32,3,10,8,1.85,.64,'ffd04b','pedal','cycle'],
     ['trabi','Trabant 601',6,'old',2,105,4,6,18,3.55,1.51,'8fcac4','two','saloon'],
     ['dmc','DeLorean DMC-12',6,'deck',4,175,7,6,28,4.27,1.86,'bfc6d7','classic','wedge'],
@@ -4859,7 +4861,7 @@ const editions=(()=>{
     ['speedfight','Peugeot Speedfight',8,'kiosk',0,66,5,9,12,1.89,.7,'fb4255','small','scoot'],
     ['prima','Hercules Prima 5',8,'old',1,27,3,8,11,1.8,.66,'952744','two','moped'],
     ['mobil','Elektromobil für Senioren',9,'netto',0,15,2,8,14,1.4,.74,'a43164','electric','chair'],
-    ['escoot','E-Scooter',9,'market',0,20,4,10,8,1.15,.55,'3cf1ad','electric','kick'],
+    ['escoot','E-Scooter',9,'home',0,20,4,10,8,1.15,.55,'3cf1ad','electric','kick'],
     ['raptor','Yamaha Raptor 700',10,'sport',2,134,8,9,25,1.84,1.17,'494bea','race','quad'],
     ['outlander','Can-Am Outlander',10,'park',2,119,7,7,34,2.19,1.26,'c39144','v2','quad'],
     ['rzr','Polaris RZR',11,'industry',3,151,8,8,31,3.06,1.63,'fa6534','race','buggy'],
@@ -5579,6 +5581,7 @@ function drawCitizen(g,x,y,unit,heading,step,id,jacket,cop=false,hero=false,look
     if(style===5)oval(.103,.024,.094,.1,hair,.032);
     if(style===6){oval(.113,-.035,.112,.102,hair,.032);oval(-.093,-.055,.084,.085,hair)}
   }
+  if(hero&&retail.backpack){oval(0,.27,.25,.16,'#9b57d3',.04);line(-.135,.3,.135,.3,.09,'#f1628a');line(0,.27,0,.33,.045,'#ffde8d')}
   g.restore()
 }
 
@@ -6052,17 +6055,52 @@ function moveCar(dt){
   let blockedDrive=false;
   const steps=Math.max(1,Math.ceil(Math.abs(carSpeed)*dt/.48));
   const nose=model.site?model.l*.406:1.45,sideW=model.site?model.w*.39:.56;
-  for(let i=0;i<steps&&carSpeed!==0;i++){
-    car.a+=steer*turnRate*dt/steps*Math.min(1,Math.abs(carSpeed)/2.8)*Math.sign(carSpeed);
-    const sin=Math.sin(car.a),cos=Math.cos(car.a);
-    const x=car.x+sin*carSpeed*dt/steps,y=car.y-cos*carSpeed*dt/steps;
-    let ok=!westringDeck.limit(car,x,y);
-    for(const off of [-nose,0,nose])for(const side of [-sideW,sideW]){
-      if(marketSquare.pedestrian(x+sin*off+cos*side,y-cos*off+sin*side)||blocked(x+sin*off+cos*side,y-cos*off+sin*side))ok=false;
+  // Rounded ends. Probe without changing the live car or its bridge level.
+  const inset=Math.min(.23,sideW*.36,nose*.26);
+  function obstacle(x,y){return marketSquare.pedestrian(x,y)||blocked(x,y)}
+  function fits(x,y,a){
+    const s=Math.sin(a),c=Math.cos(a);
+    if(obstacle(x,y)||obstacle(x+c*sideW,y+s*sideW)||obstacle(x-c*sideW,y-s*sideW))return false;
+    for(const dir of [-1,1]){
+      const u=x+s*dir*(nose-inset),v=y-c*dir*(nose-inset);
+      if(obstacle(x+s*dir*nose,y-c*dir*nose)||obstacle(u+c*sideW,v+s*sideW)||obstacle(u-c*sideW,v-s*sideW))return false
     }
-    if(!ok||city.bumper(x,y,sin,cos)){
+    return true
+  }
+  for(let i=0;i<steps&&carSpeed!==0;i++){
+    const step=carSpeed*dt/steps,old=car.a;
+    const turnStep=turnRate*dt/steps*Math.min(1,Math.abs(carSpeed)/2.8)*Math.sign(carSpeed);
+    let next=old+steer*turnStep,x,y;
+    const probe={x:car.x,y:car.y,belowDeck:car.belowDeck};
+    function tryStep(a,heading,length){
+      x=car.x+Math.sin(heading)*length;y=car.y-Math.cos(heading)*length;
+      probe.belowDeck=car.belowDeck;
+      if(westringDeck.limit(probe,x,y)||!fits(x,y,a))return false;
+      next=a;return true
+    }
+    let ok=tryStep(next,next,step);
+    if(!ok&&steer)ok=tryStep(old,old,step);
+    if(!ok){
+      // A blocked centre is a frontal impact. Only assist glancing contacts.
+      const tip=Math.sign(step)*nose+step;
+      if(!obstacle(car.x+Math.sin(old)*tip,car.y-Math.cos(old)*tip)){
+        const prefer=steer*Math.sign(step)||1;
+        for(const offset of [.35,.74,1.08]){
+          const length=step*Math.cos(offset);
+          for(const side of [prefer,-prefer]){
+            const a=old+side*Math.min(.035,Math.abs(turnStep)*.42);
+            if(tryStep(a,old+side*offset,length)||tryStep(old,old+side*offset,length)){
+              ok=true;carSpeed*=Math.exp(-1.6*dt/steps);break
+            }
+          }
+          if(ok)break
+        }
+      }
+    }
+    if(!ok||city.bumper(x,y,Math.sin(next),Math.cos(next))){
       if(ride&&Math.abs(carSpeed)>2)ride.rough+=Math.min(.75,.2+Math.abs(carSpeed)*.022);
       blockedDrive=!!gas&&!brake&&gas*carSpeed>0;carSpeed=0;break}
+    car.a=next;car.belowDeck=probe.belowDeck;
     city.impact(x,y,car.a,carSpeed);
     if(model.id==="rad")car.crank=(car.crank||0)+carSpeed*dt*3/steps;
     auto24.drive(car,Math.hypot(x-car.x,y-car.y));
@@ -6165,7 +6203,7 @@ const city=(()=>{
   }
   function collectibles(){
     for(const m of editions.list){
-      const [,X,Y]=m.site,home=m.i<107,d=Math.hypot(X-pos.x,Y-pos.y);
+      const [,X,Y]=m.site,home=m.id==='rad'||m.id==='escoot',d=Math.hypot(X-pos.x,Y-pos.y);
       if(d>160){visits.delete(m.id);continue}
       if(d>120||claimed.has(m.id)||car.model===m.id||parked.some(p=>p.model===m.id))continue;
       if((visits.get(m.id)||0)>time)continue;
@@ -7191,12 +7229,52 @@ const city=(()=>{
     if(contact>=1.55)release(true);
     else if(away>=grace)release(false)
   }
-  function mark(x,y,color,down=false){
-    fx.push({x,y,color,down,at:time});
+  const fallen=[];
+  function fall(a,shot){
+    const dir=shot?Math.atan2(shot.dy,shot.dx):car.a-(carSpeed<0?-1:1)*Math.PI/2;
+    fallen.push({x:a.x,y:a.y,color:a.color||'#49365d',at:time,dir,pose:dir+(Math.random()-.5)*1.5})
+  }
+  function drawFallen(){
+    for(const p of fallen){
+      const x=sx(p.x),y=sy(p.y),pad=zoom*3;
+      if(x<-pad||x>W+pad||y<-pad||y>H+pad)continue;
+      const age=time-p.at,grow=Math.min(1,.17+age*.49),spray=Math.min(1,age*3.4);
+      c.save();c.translate(x,y);c.scale(zoom,zoom);c.rotate(p.dir);
+      function spot(u,v,r,h,color){
+        c.fillStyle=color;c.beginPath();c.ellipse(u,v,r,h,0,0,Math.PI*2);c.fill()
+      }
+      for(let j=0;j<14;j++){
+        const a=Math.sin(j*31+p.pose)*1.14,d=(.46+1.04*(.5+.5*Math.cos(j*11)))*spray;
+        const r=.024+(j%4)*.014;
+        spot(Math.cos(a)*d,Math.sin(a)*d-.24*Math.sin(spray*Math.PI),r*1.35,r,'#92142b')
+      }
+      c.save();c.rotate(p.pose-p.dir);c.scale(grow,grow);
+      spot(.19,.04,.86,.53,'#580d24');spot(.41,-.24,.49,.39,'#760d26');
+      spot(-.26,.24,.55,.37,'#680e23');spot(.14,.08,.72,.44,'#90132a');
+      spot(.56,.23,.19,.04,'#c7434b');c.restore();
+      c.rotate(p.pose-p.dir);c.lineCap='round';
+      function limb(color,w,...pts){
+        c.strokeStyle=color;c.lineWidth=w;c.beginPath();c.moveTo(pts[0],pts[1]);
+        for(let i=2;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.stroke()
+      }
+      for(const side of [-1,1]){
+        limb('#21192c',.19,-.12,side*.09,-.46,side*.15,-.79,side*.23);
+        limb('#100d1c',.17,-.79,side*.23,-.81,side*.3);
+        limb('#22192b',.18,.27,side*.16,.08,side*.42,side*.31,side*.55);
+        limb(p.color,.12,.27,side*.16,.08,side*.42);
+        spot(side*.31,side*.55,.08,.08,'#d19a76')
+      }
+      limb('#161221',.51,-.14,0,.26,0);limb(p.color,.42,-.14,0,.26,0);
+      spot(.56,0,.23,.21,'#211624');spot(.51,.02,.16,.15,'#cd9270');
+      c.restore()
+    }
+  }
+  function mark(x,y,color){
+    fx.push({x,y,color,at:time});
   }
   function hit(a,vehicle,shot=null){
     if(vehicle&&mission?.type==='uber'&&!mission.pickup)mission.rough=1;
-    if(a.walk){a.gone=true;mark(a.x,a.y,a.color,true)}
+    if(a.walk){a.gone=true;fall(a,shot)}
     else mark(a.x,a.y,'#ffc471');
     offence(vehicle?'Person angefahren':a.walk?'Person getroffen':a.cop?'Streife getroffen':'Sachschaden',shot);
   }
@@ -7317,7 +7395,7 @@ const city=(()=>{
   function officerHit(p,shot=null){
     if(!shot&&mission?.type==='uber'&&!mission.pickup)mission.rough=1;
     offence('Streife getroffen',shot);
-    mark(p.officer.x,p.officer.y,p.officer.color,true);
+    fall(p.officer,shot);
     p.officer=null;p.recover=time+3;
   }
   function select(n){if(!knarre24.owns(n))return;hitUntil=0;weapon=n;aim=null;held=false;updatePanel()}
@@ -7368,7 +7446,7 @@ const city=(()=>{
   function restart(){
     meetGuests=[];meetId=-1;joined=false;
     route3014.resetGuests();for(const a of placesArt.kioskGuests)a.gone=false;for(const a of derby.guests)a.gone=false;
-    actors.length=parked.length=fx.length=shots.length=0;playing=false;spawnTimer=0;
+    fallen.length=actors.length=parked.length=fx.length=shots.length=0;playing=false;spawnTimer=0;
     held=false;aim=null;
   }
   function impact(x,y,angle,speed){
@@ -7417,7 +7495,7 @@ const city=(()=>{
   }
   function draw(){
     if(!active)return;
-    drawDamage();
+    drawDamage();drawFallen();
     for(const p of patrols())if(!below(p)){
       ring(c,sx(p.x),sy(p.y),viewRange()*zoom);
       if(p.officer)ring(c,sx(p.officer.x),sy(p.officer.y),viewRange(true)*zoom)
@@ -7448,11 +7526,6 @@ const city=(()=>{
           }
         }
         c.restore();continue
-      }
-      if(e.down){
-        c.save();c.globalAlpha=Math.min(1,(1.8-t)*2);c.translate(sx(e.x),sy(e.y));c.rotate(-.8);
-        c.fillStyle='#181723';c.fillRect(-zoom*.64,-zoom*.22,zoom*1.2,zoom*.44);
-        c.fillStyle=e.color;c.fillRect(-zoom*.5,-zoom*.24,zoom*.7,zoom*.48);c.restore();
       }
       if(t<.38){
         c.save();c.globalAlpha=1-t/.38;
@@ -8654,7 +8727,7 @@ const pubRoom=(()=>{
     [477,65,35,40],[596,55,32,31],[593,205,32,31],[295,218,30,33]];
   const locals=makeLocalRooms(rectDist),{kiosk,hall}=locals;
   const home=playerHome.room;
-  const localRoom=()=>room===kiosk||room===hall||room===home;
+  const localRoom=()=>room.retail||room===kiosk||room===hall||room===home;
   let room=raven,eiche=false,kebap=false;
   const roomName=()=>localRoom()?room.title:room===fuel?'Shell Select':room===office?'Selected Travel':kebap?'City Kebap Haus':eiche?'Kult Eiche':'Zum Raben';
   const glasses=new Map();
@@ -8845,7 +8918,7 @@ const pubRoom=(()=>{
         })
       }
       if(room!==office&&!localRoom()&&!kebap&&!jig)jig=pubMusic();
-      source=audio.createBufferSource();source.buffer=room===office?travelMusic():room===raven&&rabenClub.cup.party?rabenClub.cup.soundtrack(audio):localRoom()?locals.music(room,audio):kebap?loop:jig;source.loop=true;
+      source=audio.createBufferSource();source.buffer=room.retail?retail.music(audio):room===office?travelMusic():room===raven&&rabenClub.cup.party?rabenClub.cup.soundtrack(audio):localRoom()?locals.music(room,audio):kebap?loop:jig;source.loop=true;
       source.playbackRate.value=eiche ? .94 : 1;
       pubGain=audio.createGain();source.connect(pubGain);pubGain.connect(audio.destination);source.start(0,eiche?jig.duration/2:0)
     }catch{source=null}
@@ -8860,9 +8933,9 @@ const pubRoom=(()=>{
     audio?.suspend().catch(()=>{})
   }
   function enter(kind='pub'){
-    eiche=kind==='eiche';kebap=kind==='kebap';room=(kind==='home'||kind==='garage')?home:kind==='kiosk'?kiosk:kind==='hira'?hall:kind==='shell'?fuel:kind==='reise'?office:kebap?shop:eiche?oak:raven;
+    eiche=kind==='eiche';kebap=kind==='kebap';room=retail.stores.has(kind)?retail.room(kind):(kind==='home'||kind==='garage')?home:kind==='kiosk'?kiosk:kind==='hira'?hall:kind==='shell'?fuel:kind==='reise'?office:kebap?shop:eiche?oak:raven;
     keys.clear();city.disarm();$('comic').hidden=true;
-    seated=null;if(localRoom()&&room!==home)locals.reset();
+    seated=null;if(localRoom()&&room!==home&&!room.retail)locals.reset();
     guest=kind==='garage'?{x:-335,y:222,face:Math.PI/2,walk:0}:kind==='cup'?{x:962,y:171,face:.85,walk:0}:localRoom()?{x:room.spawn[0],y:room.spawn[1],face:0,walk:0}:room===fuel?{x:456,y:187,face:0,walk:0}:room===office?{x:412,y:201,face:0,walk:0}:{x:kebap?606:eiche?130:195,y:kebap?330:eiche?112:235,face:kebap?-Math.PI/2:eiche?Math.PI:0,walk:0};camX=guest.x;camY=guest.y;
     overview=false;fillRoom();bg=decor(city.people);inside=true;
     document.body.classList.add('inPub');if(room===raven)gamePhone.insideHint();
@@ -8914,6 +8987,7 @@ const pubRoom=(()=>{
       const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,color);gr.addColorStop(.38,fall);
       gr.addColorStop(1,'#ffb35a00');dot(x,y,r,gr)
     }
+    if(room.retail){retail.decor(g,room);return b}
     if(room===home){playerHome.decor(g);return b}
     if(localRoom()){
       locals.decor(room,{g,box,line,oval,dot,word,wood,glow,gradient,random});return b
@@ -9438,7 +9512,7 @@ const pubRoom=(()=>{
     }else for(let n=2+Math.floor(Math.random()*4);n>0;n--)arrive(true)
   }
   function visit(dt){
-    if(room===home)return;
+    if(room===home||room.retail)return;
     if(localRoom()){locals.visit(dt,room,seated);return}
     if(room===fuel||room===office||room===raven&&!city.people)return;
     changeIn-=dt;
@@ -9466,7 +9540,8 @@ const pubRoom=(()=>{
     }
   }
   function drawPatrons(unit,centerX,centerY,top,roomH,compact){
-    if(room===home){playerHome.live(c);return}
+    if(room.retail){retail.live(c);return}
+    if(room===home){playerHome.live(c);retail.stove(c);return}
     if(localRoom()){locals.cast(room,unit,centerX,centerY,roomH);return}
     const t=performance.now()/1000;
     for(const p of patrons){
@@ -9630,6 +9705,7 @@ const pubRoom=(()=>{
     return best
   }
   function interaction(){
+    if(room.retail)return retail.near(room,guest.x,guest.y,rectDist);
     if(room===home)return seated?.sleep?'stand':playerHome.near(guest.x,guest.y);
     if(localRoom())return locals.interaction(room,guest.x,guest.y,seated);
     const {x,y}=guest;
@@ -9675,6 +9751,7 @@ const pubRoom=(()=>{
     if(!inside)return 'Aktion';
     const kind=actionKind();
     if(kind==='exit')return 'Verlassen';
+    if(room.retail&&kind)return kind==='payMarket'?'Kasse':'Einkaufen';
     if(kind==='drink')return 'Trinken';
     if(room===home&&kind)return ({driveOut:'Ausparken',bed:'Schlafen',food:'Kochen',bath:'Duschen',cards:'Karten',chest:'Kiste',sofa:'Sofa & TV',stand:'Aufstehen'})[kind]||'Aktion';
     if(room===kiosk&&kind==='checkout')return mission?.type==='buggy'&&!mission.pickup?'Abgeben':'Buggy';
@@ -9694,6 +9771,7 @@ const pubRoom=(()=>{
   }
   function prompt(){
     const kind=actionKind();
+    if(room.retail&&kind&&kind!=='exit')return retail.label(room,kind);
     if(kind==='drink')return drinkName+" · noch "+sips+" Schluck";
     if(room===home&&playerHome.actions[kind])return playerHome.actions[kind];
     if(kind==='quiz')return 'Quizabend starten';
@@ -9727,6 +9805,7 @@ const pubRoom=(()=>{
   }
   function action(){
     const kind=actionKind();
+    if(room.retail&&kind&&kind!=='exit')return retail.browse(room,kind);
     if(kind==='drink')return drink();
     if(room===home&&kind==='driveOut')return playerHome.driveOut();
     if(room===home&&playerHome.actions[kind]){
@@ -9774,6 +9853,7 @@ const pubRoom=(()=>{
     else say('ZUM RABEN','Peter sitzt links vom Ausgang am runden Tisch. Marina ist am Tresen, Enrico in der Dartstube.')
   }
   function draw(){
+    if(room.retail&&source&&pubGain)pubGain.gain.value=townSound.enabled?1:0;
     const {origin,bounds,plan}=room;
     const touch=document.body.classList.contains('phoneUI'),wide=touch&&H<=540&&W>H;
     const phone=W<620,top=wide?54:phone?61:66,bottom=wide?100:touch?Math.min(H*.37,260):H<510?59:86;
@@ -9814,6 +9894,7 @@ const pubRoom=(()=>{
     }
     c.strokeStyle='#ffcb70';c.lineWidth=1.6/unit;
     c.beginPath();c.ellipse(guest.x,guest.y,14,12,0,0,TAU);c.stroke();
+    retail.light(c,guest.x,guest.y,22,guest.face);
     drawCitizen(c,guest.x,guest.y,34,guest.face,guest.walk,8,'#e49838',false,true);
     if(kebap&&adventure.tray.length){
       c.save();
@@ -10133,6 +10214,396 @@ Um 19:14 Uhr bittet dich die Kapelle um einen letzten Wunsch.|Zugabe rufen|Der A
 
 
 
+// Einkauf, Küche und Sammelbuch. Preise intern in Cent, Waren im bestehenden Inventar.
+const retail=(()=>{
+  const groceries=[["Brot",150],["Brötchen",40],["Käse",150],["Eier (2 Stück)",80],["Nudeln",120],["Kartoffeln",100],["Tomaten",80],["Zwiebeln",50],["Hackfleisch",250],["Hähnchenfleisch",250],["Rindswurst",150],["Speck",150],["Milch",100],["Sahne",90],["Mehl",80],["Schmand",80],["Grüne Kräuter",150],["Öl",80],["Gewürze",50],["Toastbrot",100]],recipes=[["Käsebrot",[0,2],20],["Rindswurstbrötchen",[1,10],30],["Rührei",[3,18],30],["Hawaii ohne Hawaii",[19,2,11],35],["Strammer Max",[0,3,11],45],["Spaghetti Bolognese",[4,8,6,7],70],["Käsenudeln",[4,2,13],60],["Bauernfrühstück",[5,3,11,7],80],["Hähnchenpfanne",[9,5,18,17],75],["Grüne Soße mit Eiern",[16,15,3,5],85],["Handkäs mit Musik",[2,7,17,18],35],["Pfannkuchen",[14,12,3],55],["Hausgemachter Burger",[1,8,2,6],75],["Bratkartoffeln",[5,7,17,18],45],["Schwalbacher Restepfanne",[5,8,3,2],100]];
+  const gear=[['Rucksack',1500],['Taschenlampe',800],['Erste-Hilfe-Set',1000]];
+  const brands=[['Lidl',92,'#1450aa','#ffdf37'],['REWE',115,'#d11838','#fff8ec'],['PENNY',95,'#ce1639','#ffdc56'],['Netto',100,'#ffdb23','#d1192b'],['Aldi',90,'#153e92','#ff9835'],['Woolworth',100,'#bd1032','#fff']];
+  const stores=new Map(),cart=new Map(),discovered=new Set();
+  let ui,shop,award=false,torch=false,batch=null;
+  const save=()=>document.dispatchEvent(new Event('ss-save'));
+  const euro=cents=>(cents/100).toFixed(2).replace('.',',')+' €';
+  const product=i=>i<20?groceries[i]:i<23?gear[i-20]:[ui.goods[i-23][0],ui.goods[i-23][1]*100];
+  const key=i=>i<20?'Zutat · '+product(i)[0]:product(i)[0];
+  const count=k=>ui.inventory.get(k)||0;
+  const add=(k,n)=>{const a=count(k)+n;if(a>0)ui.inventory.set(k,a);else ui.inventory.delete(k)};
+  const capacity=()=>count(key(20))?60:30;
+  const used=()=>[...ui.inventory].reduce((n,[k,v])=>n+([key(20),key(21)].includes(k)?0:k==='Zigaretten'?Math.ceil(v/10):v),0);
+  const own=i=>(i===20||i===21)&&count(key(i))>0;
+  const artCache=new Map();
+  function art(i){
+    if(artCache.has(i))return artCache.get(i);
+    const ink='#24132e',gold='#ffbc50',red='#f05155',white='#fff3ce',green='#62d078';
+    const path=(d,col)=>'<path d="'+d+'" fill="'+col+'"/>',oval=(x,y,w,h,col)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+w+'" ry="'+h+'" fill="'+col+'"/>',rect=(x,y,w,h,col,r=4)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+col+'"/>';
+    const many=(n,fn)=>Array.from({length:n},(_,j)=>fn(j)).join('');
+    const egg=oval(0,0,15,12,white)+oval(1,0,7,7,gold);
+    const layer=(x,y,s,a,v)=>'<g transform="translate('+x+' '+y+') rotate('+a+') scale('+s+')">'+v+'</g>';
+    function food(j){
+      const bread=path('M-25 16V-5Q-29-24 0-23Q29-24 25-5V16Z','#bc5c31')+rect(-21,-14,42,27,'#f8cb81',9);
+      switch(j){
+        case 0:return bread+path('M-14-12l6 7m6-8 6 7m6-7 6 7','none');
+        case 1:return oval(0,0,27,17,'#dd8435')+path('M-18 4Q0-15 18-4Q-4-3-18 4',white);
+        case 2:return path('M-26 16V-3L11-20Q23-17 26-4V16Z','#ffb42c')+path('M-26-3L11-20Q23-17 26-4Z','#fff481')+oval(-8,6,4,4,'#e69028')+oval(14,3,3,3,'#d58132');
+        case 3:return oval(-10,1,13,19,'#ffcb94')+oval(10,3,14,18,white);
+        case 4:return many(8,k=>layer(0,0,1,k*3-10,rect(-15+k*4,-23,5,46,'#ffcf61',2)))+rect(-18,-5,36,16,red);
+        case 5:return oval(-9,2,17,15,'#bc7231')+oval(10,-6,16,13,'#eba949')+oval(5,-9,2,1,ink)+oval(15,-3,2,1,ink);
+        case 6:return oval(0,2,21,19,red)+path('M0-12l-15-6 10-1 6-7 3 8 13-1-12 8Z',green)+oval(-10,-3,3,5,white);
+        case 7:return path('M0-25Q4-15 14-10C34 13 3 30-12 17Q-33 0-9-13Z','#cd64ab')+path('M0-15Q-14 3 0 18M3-12Q14 2 3 17','none');
+        case 8:return rect(-26,-18,52,36,white)+many(6,k=>path('M-20 '+(k*5-15)+'q10 6 20 1t20 0v5h-40Z','#eb7376'));
+        case 9:return path('M-4 0L16 11Q29 5 24 16Q25 27 15 18L-9 10Z',white)+oval(-10,-5,18,16,'#f99263');
+        case 10:return path('M-23-8Q0 14 22-12Q35-7 22 7Q0 30-25 5Z','#b63f27')+path('M-16 2Q-4 12 11 4','none');
+        case 11:return many(3,k=>path('M-25 '+(k*11-18)+'q10-6 24 0t26 0v10q-12 7-26 0t-24 0Z',k===1?'#ffe2bc':'#df5151'));
+        case 16:return many(5,k=>layer(0,17,1,k*27-54,path('M0 5V-12Q-15-20 0-36Q17-20 0-12',green)));
+        case 17:return rect(-6,-24,12,20,green)+rect(-13,-12,26,35,'#ebc732')+rect(-12,-4,24,17,green);
+        case 18:return rect(-14,-17,28,38,'#b64828')+rect(-16,-23,32,10,ink)+path('M-9 1Q0-6 9 2L-2 12Z',gold);
+        case 19:return layer(5,-4,.93,6,bread)+layer(-5,5,.9,-6,bread);
+        case 20:return rect(-13,-22,26,22,ink)+rect(-21,-17,42,40,'#a069fb',10)+rect(-16,3,32,15,red)+rect(-3,6,6,7,gold);
+        case 21:return layer(0,0,1,40,rect(-8,-10,16,35,'#8674bd')+path('M-18-20H18L8-5H-8Z',ink)+oval(0,-20,18,6,'#fff495')+rect(-4,1,8,7,red));
+        case 22:return rect(-10,-23,20,12,white)+rect(-25,-15,50,36,red)+path('M-5-10H5V-2H13V8H5V16H-5V8H-13V-2H-5Z',white);
+        default:return rect(-16,-16,32,37,white)+path('M-16-16l8-8h17l7 8Z',gold)+rect(-16,-8,32,19,({12:'#46acff',13:'#eb77c9',14:'#e29a50',15:'#49b68c'})[j])+oval(0,1,6,6,white)
+      }
+    }
+    const meal=i>=23;
+    let motif=food(i);
+    if(meal){
+      const j=i-23,ings=recipes[j][1];
+      motif=oval(0,4,40,26,'#964d93')+oval(0,1,40,26,white)+oval(0,1,32,20,'#ebae89');
+      if(j===12)motif+=oval(0,12,26,9,gold)+rect(-27,-2,54,13,'#813924')+rect(-26,-8,52,8,green)+path('M-26-8Q-21-38 17-22Q25-20 26-8Z',gold);
+      else if(j===11)motif+=many(4,k=>oval(0,12-k*6,27,10,k===3?'#ffc966':'#dc7a38'))+rect(-7,-12,16,9,white);
+      else if(j===5||j===6)motif+=many(8,k=>oval(Math.sin(k*4)*10,k*3-11,18,6,'#ffdb67'))+oval(0,-5,18,10,j===5?'#c73d32':'#fff3ba')+layer(5,-8,.29,20,food(16));
+      else if(j===9)motif+=oval(0,0,30,17,'#70a548')+layer(-10,2,.8,20,egg)+layer(11,-4,.8,-20,egg);
+      else motif+=many(ings.length,k=>layer((k-(ings.length-1)/2)*12,5-k*4,.76-k*.07,(k-1)*13,ings[k]===3?egg:food(ings[k])));
+      motif+=path('M-12-22q-5-5 0-9M5-25q-5-4 0-8','none')
+    }
+    const svg='<svg viewBox="0 0 118 82" aria-hidden="true" stroke="'+ink+'" stroke-width="2.4" stroke-linejoin="round"><rect x="1" y="1" width="116" height="80" rx="12" fill="#502372"/><path d="M3 63L39 49 9 23 48 35 33 4 66 27 111 6 88 37 116 49 86 55 105 78 52 64 12 78Z" fill="#bd448a" stroke="none"/><g transform="translate(59 41) rotate(-7)">'+oval(1,21,36,8,'#301936')+motif+'</g><path d="M15 9l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#fff3ba"/></svg>';
+    artCache.set(i,svg);return svg
+  }
+  function pic(b,i){
+    const tag=document.createElement('i');tag.className='productArt';tag.innerHTML=art(i);b.prepend(tag);return b
+  }
+  function register(p,point){
+    const brand=brands.findIndex(b=>p[0].toLowerCase().startsWith(b[0].toLowerCase()));
+    if(brand<0)return null;
+    const kind='retail'+p[4],suffix=({197504738:' · Marktplatz',252264668:' · Süd',235477127:' · Süd',150906035:' · Ost'})[p[4]]||'';
+    const store={...point,kind,brand,name:p[0]+suffix,poi:p[4],bx:p[2],by:p[3]};
+    stores.set(kind,store);return store
+  }
+  function logo(g,b,x,y,w,h){
+    const [label,,bg,fg]=brands[b];
+    g.save();g.translate(x,y);g.fillStyle=bg;g.fillRect(0,0,w,h);
+    g.strokeStyle=fg;g.lineWidth=h*.06;g.strokeRect(1,1,w-2,h-2);
+    if(b===0){g.fillStyle=fg;g.beginPath();g.arc(w/2,h/2,h*.46,0,7);g.fill()}
+    if(b===4){g.fillStyle='#22c8ff';for(let j=0;j<3;j++)g.fillRect(w*.08+j*w*.06,h*.16,w*.04,h*.68)}
+    g.fillStyle=b===0?bg:b===4?'white':fg;g.textAlign='center';g.textBaseline='middle';
+    g.font=(b===0||b===3?'italic ':'')+'900 '+h*.61+'px Arial';
+    g.fillText(label.toUpperCase(),w*(b===4? .59:.5),h*.53,b===0?h*.88:w*(b===4? .69:.91));g.restore()
+  }
+  function front(g,b){
+    const [, ,bg,fg]=brands[b];
+    g.fillStyle='#241334';g.beginPath();g.moveTo(-94,-86);g.lineTo(-72,-105);g.lineTo(110,-105);g.lineTo(94,-86);g.fill();
+    g.fillStyle='#50335b';g.beginPath();g.moveTo(94,0);g.lineTo(110,-21);g.lineTo(110,-105);g.lineTo(94,-86);g.fill();
+    g.fillStyle='#211832';g.fillRect(-94,-86,188,86);
+    g.fillStyle=['#a6a4ce','#883447','#a16b5c','#b9ac92','#7484b5','#d58291'][b];g.fillRect(-91,-82,182,79);
+    for(let i=0;i<9;i++){
+      const x=-86+i*19;g.fillStyle='#34263d';g.fillRect(x,-48,19,45);
+      g.fillStyle=i===4||i===5?'#ffcd97':'#675494';g.fillRect(x+2,-45,15,41);
+      g.fillStyle='#fff7bd';g.fillRect(x+2,-45,15,3);g.fillStyle='#ffe2ff44';
+      g.beginPath();g.moveTo(x+2,-40);g.lineTo(x+17,-31);g.lineTo(x+17,-19);g.lineTo(x+2,-30);g.fill();
+      if(i!==4&&i!==5){g.fillStyle=bg;g.fillRect(x+2,-20,15,12);g.fillStyle=fg;g.fillRect(x+5,-18,9,2)}
+    }
+    g.fillStyle=bg;g.fillRect(-95,-54,190,7);
+    g.save();g.fillStyle=fg;g.shadowColor='#ffadf4';g.shadowBlur=10;g.fillRect(-92,-48,184,2);g.restore();
+    g.fillStyle='#ffcb7838';g.beginPath();g.moveTo(-11,-3);g.lineTo(24,-3);g.lineTo(42,14);g.lineTo(-29,14);g.fill();
+    g.save();g.shadowBlur=14;g.shadowColor='#ff76e0';logo(g,b,-45,-85,90,35);g.restore();
+    g.fillStyle='#fff8c6';g.fillRect(-11,-28,2,11);g.fillRect(11,-28,2,11);
+    for(let i=0;i<3;i++){
+      const x=-80+i*9;g.strokeStyle='#c2ceed';g.lineWidth=1.6;g.strokeRect(x,-12,16,10);g.strokeRect(x+5,-12,5,10);
+      g.fillStyle='#241323';g.fillRect(x,-2,4,4);g.fillRect(x+13,-2,4,4);g.fillStyle='#fb4166';g.fillRect(x-4,-15,6,3)
+    }
+  }
+  function preview(kind){
+    const canvas=document.createElement('canvas');canvas.width=480;canvas.height=294;
+    const g=canvas.getContext('2d'),sky=g.createLinearGradient(0,0,0,294);
+    sky.addColorStop(0,'#2d1251');sky.addColorStop(.64,'#ff778e');sky.addColorStop(1,'#291837');
+    g.fillStyle=sky;g.fillRect(0,0,480,294);g.translate(240,232);g.scale(2.24,2.24);front(g,stores.get(kind).brand);
+    return canvas
+  }
+  function outside(){
+    for(const s of stores.values()){
+      const x=sx(s.x),y=sy(s.y),z=Math.min(1.65,zoom/13);
+      if(x<-170||x>W+170||y<-20||y>H+170)continue;
+      c.save();c.translate(x,y);c.scale(z,z);c.translate(0,-12);
+      if(zoom>4)front(c,s.brand);else logo(c,s.brand,-50,-40,100,40);
+      c.fillStyle='#ffdb76';c.beginPath();c.moveTo(-6,3);c.lineTo(6,3);c.lineTo(0,10);c.fill();c.restore()
+    }
+  }
+  const groups=[['Backstube',0,1,19],['Frische',5,6,7,16],['Kühlung',2,3,13,15],['Fleisch',8,9,10,11],['Vorräte',4,14,17,18],['Getränke',12,23,24,25,26,28,29,30],['Angebote']];
+  function room(kind){
+    shop=stores.get(kind);cart.clear();
+    const b=shop.brand,wool=b===5;
+    const shelves=[],fixtures=[];
+    function shelf(x,y,w,h,group){
+      const ids=wool?[['Taschen',20],['Licht',21],['Gesundheit',22]][group%3]:groups[group];
+      shelves.push({rect:[x,y,w,h],ids,group});fixtures.push([x,y,w,h])
+    }
+    shelf(38,40,152,42,2);shelf(222,40,142,42,3);shelf(395,40,142,42,5);
+    const order=[[1,4,6,0],[0,6,4,1],[6,1,0,4],[4,0,1,6],[1,6,0,4],[0,1,2,0]][b];
+    for(let i=0;i<4;i++){
+      const y=145+((b+i)%3)*12;
+      if(b===1||b===5)shelf(45+i%2*250,144+Math.floor(i/2)*93,182,41,order[i]);
+      else shelf(61+i*125,y,65,112-(b+i)%2*16,order[i])
+    }
+    const till=[58,337,147,44];fixtures.push(till);
+    const offers=[(Math.floor(Date.now()/86400000)+b*3)%20,(Math.floor(Date.now()/86400000)+b*3+9)%20];
+    shop.offers=wool?[]:offers;
+    return {retail:true,title:shop.name,origin:[0,0],bounds:[580,452],floorParts:[[20,30,560,426]],plan:new Path2D('M20 30H560V426H20Z'),circles:[],surfaces:[],fixtures,spawn:[451,371],shelves,till,hint:'Am Regal auswählen · Kasse links unten · Ausgang rechts unten'}
+  }
+  function decor(g,r){
+    const b=shop.brand,[,,color,fg]=brands[b];
+    const rect=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+    function text(s,x,y,col,w){g.fillStyle=col;g.font='900 11px system-ui';g.textAlign='center';g.fillText(s,x,y,w)}
+    rect(10,18,560,418,'#281839');rect(16,25,548,403,color);
+    for(let i=0;i<18;i++)for(let j=0;j<13;j++)rect(20+i*30,30+j*30,29.4,29.4,['#b1acbf','#ceb29e','#c7a687','#c6bdab','#a8abbf','#bca4ba'][b]);
+    for(const {rect:[x,y,w,h],ids,group} of r.shelves){
+      rect(x+4,y+6,w,h,'#30133166');rect(x,y,w,h,'#2e213b');
+      const cold=b!==5&&[2,3,5].includes(group);
+      const palette=['#fad771','#7cd250','#b6dafe','#ff908b','#fbc365','#74b1ff','#f65068'];
+      for(let j=4;j<h-16;j+=14)for(let k=4;k<w-10;k+=11){
+        rect(x+k,y+j,10,13,b===2?'#965531':'#463956');
+        const col=(k+j)%4===0?'#ffe9bd':b===5?['#ea6395','#72d7fa','#ffde91'][group%3]:palette[group];
+        if(group===1&&b!==5){g.fillStyle=(j+k)%3?col:'#f04134';g.beginPath();g.arc(x+k+5,y+j+6,5,0,7);g.fill()}
+        else{rect(x+k+1,y+j+1,8,10,col);rect(x+k+1,y+j+4,7,3,'#fff6')}
+      }
+      if(cold){rect(x+2,y+2,w-4,h-4,'#80eaff42');rect(x+2,y+1,w-4,2,'#ceffff')}
+      if(cold&&group===3){for(let z=0;z<2;z++){rect(x+3+z*w/2,y+2,w/2-5,h-18,'#8fe6fb66');rect(x+5+z*w/2,y+5,w/2-10,2,'#dcfcff');rect(x+w/4-10+z*w/2,y+21,21,3,'#22203c')}}
+      if(b===5){for(let n=0;n<3;n++){const X=x+15+n*40;rect(X,y+4,20,19,['#ca64c4','#645dd8','#da3e57'][group%3]);if(group%3===2){rect(X+8,y+7,4,13,'#fff');rect(X+4,y+11,12,4,'#fff')}else rect(X+3,y+13,14,4,'#ffb156')}}
+      if(group===6&&b!==5){rect(x+w/2-23,y-9,46,16,'#ffcf46');text('−25 %',x+w/2,y+3,'#6a1734',43)}
+      rect(x,y+h-15,w,15,color);text(ids[0],x+w/2,y+h-4,fg,w-4)
+    }
+    rect(58,337,147,44,'#39243f');rect(61,340,141,38,color);rect(65,343,75,31,'#282434');
+    for(let x=66;x<139;x+=8)rect(x,344,1,29,'#68607a');
+    rect(146,341,29,18,'#222137');rect(149,343,22,10,'#7affd3');text('KASSE',170,373,fg,62);
+    rect(69,322,61,17,'#162a36');text('✓ KASSE',99,334,'#7affa6',56);
+    logo(g,b,244,2,94,34);rect(383,405,135,22,'#251636');text('AUSGANG  ▼',451,420,'#fff2bb',128);
+    for(let i=0;i<4;i++){rect(527,331+i*12,24,17,'#443451');rect(530,334+i*12,18,10,color)}
+  }
+  function live(g){
+    const t=performance.now()/1000;
+    drawCitizen(g,153,396,32,0,0,36,brands[shop.brand][2]);
+    for(let j=0;j<3;j++){
+      const v=t*.48+j*2,x=269+Math.sin(v)*185,y=[110,303,321][j];
+      drawCitizen(g,x,y,29,Math.cos(v)>0?1.57:-1.57,t*6,39+j,['#8241bd','#e47d47','#3a7996'][j]);
+      g.fillStyle='#482952';g.fillRect(x+8,y+5,11,8);g.fillStyle='#ffd064';g.fillRect(x+9,y+6,9,4)
+    }
+  }
+  function near(r,x,y,d){
+    if(y>389&&x>375&&x<525)return 'exit';
+    if(d(x,y,r.till)<42)return 'payMarket';
+    let min=40,id=-1;
+    r.shelves.forEach((s,i)=>{const a=d(x,y,s.rect);if(a<min){min=a;id=i}});
+    return id<0?'':'aisle'+id
+  }
+  function label(r,id){
+    if(id==='payMarket')return 'Kasse · '+euro(total());
+    if(id?.startsWith('aisle'))return r.shelves[+id.slice(5)].ids[0]+' ansehen';
+    return ''
+  }
+  function price(i){
+    const base=product(i)[1];
+    return gameCost(i>=20?base:Math.round(base*brands[shop.brand][1]/100*(shop.offers.includes(i)? .75:1)))
+  }
+  const total=()=>[...cart].reduce((n,[i,q])=>n+price(i)*q,0);
+  const load=()=>[...cart].reduce((n,[i,q])=>n+(i===20||i===21?0:q),0);
+  const free=()=>capacity()+(cart.has(20)?30:0)-used()-load();
+  function checkout(){
+    if(!ui.panel.open||!cart.size||free()<0||Math.round(cash*100)<total())return;
+    const cost=total();cash=(Math.round(cash*100)-cost)/100;
+    for(const [i,n] of cart)add(key(i),i===27?10*n:n);
+    cart.clear();$('smoke').hidden=!count('Zigaretten');ui.shut();save();sound('pay');
+    say(shop.name,'Bezahlt · '+euro(cost)+' · Einkauf in der Tasche.')
+  }
+  function browse(r,id){
+    const pay=id==='payMarket',shelf=pay?null:r.shelves[+id.slice(5)];
+    const ids=pay?[...cart.keys()]:shelf.group===6&&shop.brand!==5?shop.offers:shelf.ids.slice(1);
+    const scroll=ui.panel.open?ui.panel.scrollTop:0;
+    const enough=Math.round(cash*100)>=total();
+    ui.open(shop.name,pay?'Kasse':shelf.ids[0],'Wagen '+euro(total())+' · '+Math.max(0,free())+' von '+(capacity()+(cart.has(20)?30:0))+' Plätzen frei'+(!enough?' · Geld reicht nicht':'')+(pay?'':' · Kasse links unten'));
+    if(pay)ui.item(cart.size?'Bezahlen':'Wagen leer',euro(total()),cart.size&&free()>=0&&enough?checkout:null);
+    for(const i of ids){
+      const n=cart.get(i)||0,once=i===20||i===21;
+      const more=!own(i)&&(once?!n:free()>0);
+      const change=d=>{if(n+d>0)cart.set(i,n+d);else cart.delete(i);browse(r,id)};
+      const label=product(i)[0]+(shop.offers.includes(i)?' −25 %':'');
+      const b=ui.item(label,own(i)?'Gekauft':(n?n+' × ':'')+euro(price(i))+(more?'  ＋':''),more?()=>change(1):null,'shelfItem');
+      if(i<23)pic(b,i);else{const icon=document.createElement('i');icon.className='productArt';drawIntroArt(icon,product(i)[0]);b.prepend(icon)}
+      if(n){
+        const less=document.createElement('button');less.textContent='−';less.setAttribute('aria-label',label+' entfernen');
+        less.onclick=()=>change(-1);const row=document.createElement('div');row.className='basketLine';b.before(row);row.append(b,less)
+      }
+    }
+    if(pay&&cart.size)ui.item('Wagen leeren','',()=>{cart.clear();browse(r,id)});
+    if(pay&&shop.brand!==5)ui.item('Zigaretten · 10 Stück',euro(price(27)),free()>0?()=>{cart.set(27,(cart.get(27)||0)+1);browse(r,id)}:null)
+    ui.panel.scrollTop=scroll
+  }
+  function boost(i,v){const levels=[0,1,2,3].map(needs.level);levels[i]+=v;needs.restore(levels)}
+  function eat(i){
+    const [name,,value]=recipes[i];if(!count(name))return;
+    add(name,-1);boost(0,value);ui.bag();save();ui.info.textContent=name+' · Hunger jetzt '+needs.level(0)+' %'
+  }
+  function bagItem(name,n){
+    const j=recipes.findIndex(r=>r[0]===name);
+    if(j>=0){pic(ui.item(name+' essen · +'+recipes[j][2]+' %',n+' ×',()=>eat(j),'supply'),23+j);return true}
+    const i=Array.from({length:23},(_,k)=>k).find(k=>key(k)===name);
+    if(i===undefined)return false;
+    let action=null,label=product(i)[0],detail=n+' ×';
+    if(i===20)detail='60 Plätze';
+    if(i===21){detail=torch?'Ausschalten':'Einschalten';action=()=>{torch=!torch;ui.shut();save()}}
+    if(i===22){label+=' · +50 %';if(needs.level(3)<100)action=()=>{if(count(name)){add(name,-1);boost(3,50);ui.bag();save()}}}
+    if(i<20)label+=' · Zutat';
+    pic(ui.item(label,detail,action,'supply'),i);return true
+  }
+  function light(g,x,y,unit,heading){
+    if(!torch||!own(21))return;
+    g.save();g.translate(x,y);g.rotate(heading);g.scale(unit,unit);g.globalCompositeOperation='screen';
+    const beam=g.createRadialGradient(0,0,.2,0,0,7);beam.addColorStop(0,'#ffec99bb');beam.addColorStop(.8,'#ffeeb036');beam.addColorStop(1,'#ffeeae00');
+    g.fillStyle=beam;g.beginPath();g.moveTo(0,0);g.arc(0,0,7,-1.92,-1.22);g.fill();g.restore()
+  }
+  function cards(host,book){
+    const grid=document.createElement('div');grid.className='recipes';host.append(grid);
+    recipes.forEach(([name,ids,value],j)=>{
+      const done=discovered.has(j),ready=ids.every(i=>count(key(i)));
+      const tile=document.createElement(book?'article':'button');grid.append(tile);
+      tile.innerHTML=art(23+j)+'<strong>'+name+'</strong><b>+'+value+' % Hunger</b>'+ids.map(i=>'<span class="'+(count(key(i))?'got':'lack')+'">'+(count(key(i))?'✓ ':'− ')+groceries[i][0]+'</span>').join('');
+      if(book){
+        const have=ids.filter(i=>count(key(i))),missing=ids.filter(i=>!count(key(i)));
+        tile.classList.toggle('locked',!done);tile.dataset.ready=String(ready);
+        const status=document.createElement('span');status.className=ready?'got':'lack';
+        status.textContent=ready?'✓ Kochbereit':have.length+' / '+ids.length+' Zutaten da';
+        tile.querySelector('b').after(status);
+        const details=document.createElement('details'),head=document.createElement('summary');
+        head.textContent='Vorrat ansehen';details.append(head);
+        for(const [label,list,cls] of [['Im Rucksack',have,'got'],['Fehlt noch',missing,'lack']]){
+          if(!list.length)continue;
+          const h=document.createElement('b');h.textContent=label;details.append(h);
+          for(const i of list){
+            const row=document.createElement('div');row.className=cls;
+            row.innerHTML=art(i)+'<span>'+groceries[i][0]+'<br>'+count(key(i))+' / 1 Portion</span>';details.append(row)
+          }
+        }
+        const note=document.createElement('small');note.textContent=done?'✓ Schon gekocht':'Noch nicht gekocht';details.append(note);
+        details.ontoggle=()=>{head.textContent=details.open?'Vorrat schließen':'Vorrat ansehen'};
+        tile.append(details)
+      }
+      else{
+        tile.disabled=!ready||!!batch;tile.onclick=()=>cook(j);
+        tile.insertAdjacentHTML('beforeend','<em>'+(ready?'Kochen · '+seconds(j)+' s':'Zutaten fehlen')+'</em>')
+      }
+    })
+  }
+  const seconds=j=>[5,5,6,6,7,10,8,9,10,8,5,7,9,8,10][j];
+  function kitchen(){
+    ui.open('ZUHAUSE · HERD','Schwalbach kocht',discovered.size+'/15 · Grün ist im Rucksack. Rote Zutaten fehlen.');
+    if(batch){progress();return}
+    ui.item('Wasser trinken','Gratis',()=>{needs.consume('Wasser',3);ui.shut();save()});
+    cards(ui.options,false)
+  }
+  function progress(){
+    const node=document.createElement('div');node.className='cookPan';
+    node.innerHTML='<div><i></i><i></i><i></i><b></b><em></em></div><strong>'+recipes[batch.j][0]+'</strong><progress max="1"></progress><p></p>';
+    ui.options.append(node);
+    function frame(){
+      if(!batch||!node.isConnected||!ui.panel.open)return;
+      const t=(performance.now()-batch.start)/(seconds(batch.j)*1000);
+      node.querySelector('progress').value=t;node.dataset.stage=t<.28?'cut':t<.67?'fry':'pot';
+      node.querySelector('p').textContent=t<.28?'Zutaten schneiden …':t<.67?'Anbraten …':'Köcheln lassen …';
+      requestAnimationFrame(frame)
+    }
+    frame()
+  }
+  function cook(j){
+    const [name,ids]=recipes[j];if(batch||!ids.every(i=>count(key(i))))return;
+    const work=batch={j,start:performance.now()};
+    kitchen();sound('cook',seconds(j));
+    setTimeout(()=>{
+      if(batch!==work)return;batch=null;
+      const show=ui.panel.open&&ui.options.querySelector('.cookPan');
+      if(!ids.every(i=>count(key(i)))){
+        if(show)kitchen();say('HERD','Zutaten fehlen im Rucksack.');return
+      }
+      ids.forEach(i=>add(key(i),-1));add(name,1);discovered.add(j);
+      const won=!award&&discovered.size===recipes.length;
+      if(won){award=true;cash=Math.round(cash*100+10000)/100;ui.wallet()}
+      save();sound('pay');
+      const message=won?'Sternekoch vom Taunus · +100 €':discovered.size+'/15 Gerichten freigeschaltet';
+      if(!show){say(name,message);return}
+      ui.open('FERTIG!',name,message);
+      pic(ui.item('Jetzt essen','+'+recipes[j][2]+' %',()=>eat(j),'shelfItem freshMeal'),23+j);
+      ui.item('Für später einpacken','Tasche',ui.shut);ui.item('Weiterkochen','Herd',kitchen)
+    },seconds(j)*1000)
+  }
+  function phone(page){
+    const tab=document.createElement('button'),book=document.createElement('section');
+    tab.id='cookTab';tab.innerHTML='<b>'+art(34)+'</b>Chefkoch';$('phoneApps').append(tab);
+    book.id='cookPage';book.hidden=true;$('phoneScroll').append(book);
+    tab.onclick=()=>{
+      book.innerHTML='<h2>Chefkoch · '+discovered.size+'/15</h2><p>'+(award?'★ Sternekoch vom Taunus':'Koche zu Hause alle Gerichte für 100 € und den Titel „Sternekoch vom Taunus“.')+'</p>';
+      const n=recipes.filter(([,ids])=>ids.every(i=>count(key(i)))).length;
+      const filter=document.createElement('button');filter.type='button';filter.textContent='Nur kochbereite Rezepte ('+n+')';filter.disabled=!n;
+      book.append(filter);cards(book,true);
+      filter.onclick=()=>{
+        const only=book.classList.toggle('onlyReady');
+        filter.textContent=only?'Alle 15 Rezepte':'Nur kochbereite Rezepte ('+n+')'
+      };
+      book.classList.remove('onlyReady');page(book.id)
+    }
+  }
+  function sound(type,d=1){
+    townSound.kitchen((ctx,out)=>{
+      const at=ctx.currentTime;
+      function ping(start,f,len,vol,kind='sine'){
+        const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=kind;osc.frequency.value=f;
+        osc.connect(gain);gain.connect(out);gain.gain.setValueAtTime(vol,at+start);gain.gain.exponentialRampToValueAtTime(.0001,at+start+len);
+        osc.start(at+start);osc.stop(at+start+len)
+      }
+      if(type==='pay'){ping(0,880,.16,.12);ping(.1,1320,.21,.08);return}
+      for(let t=0;t<d*.26;t+=.23)ping(t,180+Math.random()*65,.073,.15,'triangle');
+      const noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*d*.39),ctx.sampleRate),data=noise.getChannelData(0);
+      for(let i=0;i<data.length;i++)data[i]=(Math.random()-.5)*.064*(.65+.35*Math.sin(i/850));
+      const pan=ctx.createBufferSource();pan.buffer=noise;pan.connect(out);pan.start(at+d*.28);
+      for(let t=d*.67;t<d;t+=.105)ping(t,240+Math.random()*400,.08,.04)
+    })
+  }
+  function music(ctx){
+    const rate=22050,buf=ctx.createBuffer(1,rate*12,rate),out=buf.getChannelData(0);
+    function note(at,f,d,v){
+      for(let i=0;i<d*rate;i++){const t=i/rate;out[Math.floor(at*rate)+i]+=Math.sin(6.283*f*t)*v*Math.sin(t/d*Math.PI)*Math.exp(-t*4)}
+    }
+    for(let i=0;i<32;i++){
+      const n=[0,4,7,11,9,7,4,2,5,9,12,16,14,9,7,4][i%16];
+      const hz=220*2**((n+shop.brand)/12);note(i*.375,hz,.34,.074);if(i%2===0)note(i*.375,hz/2,.63,.055)
+    }
+    for(const t of [1,4.2,4.55,9.3])note(t,1170,.09,.04);
+    for(let i=0;i<rate*1.35;i++)out[rate*6+i]+=(Math.random()-.5)*.023*Math.sin(i/1300)**2;
+    return buf
+  }
+  function stove(g){
+    if(!batch)return;
+    const t=performance.now()/360;
+    g.save();g.fillStyle='#ff7525';g.shadowBlur=15;g.shadowColor='#ff541c';g.fillRect(446,66,52,32);
+    g.shadowBlur=0;g.fillStyle='#211830';g.fillRect(451,68,31,26);g.fillRect(476,78,25,6);
+    for(let i=0;i<5;i++){const y=(t+i*.7)%3;g.fillStyle='rgba(255,235,248,'+(.65-y*.2)+')';g.beginPath();g.arc(463+Math.sin(t+i)*10,73-y*12,3+y*2,0,7);g.fill()}g.restore()
+  }
+  function restore(s){
+    batch=null;discovered.clear();for(const id of s?.done||[])if(recipes[id])discovered.add(id);
+    torch=!!s?.torch;award=!!s?.award
+  }
+  return {stove,register,stores,room,decor,live,near,label,browse,preview,outside,bagItem,kitchen,phone,light,music,restore,
+    bind(api){ui=api},get backpack(){return !!ui&&own(20)},space:()=>capacity()-used(),used,capacity,
+    carry:k=>k.startsWith('Zutat · ')||gear.some(g=>g[0]===k)||recipes.some(r=>r[0]===k),
+    permanent:k=>k===key(20)||k===key(21),state:()=>({done:[...discovered],torch,award})}
+})();
+
+
 // Local, session-only economy. Prices, pay and penalties are game values.
 const adventure=(()=>{
   const inventory=new Map([['Zigaretten',10]]),panel=$('counter'),options=$('choices'),title=$('counterTitle'),info=$('counterInfo');
@@ -10156,13 +10627,15 @@ const adventure=(()=>{
   // Large stores often have their POI at the centre of a solid building.
   // Use the same accessible position for the map icon, travel and interaction.
   for(const p of D.p){
-    if(p[1]!=='shop'||!(/^(PENNY|Aldi|REWE|Lidl|FRISTO|Nahkauf|Mis Supermarkt|Netto |Green Mart)/i.test(p[0])))continue;
+    if(p[1]!=='shop'||!(/^(PENNY|Aldi|REWE|Lidl|FRISTO|Nahkauf|Mis Supermarkt|Netto |Woolworth|Green Mart)/i.test(p[0])))continue;
     const point=safePoint(p[2],p[3]);
     if(Math.hypot(point.x-p[2],point.y-p[3])>99)continue;
+    const shop=retail.register(p,point);
     p[2]=point.x;p[3]=point.y;
+    if(shop){places.push(shop);interiors.add(shop.kind);continue}
     places.push({...point,kind:'market',name:p[0]})
   }
-  const market=places.find(p=>p.name==='REWE')||places.find(p=>p.name.startsWith('PENNY'));
+  const market=places.find(p=>p.name.startsWith('REWE'))||places.find(p=>p.name.startsWith('PENNY'));
   if(market){
     placesArt.entries.set('markt',{title:'Supermarkt · '+market.name,xy:[market.x,market.y],scale:16});
     $('visitPlaces').add(new Option('Supermarkt · '+market.name,'markt'))
@@ -10170,6 +10643,7 @@ const adventure=(()=>{
   let ticket=false;
   function setText(el,t){if(el.textContent!==t)el.textContent=t}
   function wallet(){
+    cash=Math.round(cash*100)/100;
     $('purse').textContent=cash+' €';
     if(!mission)setText($('missionHUD'),(document.body.classList.contains('phoneUI')?'':'FREIES SPIEL · ')+cash+' €')
   }
@@ -10235,6 +10709,7 @@ const adventure=(()=>{
     receiptTimer=setTimeout(dismiss,2000)
   }
   function buy(name,cost,serve=false,marina=false){
+    if(!serve&&!marina&&retail.space()<1&&(!pubRoom.inside||pubRoom.shell||pubRoom.kiosk)){info.textContent='Tasche voll. Lagere Vorräte zu Hause ein.';return}
     cost=gameCost(cost);
     if(order.open)return;
     const pub=pubRoom.inside&&!pubRoom.shell&&!pubRoom.kiosk&&needs.isDrink(name);
@@ -10398,8 +10873,9 @@ const adventure=(()=>{
       if(bar===bar.parentElement.lastElementChild)row.firstChild.textContent='♥ Leben';
       const value=document.createElement('b');value.textContent=n+' %';row.append(value);meters.append(row)
     }
-    options.append(meters);
+    options.append(meters);info.textContent=retail.used()+' / '+retail.capacity()+' Plätze belegt · '+count+' Artikel';
     for(const [name,n] of inventory){
+      if(retail.bagItem(name,n))continue;
       const label=name==='Zigaretten'?'Zigaretten · Rauchen':name+(needs.isDrink(name)?' trinken':' essen');
       const card=item(label,n+' ×',()=>{
         if(name==='Zigaretten'){smoke();return}
@@ -10507,7 +10983,7 @@ const adventure=(()=>{
     say(taxi?'FAHRT ABGESCHLOSSEN':'PIZZA GELIEFERT','+'+pay+' € · '+(taxi?'Mit E nimmst du die nächste Fahrt an.':'Weitere Lieferungen gibt es bei Pizza Petro.'))
   }
   const kiosk=places.find(p=>p.kind==='kiosk');
-  const suppliers=places.filter(p=>p.kind==='market');
+  const suppliers=places.filter(p=>p.kind==='market'||p.brand<5);
   const chain=p=>p.name.split(' ')[0].toLowerCase();
   let lastSupplier='',offer=null;
   try{lastSupplier=localStorage.getItem('ss.buggy.last')||''}catch{}
@@ -10569,7 +11045,8 @@ const adventure=(()=>{
     keys.clear();city.unhold();
     const strip=document.createElement('div'),caption=document.createElement('strong');
     strip.className='entryStrip';
-    drawIntroArt(strip,scene);strip.innerHTML=strip.innerHTML.replaceAll('comic','entryComic');
+    if(retail.stores.has(scene)){const art=retail.preview(scene);art.style.width='100%';strip.append(art)}
+    else{drawIntroArt(strip,scene);strip.innerHTML=strip.innerHTML.replaceAll('comic','entryComic')}
     caption.textContent=name;
     const bubble=document.createElement('em');bubble.textContent=line;
     const footer=document.createElement('footer');
@@ -10590,6 +11067,7 @@ const adventure=(()=>{
     entryComic(p,()=>{pubRoom.enter(p.kind);after?.()})
   }
   function entryComic(p,after){
+    if(retail.stores.has(p.kind))return story(p.kind,p.name,p.brand===5?'Rucksack, Licht und Erste Hilfe. Bezahle links unten an der Kasse.':'Mit Aktion am Regal einkaufen. Bezahle links unten an der Kasse.','Weiter',after);
     const [scene,line]=({
       home:['bag','Willkommen zuhause! Links sind Bett und Kiste, rechts Küche und Sofa.'],
       kiosk:['buggy',mission?.type==='buggy'&&!mission.pickup?'Buggy · „Da bist du ja! Bring die Ware zur Kasse!“':'Buggy · „Namaste! Drück an der Theke auf Buggy. Ich brauche Nachschub!“'],
@@ -10675,7 +11153,7 @@ const adventure=(()=>{
     else if(!driving&&nine.near())t='9 Meter · Trainer ansprechen';
     else if(!driving&&derby.counter(pos))t=derby.counter(pos)+' · Bestellen';
     else if(!driving&&route3014.counter(pos))t=route3014.counter(pos)+' · Bestellen';
-    else if(!(t=stickers.nearbyLabel())&&p&&!driving)t=p.kind==='kiosk'?'Schwalbacher Kiosk betreten':p.kind==='hira'?'Historisches Rathaus betreten':p.kind==='shell'?'Shell Select betreten':p.kind==='reise'?'Selected Travel betreten':p.kind==='pub'?'Zum Raben betreten':p.kind==='eiche'?'Kult Eiche betreten':p.kind==='kebap'?'City Kebap Haus betreten':p.name+(p.kind==='market'?' · Einkaufen':' · Bestellen');
+    else if(!(t=stickers.nearbyLabel())&&p&&!driving)t=p.kind==='kiosk'?'Schwalbacher Kiosk betreten':p.kind==='hira'?'Historisches Rathaus betreten':p.kind==='shell'?'Shell Select betreten':p.kind==='reise'?'Selected Travel betreten':p.kind==='pub'?'Zum Raben betreten':p.kind==='eiche'?'Kult Eiche betreten':p.kind==='kebap'?'City Kebap Haus betreten':p.name+(p.kind==='market'||p.brand!=null?' · Einkaufen':' · Bestellen');
     const mobile=document.body.classList.contains('phoneUI');
     if(mobile){
       const host=$(t?'touchDeck':'hudNotices');
@@ -10742,13 +11220,14 @@ const adventure=(()=>{
     action()
   };
   wallet();
+  retail.bind({open,item,options,inventory,shut,wallet,bag,info,panel,goods});
   const travelOffice=selectedTravel({open,item,options,panel,info,inventory,shut});
   function protectedSite(b){
     if(placesArt.interiorOwner(b,interiorSites))return true;
     return places.some(p=>interiors.has(p.kind)&&(p.poi===b[4]&&p.poi!=null||
-      (b.polygons||[[b[0]]]).some(rings=>inside(p.x,p.y,rings[0]))))
+      (b.polygons||[[b[0]]]).some(rings=>inside(p.x,p.y,rings[0])||p.brand!=null&&inside(p.bx,p.by,rings[0]))))
   }
-  return {homeAction:(kind,rest,stand)=>playerHome.use(kind,{open,item,options,inventory,shut,rest,stand}),mapPlaces:places,interiors,protectedSite,wallet,savedBag:()=>[...inventory],restoreBag(items){
+  return {homeAction:(kind,rest,stand)=>kind==='food'?retail.kitchen():playerHome.use(kind,{open,item,options,inventory,shut,rest,stand}),mapPlaces:places,interiors,protectedSite,wallet,savedBag:()=>[...inventory],restoreBag(items){
     if(!Array.isArray(items))return;
     inventory.clear();
     for(const entry of items)if(Array.isArray(entry)&&typeof entry[0]==='string'&&Number.isInteger(entry[1])&&entry[1]>0)inventory.set(entry[0],entry[1]);
@@ -11062,7 +11541,7 @@ const cityGuide=(()=>{
       if(p)add(name,(/Geschichten|buchen/.test(name)?'activity':'play')+' indoor inside',p.x,p.y,p.name)
     }
     for(const {name,kind,x,y} of adventure.mapPlaces){
-      const [tags,desc]=details[kind];
+      const [tags,desc]=details[kind]||(retail.stores.get(kind)?.brand===5?['buy','Ausrüstung · Rucksack, Taschenlampe und Erste Hilfe']:['buy eat','Lebensmittel · Zutaten und Tagesangebote']);
       add(name,'place '+(adventure.interiors.has(kind)?'inside ':'')+tags,x,y,desc,kind);
       if(kind==='pizza')add('Pizza ausliefern','activity indoor',x,y,name)
     }
@@ -12455,7 +12934,7 @@ const gamePhone=(()=>{
     ['Limes Customs','Fahre neben Shell vor das leuchtende Tor und halte an. Mit E oder Aktion öffnest du die Werkstatt. Die Vorschau ist kostenlos. Deine Umbauten bleiben pro Fahrzeug gespeichert. Über Autohaus Schwalbach rufst du es zu Fuß an eine freie Stelle.'],
     ['Auto fahren',
       'Stell dich neben einen Wagen. „Einsteigen“ oder F steigt ein, „Aussteigen“ oder F wieder aus. Jedes Modell hat sein eigenes Tempolimit und fährt ohne Gangwechsel.',
-      'Autohaus Schwalbach öffnet auch die Auto24-Sammlung. Die 36 Extras zählen separat. Am Brater stehen Fahrrad und Elektroroller bereit. Seltene Fahrzeuge erscheinen mit etwas Glück bei späteren Besuchen.',
+      'Autohaus Schwalbach öffnet auch die Auto24-Sammlung. Die 36 Extras zählen separat. Am Brater stehen Fahrrad und E-Scooter bereit. Seltene Fahrzeuge erscheinen mit etwas Glück bei späteren Besuchen.',
       'Limes Customs nahe Shell: Auf die Rollen fahren, anhalten und Aktion drücken. Der Prüfstand ist kostenlos. Auf dem Vorplatz kannst du bei Limes Nights mit Aktion teilnehmen. X zündet Nitro, H hupt oder klingelt. Am Handy gibt es dafür eigene Tasten.',
       'Halte beim Fahren den linken oder rechten Pfeil zum Lenken. Mit dem anderen Daumen gibst du Gas oder bremst. Halte „Bremse“ zum Abbremsen und Zurücksetzen. Die Fahrzeugkarte erscheint fünf Sekunden lang und bleibt in Auto24 abrufbar. Am PC lenkst du mit A und D, fährst mit W vorwärts und mit S rückwärts. Die Leertaste bremst.',
       'Am Brater findest du einen orangefarbenen Mustang und ein Taxi.'],
@@ -12814,6 +13293,7 @@ const gamePhone=(()=>{
     }
   }
   nightTab.onclick=()=>{renderNight();page('nightPage')};
+  retail.phone(page);
   const healthTab=document.createElement('button'),health=document.createElement('section');
   healthTab.id='healthTab';healthTab.innerHTML='<b>♥</b>Health';$('phoneApps').append(healthTab);
   health.id='healthPage';health.hidden=true;$('phoneScroll').append(health);
@@ -12835,7 +13315,7 @@ const gamePhone=(()=>{
     $('phoneApps').hidden=!!id;
     $('phoneBack').hidden=!id;
     $('phoneScroll').hidden=!id;
-    for(const name of ['zalandoPage','nightPage','healthPage','ridePage','phoneGuide','jobPage','taunusMatch','stickerBoard','immo','schaff','newsPage','albumPage','knarre','dealerPage','autoPage'])$(name).hidden=name!==id;
+    for(const name of ['cookPage','zalandoPage','nightPage','healthPage','ridePage','phoneGuide','jobPage','taunusMatch','stickerBoard','immo','schaff','newsPage','albumPage','knarre','dealerPage','autoPage'])$(name).hidden=name!==id;
     $('phoneScroll').scrollTop=0;
     if(dialog.open)(id?$('phoneBack'):rideTab).focus({preventScroll:true})
   }
@@ -13574,7 +14054,7 @@ function createMainMenu(guideSteps,releases,patchButton){
   function save(){
     if(!active||!selected||!Number.isFinite(pos.x)||!Number.isFinite(pos.y))return;
     const all=read(storage)||{},p=selected;
-    all[key(p)]={...p,x:pos.x,y:pos.y,cash,time:Date.now(),outfit:fanOutfit.state(),weapons:knarre24.state(),atHome:pubRoom.atHome,residence:playerHome.state(),garage:customs.state(),quiz:oakQuiz.state(),auto24:auto24.state(),album:gamePhone.album.state(),business:gamePhone.business.state(),bag:adventure.savedBag(),levels:[0,1,2,3].map(needs.level)};
+    all[key(p)]={...p,x:pos.x,y:pos.y,cash,time:Date.now(),outfit:fanOutfit.state(),weapons:knarre24.state(),atHome:pubRoom.atHome,kitchen:retail.state(),residence:playerHome.state(),garage:customs.state(),quiz:oakQuiz.state(),auto24:auto24.state(),album:gamePhone.album.state(),business:gamePhone.business.state(),bag:adventure.savedBag(),levels:[0,1,2,3].map(needs.level)};
     if(!write(storage,all)&&!failed){failed=true;say('Spielstand','Der Browser konnte den Spielstand nicht speichern.')}
   }
   document.addEventListener('ss-save',save);
@@ -13585,6 +14065,8 @@ function createMainMenu(guideSteps,releases,patchButton){
     write(lastKey,selected);paint();
     if(accountLogin){account();return true}
     const saved=loading||read(storage)?.[key(selected)];
+    retail.restore(saved?.kitchen);
+    if(!loading&&saved?.bag)adventure.restoreBag([...adventure.savedBag().filter(([name])=>!retail.carry(name)),...saved.bag.filter(([name])=>retail.carry(name))]);
     playerHome.restore(saved?.residence);fanOutfit.restore(saved?.outfit);customs.restore(saved?.garage);if(car)delete car.garageId;oakQuiz.restore(saved?.quiz);auto24.restore(saved?.auto24);gamePhone.album.restore(saved?.album);city.restoreWeapons(saved?.weapons);
     view('play');
     if(quickStart)controls.skipGuide();
@@ -13636,7 +14118,7 @@ function createMainMenu(guideSteps,releases,patchButton){
         try{stickers.choose(club)}finally{quickStart=false}
         if(!active)return
       }
-      const tabs={gear:'knarreTab',album:'albumTab',news:'newsTab',immo:'immoTab',work:'schaffTab',dating:'matchTab',wiki:'guideTab',account:net.profile?'stickerTab':'guideTab'};
+      const tabs={cook:'cookTab',gear:'knarreTab',album:'albumTab',news:'newsTab',immo:'immoTab',work:'schaffTab',dating:'matchTab',wiki:'guideTab',account:net.profile?'stickerTab':'guideTab'};
       if(tabs[id]){
         if(!inGame)gamePhone.open();
         $(tabs[id]).click();return
@@ -13650,7 +14132,7 @@ function createMainMenu(guideSteps,releases,patchButton){
       if(['petro','forst','bad'].includes(id))return placesArt.visit(id);
       if(id==='street')return placesArt.visit('shell');
       const site=id==='cup'||id==='pub'?'raben':id==='kebap'?'city':id;
-      if(site==='home')teleport(playerHome.place.x,playerHome.place.y);else if(site==='hira')$('visitHall').click();else placesArt.visit(site);
+      if(retail.stores.has(site)){const p=retail.stores.get(site);teleport(p.x,p.y)}else if(site==='home')teleport(playerHome.place.x,playerHome.place.y);else if(site==='hira')$('visitHall').click();else placesArt.visit(site);
       const place=adventure.mapPlaces.find(p=>p.kind===(id==='cup'?'pub':id));
       const enter=()=>{pubRoom.enter(id);if(id==='cup')adventure.enrico()};
       if(place)adventure.entryComic(place,enter);else enter()
@@ -13664,6 +14146,7 @@ function createMainMenu(guideSteps,releases,patchButton){
       for(const [id,title] of entries)button(grid,title,()=>jump(id)).disabled=!!blockedTrip
     }
     group([['pub','Zum Raben'],['eiche','Kult Eiche'],['kebap','City Kebap Haus'],['reise','Selected Travel'],['shell','Shell Select'],['kiosk','Kiosk'],['hira','Hira']]);
+    line('p','Generierte Verkaufsräume an vorhandenen Standorten',admin);group([...retail.stores].map(([id,p])=>[id,p.name]));
     line('p','Entworfenes Wohnhaus mit Innenraum',admin);group([['home','Mein Zuhause · Am Brater']]);
     line('p','Nach deinen Plänen · Außenansichten mit generierten Details',admin);
     group([['festival','Route 3014'],['plaza','Marktplatz'],['shops','Ladenstraße'],['jimmy','Jimmy’s Treff'],['tunnel','Avrilléstraße']]);
@@ -13673,6 +14156,7 @@ function createMainMenu(guideSteps,releases,patchButton){
     group([['petro','Pizza Petro'],['forst','Forsthaus'],['bad','Naturbad']]);
     if(blockedTrip)line('p','Reisen sind während Auftrag oder Fahndung gesperrt.',admin);
     const links={
+      'Schwalbach kocht':['cook','Chefkoch öffnen'],Woolworth:['retail8192269604','Zum Einkaufsmarkt'],
       'Schwalbacher 9 Meter schießen':['nine','Zum Trainingsplatz'],
       'Schwalbacher Derby':['derby','Zum Derby'],
       'Route 3014 Rock Open Air':['festival','Zum Konzert'],
@@ -13942,7 +14426,7 @@ const townSound=(()=>{
   function unlock(e){if(enabled&&e.target!==toggle&&e.target!==pref&&ctx?.state!=='running')start()}
   document.addEventListener('pointerdown',unlock,true);document.addEventListener('keydown',unlock,true);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)ctx?.suspend().catch(()=>{});else if(ctx)start()});
-  labels();if(navigator.userActivation?.hasBeenActive)start();return {tick,horn(suv,model,distance=0){
+  labels();if(navigator.userActivation?.hasBeenActive)start();return {tick,get enabled(){return enabled},kitchen(play){if(enabled&&ctx?.state==='running')play(ctx,master)},horn(suv,model,distance=0){
     if(!enabled||!street||ctx?.state!=='running')return;
     const t=ctx.currentTime,vol=.085*Math.max(0,1-distance/51);if(t<honkAt)return;honkAt=t+.39;
     if(['rad','escoot'].includes(model)){for(const delay of [0,.16])tone(street,t+delay,1550,1490,.32,vol,'sine');return}
@@ -14220,7 +14704,7 @@ const controls=(()=>{
         ['Parkplätze','Blende parkende Fahrzeuge ein oder aus.'],
         ...(!onPhone?[['Stadtleben','Schalte alle drei Gruppen gemeinsam um.']]:[])],
       ['Deine Einstellungen',
-        ['HUD-Editor','Öffne die Einstellungen in IFrops. Wähle dein Layout und die Ansicht, ziehe die Elemente und speichere. Hoch- und Querformat werden getrennt gespeichert.'],
+        ['HUD-Editor','Mit einem Finger verschieben, mit zwei Fingern skalieren. Am PC ziehen und das Mausrad nutzen. Tippe auf eine freie Stelle, um die Knöpfe zu versetzen. Bestätige zum Speichern.'],
         ...(onPhone?[['Steuerfeld · Größe','Tausche die Seiten der Steuerung und passe die Tastengröße an.'],['Kamerazoom','Stelle den Abstand zur Spielfigur ein.']]:[]),
         [key('Straßennamen','N'),'Schalte die Beschriftung der Straßen um.'],
         [key('Geodaten','O'),'Zeige technische Kartendaten an.'],
@@ -14230,8 +14714,11 @@ const controls=(()=>{
   }
   const releases={
     '22.12.2026':[
-      ['HUD-Editor','In IFrops kannst du Anzeigen und Tasten verschieben und drei Layouts speichern. Vier Tastengrößen, die Fahrzeugkarte über der Steuerung und drei kurze Comicseiten zum Einstieg.'],
-      ['Auto24','36 neue Fahrzeugkarten. Fahr einen Meter zum Freischalten. Fahrrad und Elektroroller warten zu Hause.'],
+      ['Schwalbach kocht','In Chefkoch siehst du vorhandene und fehlende Zutaten. Kaufe Zutaten in fünf Supermarktketten, bezahle an der Kasse und koche am Herd zu Hause. Alle 15 Rezepte bringen einmalig 100 € und den Titel Sternekoch vom Taunus.'],
+      ['Woolworth','Rucksack, Taschenlampe und Erste-Hilfe-Sets gibt es am Marktplatz.'],
+      ['Stadtleben','Fahrzeuge gleiten bei Streifern an Ecken entlang. Getroffene Personen bleiben mit Blutspritzern und Blutlachen bis zum Neustart liegen.'],
+      ['HUD-Editor','Ein Finger verschiebt, zwei Finger skalieren. Bestätigen speichert die Ansicht. Vier Tastengrößen, die Fahrzeugkarte über der Steuerung und drei kurze Comicseiten zum Einstieg.'],
+      ['Auto24','36 neue Fahrzeugkarten. Fahr einen Meter zum Freischalten. Fahrrad und E-Scooter warten zu Hause.'],
       ['Limes Customs','Prüfstand, Nitro (X), Unterbodenlicht, Rennstreifen und Limes Nights vor der Werkstatt. H für Hupe oder Klingel.'],
       ['Aktionen','Tippe am Ziel auf die neonlila Aktion direkt über der Handy-Steuerung.'],
       ['Uber','Fahrgast suchen zeigt drei Aufträge. Hol den Gast mit dem Auto ab und fahr zügig und unfallfrei für mehr Trinkgeld.'],
@@ -14329,7 +14816,7 @@ const controls=(()=>{
         'Lauf mit dem <b>Joystick</b> zum Auto und tippe auf <b>Einsteigen</b>. Mit <b>Aktion</b> öffnest du Türen, sprichst Leute an und klebst Sticker.':
         'Lauf mit <b>WASD</b> zum Auto und steig mit <b>F</b> ein. Mit <b>E</b> öffnest du Türen, sprichst Leute an und klebst Sticker.'],
       ['Dein erster Auftrag','neonJob','Öffne im Handy <b>SchaffWas</b>, nimm einen Job an und folge dem Pfeil. Vom ersten Lohn holst du dir Essen und Getränke. Die <b>Minikarte</b> öffnet den Stadtplan.'],
-      ['Alles in Griffweite','settings','Unter <b>IFrops › Einstellungen › HUD-Editor</b> verschiebst du Anzeigen und passt ihre Größe an. Speichere dein Layout für unterwegs und am Steuer.']
+      ['Alles in Griffweite','settings','Unter <b>IFrops › Einstellungen › HUD-Editor</b> verschiebst du Anzeigen mit einem Finger und änderst ihre Größe mit zwei Fingern. Mit <b>Bestätigen</b> speicherst du.']
     ]:guideSteps();showStep(0);
     tutorial.showModal();$('guideNext').focus({preventScroll:true})
   }
@@ -14518,18 +15005,20 @@ const controls=(()=>{
     size.value='small';
     launch.textContent='HUD-Editor';launch.id='hudLaunch';$('fullMobile').before(launch);
     screen.id='hudEdit';screen.setAttribute('aria-label','HUD-Editor');
-    screen.innerHTML='<div id="hudBoxes"></div><section>'+
-      '<div><strong>HUD-EDITOR</strong><button id="dockHud">↕</button><button id="foldHud">−</button><button id="hudQuit">Abbrechen</button><button id="hudDone">Speichern</button></div>'+
-      '<article><div><select id="hudSlot" aria-label="Layout"><option>Layout 1</option><option>Layout 2</option><option>Layout 3</option></select><select id="hudMode" aria-label="Spielmodus"><option value="walk">Zu Fuß</option><option value="car">Fahren</option><option value="pub">Innenraum</option></select><label><input id="hudGrid" type="checkbox">Raster</label></div>'+
-      '<label>Tastengröße<select id="hudKeys">'+size.innerHTML+'</select></label>'+
-      '<div><select id="hudItem" aria-label="Element"></select><label><input type="checkbox" id="hudShow">Sichtbar</label><input type="color" aria-label="Akzentfarbe" id="hudTint"></div>'+
+    const extra=document.createElement('details'),group=document.createElement('div');
+    group.id='hudPreferences';launch.before(group);group.append(launch,extra);
+    extra.innerHTML='<summary>Weitere HUD-Einstellungen</summary>'+
+      '<div><select id="hudSlot" aria-label="Layout"><option>Layout 1</option><option>Layout 2</option><option>Layout 3</option></select><select id="hudMode" aria-label="Spielmodus"><option value="">Automatisch</option><option value="walk">Zu Fuß</option><option value="car">Fahren</option><option value="pub">Innenraum</option></select></div>'+
+      '<label><input id="hudGrid" type="checkbox">Am Raster ausrichten</label>'+
+      '<select id="hudItem" aria-label="Element"></select><label>Sichtbar<input type="checkbox" id="hudShow"></label><label>Akzentfarbe<input type="color" id="hudTint"></label>'+
       '<label>Größe<input type="range" min="50" max="200" step="5" id="hudScale"><output></output></label>'+
       '<label>Deckkraft<input type="range" min="10" max="100" step="5" id="hudAlpha"><output></output></label>'+
-      '<div><button id="hudOne">Element zurücksetzen</button><button id="hudAll">Ansicht zurücksetzen</button></div><small id="hudHelp"></small></article></section>';
+      '<button id="hudOne">Element zurücksetzen</button><small id="hudHelp"></small>';
+    screen.innerHTML='<div id="hudBoxes"></div><section><button id="hudAll">Zurücksetzen</button><button id="hudDone">Bestätigen</button></section><output role="status"></output>';
     document.body.append(screen);
     const boxes=$('hudBoxes'),speed=document.querySelector('.hud'),map=$('mini').parentElement;
     const context=()=>pubRoom.inside?'pub':driving?'car':'walk';
-    const name=()=>[onPhone?'touch':'pc',innerWidth>innerHeight?'quer':'hoch',draft?area:context()].join('-');
+    const name=(view=draft?area:context())=>[onPhone?'touch':'pc',innerWidth>innerHeight?'quer':'hoch',view].join('-');
     const current=()=>{const s=draft||state;return s.slots[s.slot]};
     const config=()=>current()[name()]||{};
     const changed=new Set();
@@ -14598,8 +15087,9 @@ const controls=(()=>{
       if(previous!==n||card!==lastCard){previous=n;lastCard=card;watch()}
     }
     let lastCard;
+    const settingsMap=()=>state.slots[state.slot][name($('hudMode').value||context())]??={};
     function fields(){
-      const v=config()[selected]||{};
+      const v=settingsMap()[selected]||{};
       $('hudItem').value=selected;$('hudShow').checked=!v.hide;$('hudTint').value=v.color||'#ba69ff';
       for(const [id,value] of [['hudScale',v.scale||100],['hudAlpha',v.alpha||100]]){
         $(id).value=value;$(id).nextElementSibling.textContent=value+'%'
@@ -14607,10 +15097,9 @@ const controls=(()=>{
       schedule()
     }
     function preview(){
-      area=$('hudMode').value;
+      fingers.clear();drag=null;area=$('hudMode').value||context();
       document.body.classList.toggle('inPub',area==='pub');
       speed.classList.toggle('driving',area==='car');
-      $('hudKeys').parentElement.style.display=onPhone?'flex':'none';
       if(onPhone){
         deck.hidden=false;deck.dataset.mode=area;rack.hidden=false;
         (area==='car'?$('drivePad'):$('thumbKeys')).append($('touchMap'),$('handBag'),$('handSmoke'),$('openPhone'));
@@ -14620,66 +15109,99 @@ const controls=(()=>{
           sample.innerHTML='<strong>Auto24</strong><span>VW Golf · 140 km/h<br>Antrieb 6 · Bremse 7/10<br>Handling 7</span>';deck.append(sample)
         }
       }
-      items=list(area);boxes.replaceChildren();$('hudItem').replaceChildren();
+      items=list(area);boxes.replaceChildren();
       for(const [id,label] of Object.entries(items)){
-        $('hudItem').add(new Option(label,id));
         const box=document.createElement('div');box.dataset.id=id;box.title=label;boxes.append(box)
       }
       if(!items[selected])selected='vitals';
-      $('hudHelp').textContent=(innerWidth>innerHeight?'Querformat':'Hochformat')+' · Elemente ziehen. ↕ verschiebt das Menü.';
-      fields();watch()
+      watch()
     }
     function change(values){
-      const cfg=current()[name()]??={};
-      Object.assign(cfg[selected]??={},values);fields()
+      const cfg=draft?(current()[name()]??={}):settingsMap();
+      Object.assign(cfg[selected]??={},values);
+      if(draft)schedule();else{fields();persist()}
+    }
+    // Keep the first target even if the second finger lands outside its bounds.
+    const fingers=new Map();
+    function gesture(){
+      const [a,b=a]=fingers.values();
+      return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(4,Math.hypot(a.x-b.x,a.y-b.y))}
+    }
+    function anchor(){
+      const r=boxes.querySelector('.chosen').getBoundingClientRect();
+      drag={...gesture(),cx:r.left+r.width/2,cy:r.top+r.height/2,scale:config()[selected]?.scale||100}
     }
     boxes.onpointerdown=e=>{
-      if(!e.target.dataset.id||drag)return;
-      selected=e.target.dataset.id;fields();
-      const r=e.target.getBoundingClientRect();
-      drag={id:e.pointerId,x:r.left+r.width/2-e.clientX,y:r.top+r.height/2-e.clientY};
-      boxes.setPointerCapture(e.pointerId)
+      if(fingers.size>=2||e.button!==0)return;
+      if(!fingers.size){
+        if(!e.target.dataset.id){screen.classList.toggle('lower');return;}
+        selected=e.target.dataset.id;
+        boxes.querySelector('.chosen')?.classList.remove('chosen');e.target.classList.add('chosen')
+      }
+      fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      boxes.setPointerCapture(e.pointerId);anchor()
     };
     boxes.onpointermove=e=>{
-      if(drag?.id!==e.pointerId)return;
-      const align=x=>draft.snap?Math.round(x/16)*16:x;
-      change({x:align(e.clientX+drag.x)/innerWidth,y:align(e.clientY+drag.y)/innerHeight})
+      if(!fingers.has(e.pointerId))return;
+      fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      const p=gesture(),align=x=>draft.snap?Math.round(x/16)*16:x;
+      const next={x:align(drag.cx+p.x-drag.x)/innerWidth,y:align(drag.cy+p.y-drag.y)/innerHeight};
+      if(fingers.size===2)next.scale=Math.max(50,Math.min(200,Math.round(drag.scale*p.d/drag.d)));
+      change(next);
+      if(Math.abs(next.y-(screen.classList.contains('lower')? .64:.42))<.09)screen.classList.toggle('lower')
     };
-    boxes.onlostpointercapture=()=>drag=null;
+    boxes.onpointerup=boxes.onpointercancel=boxes.onlostpointercapture=e=>{
+      if(!fingers.delete(e.pointerId))return;
+      if(fingers.size)anchor();else drag=null
+    };
+    boxes.onwheel=e=>{
+      const id=e.target.dataset.id;if(!id||fingers.size)return;
+      e.preventDefault();selected=id;
+      change({scale:Math.max(50,Math.min(200,(config()[id]?.scale||100)-Math.sign(e.deltaY)*5))})
+    };
+    function options(){
+      const ids=list($('hudMode').value||context());
+      $('hudItem').replaceChildren(...Object.entries(ids).map(([id,label])=>new Option(label,id)));
+      if(!ids[selected])selected='vitals';
+      fields()
+    }
+    function persist(){
+      try{localStorage.setItem(key,JSON.stringify(state))}catch{$('hudHelp').textContent='Speicher gesperrt.'}
+      previous='';schedule()
+    }
+    extra.ontoggle=()=>{
+      if(!extra.open)return;
+      $('hudSlot').selectedIndex=state.slot;$('hudGrid').checked=state.snap;options()
+    };
     $('hudItem').onchange=e=>{selected=e.target.value;fields()};
-    $('hudMode').onchange=preview;
-    $('hudSlot').onchange=e=>{draft.slot=e.target.selectedIndex;preview()};
-    $('hudGrid').onchange=e=>screen.classList.toggle('gridOn',draft.snap=e.target.checked);
-    $('hudKeys').onchange=e=>{deck.dataset.size=e.target.value;schedule()};
+    $('hudMode').onchange=options;
+    $('hudSlot').onchange=e=>{state.slot=e.target.selectedIndex;options();persist()};
+    $('hudGrid').onchange=e=>{state.snap=e.target.checked;persist()};
     $('hudScale').oninput=e=>change({scale:+e.target.value});
     $('hudAlpha').oninput=e=>change({alpha:+e.target.value});
     $('hudShow').onchange=e=>change({hide:!e.target.checked});
     $('hudTint').oninput=e=>change({color:e.target.value});
-    $('hudOne').onclick=()=>{delete config()[selected];fields()};
-    $('hudAll').onclick=()=>{delete current()[name()];fields()};
-    $('dockHud').onclick=()=>screen.classList.toggle('below');
-    $('foldHud').onclick=e=>e.target.textContent=screen.classList.toggle('folded')?'+':'−';
+    $('hudOne').onclick=()=>{delete settingsMap()[selected];fields();persist()};
+    $('hudAll').onclick=()=>{delete current()[name()];schedule()};
     screen.onkeydown=e=>e.stopPropagation();
     for(const event of ['pointerdown','pointermove','pointerup','click','wheel'])screen.addEventListener(event,e=>e.stopPropagation());
-    $('hudQuit').onclick=()=>screen.close();
     $('hudDone').onclick=()=>{
-      try{localStorage.setItem(key,JSON.stringify(draft))}catch{$('hudHelp').textContent='Speicher gesperrt. Bitte Browser-Einstellungen prüfen.';return}
-      state=draft;size.value=$('hudKeys').value;save();screen.close()
+      try{localStorage.setItem(key,JSON.stringify(draft))}catch{screen.querySelector('output').textContent='Speicher gesperrt.';return}
+      state=draft;screen.close()
     };
     launch.onclick=()=>{
       clear();draft=JSON.parse(JSON.stringify(state));
       restore=[deck.hidden,deck.dataset.mode,rack.hidden,$('touchCar').textContent,$('touchMap').textContent];
-      $('hudSlot').selectedIndex=draft.slot;$('hudMode').value=context();$('hudKeys').value=size.value;
-      $('hudGrid').checked=draft.snap;screen.className=draft.snap?'gridOn':'';
+      screen.querySelector('output').textContent='';screen.className=draft.snap?'gridOn':'';
       document.body.classList.add('hudEditing');screen.showModal();preview()
     };
     screen.onclose=()=>{
-      draft=null;drag=null;document.body.classList.remove('hudEditing');
+      draft=null;drag=null;fingers.clear();document.body.classList.remove('hudEditing');
       document.body.classList.toggle('inPub',pubRoom.inside);speed.classList.toggle('driving',!!driving);
       deck.querySelector('[data-sample]')?.remove();
       [deck.hidden,deck.dataset.mode,rack.hidden,$('touchCar').textContent,$('touchMap').textContent]=restore;
       if(onPhone)(restore[1]==='car'?$('drivePad'):$('thumbKeys')).append($('touchMap'),$('handBag'),$('handSmoke'),$('openPhone'));
-      applyPad();lastMode='';previous='';sync()
+      applyPad();lastMode='';previous='';sync();if(extra.open)options()
     };
     window.addEventListener('resize',()=>{if(draft)preview();else{previous='';schedule()}});
     return {sync,get open(){return !!draft}}
@@ -14833,11 +15355,12 @@ function drawGardenFire(){
 }
 function draw(){
  c.setTransform(dpr,0,0,dpr,0,0);let v=(showNames||debugRoads)&&visible(cam.x-W/zoom/2-20,cam.y-H/zoom/2-20,cam.x+W/zoom/2+20,cam.y+H/zoom/2+20);
- drawScene();playerHome.gate();drawAtmosphere();drawGardenFire();placesArt.customsHall();placesArt.tentDraw();route3014.draw();derby.draw();nine.draw();stickers.draw();city.draw();if(debugRoads)roadAndBuildingDebug(v);
+ drawScene();playerHome.gate();drawAtmosphere();drawGardenFire();placesArt.customsHall();retail.outside();placesArt.tentDraw();route3014.draw();derby.draw();nine.draw();stickers.draw();city.draw();if(debugRoads)roadAndBuildingDebug(v);
  if(showNames)labels(v);if(zoom>7.5)for(const p of cityGuide.mapMarkers()){let x=sx(p[2]),y=sy(p[3]);if(showNames&&x>0&&x<W&&y>0&&y<H&&Math.hypot(p[2]-pos.x,p[3]-pos.y)<60)marker(c,x,y,p,7,true)}
 
  gamePhone.album.draw();
  drawCar();
+ if(!driving)retail.light(c,sx(pos.x),sy(pos.y),zoom,angle);
  if(!driving&&!(editions.get(car.model)?.open&&performance.now()-car.mountTime<320))drawCitizen(c,sx(pos.x),sy(pos.y),Math.max(12,zoom*1.52),angle,moving?walk:0,8,'#e49838',false,true);
  if(!driving)needs.smokeArt(sx(pos.x),sy(pos.y),Math.max(12,zoom*1.52),angle);
 
