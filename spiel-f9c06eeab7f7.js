@@ -3378,7 +3378,9 @@ const playerHome=(()=>{
     ['sofa','Wohnzimmer',180,'Mach es dir mit Sofa und Derby im Fernsehen gemütlich.'],
     ['cards','Sammlerwand',95,'Hänge deine gefundenen Karten im Flur auf.'],
     ['garage','Schraubergarage',220,'Werkbank, Reifenregal und Neonlicht für deinen Stellplatz.'],
-    ['garden','Fassade & Garten',260,'Repariere das Dach und richte die Terrasse mit Feuerkorb und Vereinsfahne ein.']
+    ['garden','Fassade & Dach',120,'Repariere Dach und Fenster und hisse deine Vereinsfahne.'],
+    ['terrace','Terrasse',90,'Holzdielen, Klappstühle, Hecke und ein Kasten Bier.'],
+    ['fire','Feuerkorb',50,'Ein flackerndes Feuer für den Garten, auch ohne Terrasse.']
   ];
   let built=new Set();
   const has=id=>built.has(id);
@@ -3408,7 +3410,7 @@ const playerHome=(()=>{
   function blocked(X,Y){
     if(Math.abs(X-241)>19||Math.abs(Y-632)>13)return false;
     const u=(X-241)*cs+(Y-632)*sn,v=(Y-632)*cs-(X-241)*sn;
-    return has("garden")&&Math.hypot(u-12.4,v)<.76||u>=-3.5&&u<=8.4&&Math.abs(v)<4.35||u>=-9.6&&u<-3.5&&Math.abs(v)<3.15
+    return has("fire")&&Math.hypot(u-12.4,v)<.76||u>=-3.5&&u<=8.4&&Math.abs(v)<4.35||u>=-9.6&&u<-3.5&&Math.abs(v)<3.15
   }
   // Project walls, roof planes and joinery from the same model for world and menu.
   function model(g,preview){
@@ -3476,9 +3478,9 @@ const playerHome=(()=>{
   function garden(g){
     const rect=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
     rect(8.35,-5.3,8.05,11.3,'#41604e');
-    if(!has('garden')){
-      for(let i=0;i<80;i++)rect(8.6+i*2.35%7.5,-5+i*1.17%10,.2+i%4*.15,.38,i%2?'#383c39':'#79713e');return
-    }
+    if(!has('terrace')){
+      for(let i=0;i<80;i++)rect(8.6+i*2.35%7.5,-5+i*1.17%10,.2+i%4*.15,.38,i%2?'#383c39':'#79713e');
+    }else{
     for(let i=0;i<17;i++)rect(8.62,-3.6+i*.44,6.94,.415,i%2?'#966450':'#875645');
     for(let j=0;j<2;j++)for(let i=0;i<(j?15:10);i++){
       g.fillStyle=i%2?'#244537':'#356044';g.beginPath();g.arc(j?16.1:8.95+i*.78,j?-4.85+i*.72:-4.98,.59,0,7);g.fill()
@@ -3493,19 +3495,24 @@ const playerHome=(()=>{
       const x=9.81+i%4*.31,y=1.69+Math.floor(i/4)*.31;
       g.fillStyle='#412827';g.beginPath();g.arc(x,y,.134,0,7);g.fill();rect(x-.055,y-.055,.11,.11,'#ffecaa')
     }
+    }
+    if(!has('fire'))return;
     g.fillStyle='#211925';g.beginPath();g.arc(12.4,0,.78,0,7);g.fill();
     for(let i=0;i<5;i++)rect(11.9+i*.22,.28,.09,.38,'#d46234')
   }
   function outside(){
-    if(!has('garden'))return;
+    if(!has('garden')&&!has('fire'))return;
     const t=performance.now()/1000;
     c.save();c.translate(sx(241),sy(632));c.rotate(a);c.scale(zoom,zoom);
+    if(has('garden')){
     const [name,,bg,stripe,ink]=stickers.teams[stickers.club]||stickers.teams[7];
     c.fillStyle='#dbd9e8';c.fillRect(6.14,2.62,.12,3.46);
     c.save();c.translate(6.26,2.63);c.transform(1,.08*Math.sin(t*3),0,1,0,0);
     c.fillStyle=bg;c.fillRect(0,0,3.25,1.86);c.fillStyle=stripe;
     for(const y of [0,1.59])c.fillRect(0,y,3.25,.27);
     c.textAlign='center';c.font='900 .93px system-ui';c.fillStyle=ink;c.fillText(name,1.63,1.27,3);c.restore();
+    }
+    if(!has('fire')){c.restore();return}
     c.translate(12.4,0);
     const fire=c.createRadialGradient(0,0,.2,0,0,2.44+.14*Math.sin(t*10));
     fire.addColorStop(0,'#ff9927cb');fire.addColorStop(1,'#ff650000');c.fillStyle=fire;c.fillRect(-3,-3,6,6);
@@ -3782,12 +3789,14 @@ const playerHome=(()=>{
     pubRoom.exit();car={...stored,...p};stored=null;pos={x:gx,y:gy};angle=car.a;setDriving(true);save()
   }
   function restore(s,legacy=false){
-    built=new Set(upgrades.map(row=>row[0]).filter(id=>Array.isArray(s?.built)?s.built.includes(id):legacy));furnish();
+    built=new Set(upgrades.map(row=>row[0]).filter(id=>Array.isArray(s?.built)?s.built.includes(id):legacy));
+    if(!s?.splitGarden&&built.has('garden')){built.add('terrace');built.add('fire')}
+    furnish();
     box=new Map((s?.items||[]).filter(v=>Array.isArray(v)&&typeof v[0]==='string'&&Number.isInteger(v[1])&&v[1]>0));
     stored=s?.vehicle||null;tv=false
   }
   return {place,room,paint,gate,preview,blocked,decor,near,actions,use,live,garageNear,garageLabel,garage,release,driveOut,get parked(){return !!stored},door:west=>west?safePoint(gx,gy):safePoint(x,y),
-    has,state:()=>({built:[...built],vehicle:stored,items:[...box]}),restore}
+    has,state:()=>({splitGarden:true,built:[...built],vehicle:stored,items:[...box]}),restore}
 })();
 
 
@@ -8220,7 +8229,49 @@ function createRabenCup({score,enricoAim,start}){
       const k=Math.floor(Math.random()*(i+1));[field[k],field[i]]=[field[i],field[k]]
     }
     cash-=gameCost(10);ui.wallet();document.dispatchEvent(new Event('ss-save'));
-    rounds=[];winner='';advance(field);party=true;pubRoom.cupMusic();tree()
+    rounds=[];winner='';advance(field);party=true;pubRoom.cupMusic();explain()
+  }
+  let explainUntil=0;
+  function explain(){
+    ui.shut();explainUntil=performance.now()+10500
+  }
+  function display(t,unit,tag){
+    c.save();c.translate(868,100);
+    c.fillStyle='#160f28';c.fillRect(-28,-19,52,30);
+    c.fillStyle='#fff0c7';c.fillRect(-26,-18,48,27);
+    c.strokeStyle='#42263f';c.lineWidth=.85;
+    for(let i=0;i<8;i++){
+      const y=-15+3*i,club=stickers.teams.find(team=>team[0]===rounds[0][i>>1].pair[i%2]);
+      c.fillStyle=club?.[2]||'#632b47';c.fillRect(-23,y,8,2);
+      c.beginPath();c.moveTo(-15,y+1);c.lineTo(-11,y+1);c.lineTo(-11,y+1+(i%2?-1.5:1.5));c.lineTo(-4,y+1+(i%2?-1.5:1.5));c.stroke()
+    }
+    for(const [x,y,h] of [[-4,-12.5,6],[-4,-.5,6],[4,-9.5,12]]){
+      c.beginPath();c.moveTo(x,y);c.lineTo(x,y+h);c.moveTo(x,y+h/2);c.lineTo(x+8,y+h/2);c.stroke()
+    }
+    c.translate(39,5);c.fillStyle='#25132c';c.fillRect(-11,-3,22,8);
+    c.fillStyle='#ffcb56';c.fillRect(-8,-1,16,3);c.fillRect(-2,-15,4,12);
+    c.lineWidth=2.6;c.strokeStyle='#ffce55';
+    for(const d of [-1,1]){c.beginPath();c.ellipse(d*9,-24,6,7,0,0,Math.PI*2);c.stroke()}
+    const gold=c.createLinearGradient(-11,0,11,0);
+    ['#bf621b','#fff7ad','#ffc337','#c76514'].forEach((col,i)=>gold.addColorStop(i/3,col));
+    c.fillStyle=gold;c.strokeStyle='#391632';c.lineWidth=1.3;
+    c.beginPath();c.moveTo(-11,-33);c.lineTo(11,-33);c.bezierCurveTo(11,-5,-11,-5,-11,-33);c.closePath();c.fill();c.stroke();
+    c.fillStyle='#361a37';c.font='900 11px system-ui';c.textAlign='center';c.fillText('★',1,-21);
+    c.restore();
+    if(unit>.68)tag('Spielplan',864,66,'#ffe297')
+  }
+  function speech(unit,cx,cy,height){
+    if(!party||!current||performance.now()>=explainUntil)return;
+    const x=clamp((984-cx)*unit,129-W/2,W/2-129);
+    c.save();c.translate(cx+x/unit,cy+(9-height/2)/unit);c.scale(1/unit,1/unit);
+    c.fillStyle='#fff0c8';c.strokeStyle='#31163d';c.lineWidth=3;
+    c.beginPath();c.roundRect(-123,0,246,64,11);c.fill();c.stroke();
+    c.textAlign='center';c.font='900 13px system-ui';c.fillStyle='#742469';
+    c.fillText('Enrico · Gude!',0,17);
+    c.fillStyle='#251633';c.font='700 12px system-ui';
+    c.fillText('Am Spielplan auf dem Tresen geht’s los.',0,35,232);
+    c.fillText('Vorher noch ’nen Äppler oder eine rauchen?',0,52,232);
+    c.restore()
   }
   function play(){
     const match=current;if(!match)return;
@@ -8298,7 +8349,7 @@ function createRabenCup({score,enricoAim,start}){
   }
   function menu(context){
     ui=context;
-    if(current)return tree();
+    if(current)return explain();
     const {open,item}=ui;
     open('ZUM RABEN  /  DARTSTUBE','Enrico','„Na, ein schnelles 501 oder gleich das ganze Turnier? Acht Vereine, jeder legt einen Zehner hin. Wer gewinnt, nimmt alles mit!“');
     item('Dartturnier starten',cash>=gameCost(10)?gameCost(10)+' € → 80 €':'Dir fehlen '+(10-cash)+' €',cash>=gameCost(10)?join:null,'special');
@@ -8307,6 +8358,7 @@ function createRabenCup({score,enricoAim,start}){
   }
   function crowd(t,unit,tag){
     if(!party)return;
+    display(t,unit,tag);
     for(let i=0;i<fans.length;i++){
       const [code,,shirt,stripe,ink]=fans[i];
       const a=t*(.66+i*.04)+i*2.7;
@@ -8357,7 +8409,7 @@ function createRabenCup({score,enricoAim,start}){
     }
     return rock
   }
-  return {menu,crowd,soundtrack,get party(){return party},get running(){return !!current},leave(){if(winner)party=false}}
+  return {menu,crowd,speech,plan(){explainUntil=0;if(party&&rounds.length)tree()},soundtrack,get party(){return party},get running(){return !!current},leave(){if(winner)party=false}}
 }
 
 
@@ -8607,6 +8659,7 @@ const rabenClub=(()=>{
     const spread=5.45*Math.sqrt(-2*Math.log(1-Math.random())),dir=Math.random()*Math.PI*2;
     return [Math.sin(a)*bed.r+spread*Math.cos(dir),-Math.cos(a)*bed.r+spread*Math.sin(dir)]
   }
+  const shouts={26:'Waaaaaschmaschine',41:'Declan Rice',170:'Haifisch',60:'Stabil',29:'Endlich ehrliche Pfeile',180:'180!!! One Hundred and Eighty'};
   function darts({g,canvas,info,options,item,status,cupMatch,onFinish,tree}){
     const face=board(),players=[cupMatch?cupMatch.home+' (du)':'Du',cupMatch?cupMatch.opponent:pubRoom.eiche?'Automat':'Enrico'],rest=[501,501],shots=[];
     const scores=document.createElement('div');scores.className='dartScores';options.before(scores);
@@ -8644,16 +8697,23 @@ const rabenClub=(()=>{
       history[who].textContent=shots.map(p=>p[2]).join(' + ')+(bust?' · Überwurf':'');
       const result=players[who]+' · '+label+' = '+hit+(bust?' · Überwurf':'')+' · Rest '+rest[who];
       done=next===0&&!bust;
-      if(done&&cupMatch&&onFinish(who===0))return;
+      const sum=shots.reduce((n,p)=>n+p[2],0);
+      const call=shots.length===3&&shouts[sum];
+      status.classList.toggle('dartShout',!!call);
+      if(done&&cupMatch&&onFinish(who===0)){
+        if(call)info.textContent=call+' · '+info.textContent;
+        return
+      }
       switching=!done&&(bust||shots.length===3);
       delay=cupMatch?(switching?0.65:0.48):switching?1.65:1.28;
-      update(result);paint()
+      if(call&&switching)delay=2.35;
+      update(call?players[who]+' · '+sum+' – '+call+(bust?' · Überwurf':''):result);paint()
     }
     function activate(){
       if(done){
         if(cupMatch){tree();return}
         who=0;rest[0]=rest[1]=start=501;done=false;shots.length=0;
-        history.forEach(el=>el.textContent='');switching=false;preview=false;delay=aimX=aimY=0;update('501 · Mit einem Doppel auf null');paint()
+        status.classList.remove('dartShout');history.forEach(el=>el.textContent='');switching=false;preview=false;delay=aimX=aimY=0;update('501 · Mit einem Doppel auf null');paint()
       }else if(!who&&!switching)throwAt(x,y)
     }
     function nudge(k){
@@ -8701,7 +8761,7 @@ const rabenClub=(()=>{
         delay-=dt;
         if(delay<=0){
           switching=false;who=1-who;start=rest[who];shots.length=0;delay=cupMatch?0.48:1.05;
-          update(status.textContent);paint()
+          if(status.classList.contains('dartShout')){status.classList.remove('dartShout');update('Noch '+rest[who]+' Punkte')}else update(status.textContent);paint()
         }
       }else if(who){
         delay-=dt;if(delay<=0)throwAt(...enricoAim(rest[who],3-shots.length))
@@ -10149,6 +10209,7 @@ const pubRoom=(()=>{
     drawCitizen(c,x,y,32,.06*Math.sin(t*.6),0,34,'#366459');
     oval(x,y-5,6.6,5.2,'#d7cdb5');oval(x,y-7,4.6,3.8,'#d99d75');
     c.restore();
+    rabenClub.cup.speech(unit,centerX,centerY,roomH);
     if(unit<.68)return;
     function tag(name,X,Y,color){
       c.save();c.translate(X,Y);c.scale(1/unit,1/unit);
@@ -10235,6 +10296,7 @@ const pubRoom=(()=>{
     const dSlot=Math.min(...slots.map(b=>rectDist(x,y,b)));
     if(dPeter<36&&dPeter<=dSlot+6)return 'peter';
     if(x<571&&dSlot<34)return 'slots';
+    if(rabenClub.cup.party&&rectDist(x,y,[840,90,81,21])<34)return 'plan';
     const byBoard=dartBoards.some(b=>rectDist(x,y,b)<37);
     if(Math.hypot(x-enrico[0],y-enrico[1])<34||byBoard&&rabenClub.cup.running)return 'enrico';
     if(byBoard)return 'dart';
@@ -10246,6 +10308,7 @@ const pubRoom=(()=>{
     const kind=actionKind();
     if(kind==='exit')return 'Verlassen';
     if(room.retail&&kind)return kind==='payMarket'?'Kasse':'Einkaufen';
+    if(kind==='plan')return 'Spielplan';
     if(kind==='drink')return 'Trinken';
     if(room===home&&kind)return ({renovate:'Ausbauen',driveOut:'Ausparken',bed:'Schlafen',food:'Kochen',bath:'Duschen',cards:'Karten',chest:'Kiste',sofa:'Sofa & TV',stand:'Aufstehen'})[kind]||'Aktion';
     if(room===kiosk&&kind==='checkout')return mission?.type==='buggy'&&!mission.pickup?'Abgeben':'Buggy';
@@ -10256,7 +10319,7 @@ const pubRoom=(()=>{
     const kind=interaction();
     if(kind==='exit')return kind;
     if(sips)return 'drink';
-    if(kind==='enrico')return kind;
+    if(kind==='enrico'||kind==='plan')return kind;
     if(room===raven&&!kind&&stickers.pubSticker(guest)>=0)return 'sticker';
     if(!document.body.classList.contains('phoneUI'))return kind;
     if(drinkName&&nearestSurface(false))return sipTime>0?'busy':'put';
@@ -10279,7 +10342,8 @@ const pubRoom=(()=>{
     if(kind==='put')return sips?'Glas abstellen':'Leeres Glas abstellen';
     if(kind==='pick')return 'Glas nehmen';
     if(eiche&&kind==='slots')return 'Eichen-Trio spielen';
-    if(kind==='enrico')return rabenClub.cup.running?'Turnierbaum · Enrico':'Mit Enrico reden';
+    if(kind==='plan')return 'Spielplan ansehen';
+    if(kind==='enrico')return 'Mit Enrico reden';
     if(eiche&&kind==='dart')return 'E-Dart · 501';
     if(kind==='sit')return 'An den Tisch setzen';
     if(kind==='stand')return 'Aufstehen';
@@ -10322,6 +10386,7 @@ const pubRoom=(()=>{
     if(kind==='put'||kind==='pick')putGlass();
     else if(kind==='exit')exit();
     else if(kind==='peter')adventure.talkPeter();
+    else if(kind==='plan')rabenClub.cup.plan();
     else if(kind==='enrico')adventure.enrico();
     else if(kind==='slots'||kind==='dart')adventure.play(kind);
     else if(kind==='sit'){
@@ -15243,8 +15308,10 @@ const controls=(()=>{
   }
   const releases={
     '22.12.2026':[
+      ['Dartstube','Nach der Anmeldung bei Enrico liegt der Spielplan neben dem Pokal am Tresen. Dort startest du dein Leg. Sechs neue Ausrufe nach drei Pfeilen.'],
+      ['Garten','Terrasse und Feuerkorb sind jetzt einzeln erhältlich.'],
       ['Ladenpassage','Neue Glasdächer, Schaufenster und Terrassen zwischen Pasta La Vista und dem Backhaus.'],
-      ['Das Erbe','Deine Tante hat dir ein altes Haus am Brater hinterlassen. Verdiene Geld und kaufe am Ausbauplan im Flur acht Verbesserungen.'],
+      ['Das Erbe','Deine Tante hat dir ein altes Haus am Brater hinterlassen. Verdiene Geld und kaufe am Ausbauplan im Flur zehn Verbesserungen.'],
       ['Marktbesuch','Neue Marktmodelle mit individuellen Eingängen und Dächern. Chefkoch zeigt den Zutatenbestand direkt an.'],
       ['Bedienung','Schließe Menüs mit dem × oben rechts. Tippe erneut auf eine Auswahl, um sie aufzuheben.'],
       ['Stadtleben','Mehr Passanten rund um den Marktplatz. Höchstens drei ausgestellte Autos bei Limes Customs.'],
