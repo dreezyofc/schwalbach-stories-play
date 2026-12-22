@@ -1220,6 +1220,20 @@ body:not(.phoneUI) #rideStats b{display:none}
 #clubs button{overflow-wrap:anywhere}
 #clubs strong{flex-shrink:0}
 #lcBay{box-sizing:border-box;width:min(940px,98vw);max-width:98vw;max-height:96dvh;padding:0;overscroll-behavior:contain;color:#fff4e8;font:600 14px system-ui;background:radial-gradient(ellipse at 30% 20%,#482454,#170e25 70%);border:2px solid #d168e1;border-radius:20px;box-shadow:0 6px 55px #6b177baa}
+#lcBay [hidden],#driveExtras[hidden],#driveExtras button[hidden]{display:none!important}
+#lcBay nav button{min-width:76px}
+#lcBay .dyno{padding:10px}
+#lcBay .dyno canvas{max-height:54dvh}
+#lcBay .lcParts canvas{margin:0;max-height:105px}
+#lcBay .lcExtra{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:6px auto}
+#lcBay .lcExtra button{background:#56206e;color:#ffe1a3}
+#lcBay nav button:not([hidden]){flex:1 0 28%}
+#driveLimit[data-nitro]:after{content:attr(data-nitro);color:#72edff}
+.phoneUI #touchDeck #driveExtras{display:flex;position:absolute;left:0;bottom:calc(100% + 9px);gap:4px;pointer-events:auto}
+.phoneUI #touchDeck #driveExtras button{padding:4px 7px;height:40px;font:bold 12px system-ui}
+.phoneUI #touchDeck #driveExtras button:last-child{border-color:#5ffaff;color:#b5ffff;background:linear-gradient(#274d94,#25113c)}
+.phoneUI #touchDeck:has(#driveExtras:not([hidden])) > button#actHint:not([hidden]){bottom:calc(100% + 56px)}
+body.nitroRun:after{content:'';position:fixed;inset:0;z-index:2;pointer-events:none;box-shadow:inset 30px 0 42px -26px #45cfffad,inset -30px 0 42px -26px #45cfffad}
 #lcBay::backdrop{background:#100819bb}
 #lcBay header{position:relative;background-size:cover;background-position:center 55%;padding:36px 16px 18px;min-height:110px;box-sizing:border-box;border-bottom:2px solid #ff7bce}
 #lcBay h2{margin:0;color:#ffe1b8;font:italic 1000 clamp(22px,4vw,36px)/1 system-ui;letter-spacing:-.05em;text-shadow:2px 3px #340d40,0 0 15px #f300a8}
@@ -1680,4 +1694,4 @@ body.phoneUI.inPub #sip{display:none}
  window.ssLoadError=()=>{status.textContent='Laden fehlgeschlagen · Tippe zum Neuladen';splash.onclick=()=>location.reload()};
 })();
 </script>
-<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-c9647ea267d2.js" onerror="ssLoadError()"></script></body></html>
+<script defer src="stadt-4706051283b3.js" onerror="ssLoadError()"></script><script defer src="hessen-9f63b5bf2220.js" onerror="ssLoadError()"></script><script defer src="spiel-014ee3950708.js" onerror="ssLoadError()"></script></body></html>
