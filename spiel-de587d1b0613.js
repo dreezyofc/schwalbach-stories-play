@@ -7041,8 +7041,8 @@ const streetTalk=(()=>{
 const brawl=(()=>{
   const cfg={hp:40,damage:[10,10,15],cooldown:.45,combo:1.04,reach:1.64,cone:.80,assist:.36,
     stagger:.4,push:.22,dodge:.31,dodgeDistance:.34,observe:3.4,watchers:3,returnTime:2,turnSpeed:7,down:13,rise:.75,fall:.32,retaliate:6,windup:.32,interval:1.45,
-    counterReach:1.52,range:6,watch:5,reactFor:5,report:.09,policeHits:4,policeWindow:12,chat:.58,chatTime:2.35,
-    reactions:[.35,.30,.20,.15],pub:[.25,.42,.18,.15],swing:.29,roomScale:22};
+    counterReach:1.52,range:6,watch:5,reactFor:5,lootReach:1.9,policeRange:7,policeHits:4,policeWindow:12,chat:.58,chatTime:2.35,
+    reactions:[.35,.30],pub:[.25,.42],swing:.29,roomScale:22};
   const fighting=new Map(),recentHits=[];
   let age=0,last=-10,chain=0,swing,speaker,stun=0,canvasAudio,loading,world;
   const random=list=>list[Math.floor(Math.random()*list.length)];
@@ -7120,14 +7120,13 @@ const brawl=(()=>{
       if(city.physics.kick(a,origin,chain===2?3.5:2,1))sound(3);else sound(0);
       return
     }
-    const roll=Math.random(),[run,fight,protest]=h.pub?cfg.pub:cfg.reactions;
-    const mode=a.cop?'cop':roll<run?'run':roll<run+fight?'fight':roll<run+fight+protest?'protest':'call';
+    const roll=Math.random(),[run,fight]=h.pub?cfg.pub:cfg.reactions;
+    const mode=a.cop?'cop':roll<run?'run':roll<run+fight?'fight':'protest';
     const f=remember(a,mode);
     a.brawling=true;f.hp-=cfg.damage[chain];f.hit=age;f.stun=age+cfg.stagger;f.strike=null;
     f.face=face+Math.PI;f.direction=face;f.evade=mode==='protest'||mode==='run';f.strong=chain===2;
     a.fear=null;a.until=0;a.pause=0;a.talkUntil=0;a.chat=null;a.commentEnd=0;
     sound(f.strong?2:1);
-    let report=mode==='call';
     if(f.hp<=0){
       f.down=age+cfg.down;f.until=f.down+cfg.rise;f.mode='down';f.walk=0;
       if(speaker?.a===a)speaker=null
@@ -7135,16 +7134,26 @@ const brawl=(()=>{
     let n=0;
     for(const p of crowd){
       if(p===a||p.gone||p.cop||p.fear||fighting.has(p)||distance(p,a)>cfg.watch*h.unit||!clearPath(h,p,a))continue;
-      if(Math.random()<cfg.report)report=true;
       const by=remember(p,Math.random()<.38?'run':'watch');
       by.face=Math.atan2(origin.x-p.x,p.y-origin.y);by.until=age+cfg.observe;
       speak(p,by.mode);
       if(++n===cfg.watchers)break
     }
-    if(a.cop)return h.report(true,true);
-    while(recentHits.length&&age-recentHits[0].at>cfg.policeWindow)recentHits.shift();
-    recentHits.push({at:age,report});
-    if(recentHits.length>=cfg.policeHits)h.report(false,recentHits.some(hit=>hit.report))
+    if(!h.report)return;
+    if(a.cop)return h.report(true);
+    while(recentHits.length&&age-recentHits[0]>cfg.policeWindow)recentHits.shift();
+    recentHits.push(age);
+    if(recentHits.length>=cfg.policeHits)h.report(false)
+  }
+  function lootTarget(h){
+    if(world!==h.key||driving||age<stun)return;
+    let nearest,range=cfg.lootReach*h.unit;
+    for(const [a,f] of fighting){
+      if(!f.down||age>=f.down||age-f.hit<cfg.fall||a.cop||a.gone||a.looted||!h.present(a))continue;
+      const d=distance(h.player,a);
+      if(d<=range&&clearPath(h,h.player,a)){nearest=a;range=d}
+    }
+    return nearest
   }
   function tick(h,dt){
     context(h);age+=dt;
@@ -7248,7 +7257,7 @@ const brawl=(()=>{
     }
   }
   function extras(render){for(const a of fighting.keys())if(a.crowdFighter&&a.brawling&&!a.gone)render(a)}
-  return {cfg,extras,punch,tick,clear,npc,player,talk,get busy(){return !!fighting.size},get swinging(){return swing&&age-swing.start<cfg.swing}}
+  return {cfg,lootTarget,extras,punch,tick,clear,npc,player,talk,get busy(){return !!fighting.size},get swinging(){return swing&&age-swing.start<cfg.swing}}
 })();
 
 
@@ -8295,8 +8304,8 @@ THE SOFTWARE. */
         const obj=o===a?b:a,m=bodies.get(o)?.b.mass||1,n=bodies.get(obj)?.b.mass??Infinity;
         const force=power*Math.min(1.45,2/(1+m/n));
         if(force>4&&civil(o))o.hold=time+.85;
-        if(force>11){
-          const damage=force>31?8:force>19?4:force>13?2:1;
+        if(force>13){
+          const damage=force>31?5:force>19?3:1;
           shootCar(o,{x,y,w:{damage},collision:true,responsible:player,reportable})
         }
       }
@@ -10049,7 +10058,12 @@ const director=(()=>{
       },
       present:a=>a.crowdFighter||(a.cop?actors.some(p=>p.officer===a):actors.includes(a)),
       blocked:(x,y,prop)=>walkBlocked(x,y,false,prop),
-      report:(cop,reported)=>offence(cop?'Beamten angegriffen':'Handgemenge',null,cop||reported)
+      report:cop=>{
+        if(!police)return;
+        const near=o=>o&&!o.brawling&&sight(o,brawl.cfg.policeRange);
+        if(cop||patrols().some(p=>!below(p)&&(near(p)||near(p.officer))))
+          offence(cop?'Beamten angegriffen':'Handgemenge',null,true)
+      }
     }
   }
   function restart(){
@@ -10294,7 +10308,7 @@ const director=(()=>{
     if(away&&!swapped&&!witnessed()){swapped=true;away+=grace*.3;disguise=time+7}
     select(0)
   }
-  return {punch:()=>brawl.punch(streetFight()),reportFight:(cop,reported)=>{if(reported)offence('Handgemenge',null,true)},physics,director,joinMeet,get meeting(){return meetId>=0},get canJoin(){return driving&&inMeet()&&!joined},recoverySpot,touchFire,bridgeRoof,restoreWeapons:data=>select(knarre24.restore(data)),draw,mini,tick,navigation,routeStop,restart,solid,occupied,walkBlocked,bumper,impact,input,unhold,updatePanel,actors,parked,closest,take,disarm:()=>select(0),
+  return {punch:()=>brawl.punch(streetFight()),lootTarget:()=>brawl.lootTarget(streetFight()),physics,director,joinMeet,get meeting(){return meetId>=0},get canJoin(){return driving&&inMeet()&&!joined},recoverySpot,touchFire,bridgeRoof,restoreWeapons:data=>select(knarre24.restore(data)),draw,mini,tick,navigation,routeStop,restart,solid,occupied,walkBlocked,bumper,impact,input,unhold,updatePanel,actors,parked,closest,take,disarm:()=>select(0),
     get enabled(){return enabled},get people(){return people},get traffic(){return traffic},get lots(){return lots},
     hideTick,respray,air,get stars(){return level},get searching(){return away>0},get policeAudio(){return {level,radio,message,horn,away}},get wanted(){return wanted},get away(){return away},get contact(){return contact},
     get armed(){return !!weapon&&!driving},get weapon(){return weapon},get detained(){return arrestDelay>0},
@@ -12357,7 +12371,7 @@ const pubRoom=(()=>{
     const list=room===hall||room===kiosk?locals.cast.people||[]:patrons;
     return {key:room,player:guest,face:guest.face,unit:brawl.cfg.roomScale,pub:room===raven||eiche,room:true,
       people:()=>list.filter(p=>p&&!p.leaving&&!(p.wait>0)),present:a=>list.includes(a),
-      blocked:(x,y)=>!free(x,y),report:city.reportFight}
+      blocked:(x,y)=>!free(x,y)}
   }
   function move(dt){
     brawl.tick(roomFight(),dt);
@@ -12648,7 +12662,7 @@ const pubRoom=(()=>{
     if(performance.now()>comicUntil)$('comic').hidden=true
   }
   $('sip').onclick=drink;$('glassDown').onclick=putGlass;
-  return {get interactionAvailable(){return !!actionKind()||!!seated||overview},punch(){if(!seated&&!overview&&!actionKind())brawl.punch(roomFight())},refreshHome(){if(inside&&room===home)bg=decor(city.people)},get atHome(){return inside&&room===home},verb,cupMusic,get kiosk(){return room===kiosk},get hira(){return room===hall},get shell(){return room===fuel},get kebap(){return kebap},get eiche(){return eiche},enter,exit,move,action,prompt,draw,pour,get holding(){return sips>0},
+  return {lootTarget:()=>brawl.lootTarget(roomFight()),get interactionAvailable(){return !!actionKind()||!!seated||overview},punch(){if(!seated&&!overview&&!actionKind())brawl.punch(roomFight())},refreshHome(){if(inside&&room===home)bg=decor(city.people)},get atHome(){return inside&&room===home},verb,cupMusic,get kiosk(){return room===kiosk},get hira(){return room===hall},get shell(){return room===fuel},get kebap(){return kebap},get eiche(){return eiche},enter,exit,move,action,prompt,draw,pour,get holding(){return sips>0},
     overview(){overview=!overview},ownStickerInfo(){return room===raven?stickers.ownPubLabel(guest):''},get albumPoint(){return room===hall||eiche?{room:eiche?'eiche':'hira',x:guest.x,y:guest.y}:null},get inside(){return inside}}
 })();
 
@@ -13786,17 +13800,42 @@ const adventure=(()=>{
     return places.find(p=>Math.hypot(pos.x-p.x,pos.y-p.y)<((p.kind==='market'||p.kind==='kiosk')?6:5.25))
   }
   let nineMenu;
+  const lootItems=[...goods,...sausages,...snacks.slice(0,5)].map(([name])=>name);
+  function lootTarget(){
+    if(!brawl.busy)return;
+    return pubRoom.inside?pubRoom.lootTarget():city.lootTarget()
+  }
+  function loot(){
+    const a=lootTarget();
+    if(!a)return;
+    a.looted=true;
+    const roll=Math.random(),found=[];
+    if(roll<.72){
+      const amount=1+Math.floor(Math.random()*9);
+      paybach.book(amount,'Bargeld · Passant');found.push(amount+' €');wallet()
+    }
+    if(roll>=.43){
+      const name=lootItems[Math.floor(Math.random()*lootItems.length)];
+      const n=name==='Zigaretten'?1+Math.floor(Math.random()*4):1;
+      inventory.set(name,(inventory.get(name)||0)+n);
+      $('smoke').hidden=!inventory.has('Zigaretten');
+      found.push(n+' × '+name)
+    }
+    say('BEUTE',found.join(' · '));
+    document.dispatchEvent(new Event('ss-save'))
+  }
   function actionMode(){
     if(driving||city.detained||gamePhone.album.near()>=0)return 'action';
-    if(pubRoom.inside)return pubRoom.interactionAvailable?'action':'punch';
+    if(pubRoom.inside)return pubRoom.interactionAvailable?'action':lootTarget()?'loot':'punch';
     if(mission&&Math.hypot(pos.x-mission.x,pos.y-mission.y)<=(mission.type==='buggy'?10:8.5))return 'action';
     if(playerHome.garageNear()||gamePhone.dating.hint()||customs.near()||nine.near()||
        derby.counter(pos)||route3014.counter(pos)||city.director.hint()||stickers.close()||spot())return 'action';
-    return city.closest()?'car':'punch'
+    return lootTarget()?'loot':city.closest()?'car':'punch'
   }
   function action(){
     if(!active||mapOpen||panel.open||welcome.open||city.detained||controls.paused||adventure.panel||document.querySelector('dialog[open]'))return;
     const mode=actionMode();
+    if(mode==='loot'){if($('touchAct').dataset.mode==='loot')loot();return}
     if(mode==='punch'){
       if(!$('touchAct').classList.contains('punch'))return;
       return pubRoom.inside?pubRoom.punch():city.punch()
@@ -13839,13 +13878,15 @@ const adventure=(()=>{
     const el=$('actHint'),uber=mission?.type==='uber'&&!pubRoom.inside&&Math.hypot(pos.x-mission.x,pos.y-mission.y)<=8.5;
     const verb=uber&&driving?(mission.pickup?'Abholen':'Absetzen'):pubRoom.verb();
     const mode=active&&!mapOpen&&!panel.open&&!controls.paused?actionMode():'action';
-    const punch=mode==='punch',label=punch?'Schlagen':'Aktion';
+    const punch=mode==='punch',label=punch?'Schlagen':mode==='loot'?'Ausrauben':'Aktion';
+    if($('touchAct').dataset.mode!==mode)$('touchAct').dataset.mode=mode;
     $('touchAct').classList.toggle('punch',punch);
     setText($('touchAct'),label);setText($('missionBtn'),'E · '+label);
-    if(!active||mapOpen||panel.open||city.wanted&&!city.searching||punch){el.hidden=true;return}
+    if(!active||mapOpen||panel.open||city.wanted&&!city.searching&&mode!=='loot'||punch){el.hidden=true;return}
     const p=spot();
     let t='';
-    if(mode==='car')t='Einsteigen';
+    if(mode==='loot')t='Bewusstlosen Passanten ausrauben';
+    else if(mode==='car')t='Einsteigen';
     else if(verb==='Essen'||verb==='Trinken'||verb==='Verlassen')t=pubRoom.prompt();
     else if(city.searching&&!pubRoom.inside)t=customs.near()?'Limes Customs · Umlackieren':!driving&&interiors.has(p?.kind)?'Verstecken · '+p.name:'';
     else if(gamePhone.album.near()>=0)t='Goldene Sammelkarte einsammeln';
@@ -17547,6 +17588,7 @@ const controls=(()=>{
   }
   const releases={
     '23.12.2026':[
+      ['Nahkampf & Karosserie','Bei vier Treffern in zwölf Sekunden muss eine Streife mit Sichtkontakt höchstens sieben Meter entfernt sein. K. o. gegangene Passanten kannst du einmal ausrauben. Autos halten bei Unfällen länger durch.'],
       ['Robustere Fahrzeuge & Nahkampf','Autos vertragen mehr Blechschäden. Bei Schlägen gegen Passanten kann die Polizei ab vier Treffern in zwölf Sekunden eingreifen. Angriffe auf Beamte zählen sofort.'],
       ['Blechschäden','Leichtes Anfahren und Streifkontakte mit Autos lösen keine Fahndung aus. Bei schwerem Rammen kann die Polizei weiterhin eingreifen.'],
       ['Nahkampf','Zu Fuß wird Aktion zur Faust, wenn nichts in Reichweite ist. E oder Schlagen für einen Hieb. Der dritte Treffer ist stärker.'],
@@ -17751,9 +17793,9 @@ const controls=(()=>{
   $('touchCar').onclick=()=>{if(!pubRoom.inside)toggleCar()};
   $('touchMap').onclick=()=>pubRoom.inside?pubRoom.overview():showMap(true);
   let pressMode;
-  $('touchAct').addEventListener('pointerdown',()=>pressMode=$('touchAct').classList.contains('punch'));
+  $('touchAct').addEventListener('pointerdown',()=>pressMode=$('touchAct').dataset.mode);
   $('touchAct').onclick=()=>{
-    const same=pressMode==null||pressMode===$('touchAct').classList.contains('punch');
+    const same=pressMode==null||pressMode===$('touchAct').dataset.mode;
     pressMode=null;if(same)adventure.action()
   };
 
