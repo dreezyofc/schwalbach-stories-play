@@ -7041,9 +7041,9 @@ const streetTalk=(()=>{
 const brawl=(()=>{
   const cfg={hp:40,damage:[10,10,15],cooldown:.45,combo:1.04,reach:1.64,cone:.80,assist:.36,
     stagger:.4,push:.22,dodge:.31,dodgeDistance:.34,observe:3.4,watchers:3,returnTime:2,turnSpeed:7,down:13,rise:.75,fall:.32,retaliate:6,windup:.32,interval:1.45,
-    counterReach:1.52,range:6,watch:5,reactFor:5,report:.09,chat:.58,chatTime:2.35,
+    counterReach:1.52,range:6,watch:5,reactFor:5,report:.09,policeHits:4,policeWindow:12,chat:.58,chatTime:2.35,
     reactions:[.35,.30,.20,.15],pub:[.25,.42,.18,.15],swing:.29,roomScale:22};
-  const fighting=new Map();
+  const fighting=new Map(),recentHits=[];
   let age=0,last=-10,chain=0,swing,speaker,stun=0,canvasAudio,loading,world;
   const random=list=>list[Math.floor(Math.random()*list.length)];
   function sound(i,d=0){
@@ -7068,7 +7068,7 @@ const brawl=(()=>{
   }
   function clear(){
     for(const [a,f] of fighting){if(a.crowdFighter)Object.assign(a,f.origin);delete a.brawling}
-    fighting.clear();speaker=swing=null;last=-10;stun=0
+    fighting.clear();recentHits.length=0;speaker=swing=null;last=-10;stun=0
   }
   function context(h){
     if(world!==h.key){clear();world=h.key}
@@ -7141,7 +7141,10 @@ const brawl=(()=>{
       speak(p,by.mode);
       if(++n===cfg.watchers)break
     }
-    h.report(a.cop,report)
+    if(a.cop)return h.report(true,true);
+    while(recentHits.length&&age-recentHits[0].at>cfg.policeWindow)recentHits.shift();
+    recentHits.push({at:age,report});
+    if(recentHits.length>=cfg.policeHits)h.report(false,recentHits.some(hit=>hit.report))
   }
   function tick(h,dt){
     context(h);age+=dt;
@@ -8292,8 +8295,8 @@ THE SOFTWARE. */
         const obj=o===a?b:a,m=bodies.get(o)?.b.mass||1,n=bodies.get(obj)?.b.mass??Infinity;
         const force=power*Math.min(1.45,2/(1+m/n));
         if(force>4&&civil(o))o.hold=time+.85;
-        if(force>9){
-          const damage=force>31?11:force>19?6:force>13?3:1;
+        if(force>11){
+          const damage=force>31?8:force>19?4:force>13?2:1;
           shootCar(o,{x,y,w:{damage},collision:true,responsible:player,reportable})
         }
       }
@@ -17544,6 +17547,7 @@ const controls=(()=>{
   }
   const releases={
     '23.12.2026':[
+      ['Robustere Fahrzeuge & Nahkampf','Autos vertragen mehr Blechschäden. Bei Schlägen gegen Passanten kann die Polizei ab vier Treffern in zwölf Sekunden eingreifen. Angriffe auf Beamte zählen sofort.'],
       ['Blechschäden','Leichtes Anfahren und Streifkontakte mit Autos lösen keine Fahndung aus. Bei schwerem Rammen kann die Polizei weiterhin eingreifen.'],
       ['Nahkampf','Zu Fuß wird Aktion zur Faust, wenn nichts in Reichweite ist. E oder Schlagen für einen Hieb. Der dritte Treffer ist stärker.'],
       ['Stadtgespräche','Passanten und Gäste plaudern über ihr Viertel. Vor dem Bürgerhaus findet gelegentlich eine friedliche Fernwärme-Demo statt. Alle Sprüche sind fiktive Satire.'],
