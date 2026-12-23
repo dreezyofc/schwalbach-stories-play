@@ -6592,8 +6592,30 @@ function trackStuck(dt,blockedDrive){
   blockedSeconds+=dt;
   if(blockedSeconds>=3)recoverButton.hidden=false
 }
+let nextFootCheck=0,overlapping=false;
+function trackFootStuck(dt,trying){
+  nextFootCheck-=dt;
+  if(nextFootCheck<=0){
+    nextFootCheck=.18;overlapping=city.walkBlocked(pos.x,pos.y)
+  }
+  if(stuckAt&&Math.hypot(pos.x-stuckAt.x,pos.y-stuckAt.y)>.65)clearStuck();
+  if(!overlapping&&!trying){
+    if(recoverButton.hidden)clearStuck();
+    return
+  }
+  if(!stuckAt)stuckAt={...pos};
+  blockedSeconds+=dt;
+  if(blockedSeconds>=(overlapping?.55:1.6))recoverButton.hidden=false
+}
 recoverButton.onclick=()=>{
-  if(recoverButton.hidden||!active||!driving||car.wreck||mapOpen||controls.paused||adventure.panel||city.detained)return;
+  if(recoverButton.hidden||!active||mapOpen||controls.paused||adventure.panel||pubRoom.inside||city.detained)return;
+  if(!driving){
+    const safe=city.footRecoverySpot();
+    if(!safe){say('ZURÜCKSETZEN','Kein freier Platz gefunden. Versuch es gleich noch mal.');return}
+    pos={x:safe.x,y:safe.y};cam={...pos};keys.clear();city.unhold();viewPan.reset();
+    clearStuck();nextFootCheck=0;recoverButton.blur();nearest();updateTarget();return
+  }
+  if(car.wreck)return;
   const p=city.recoverySpot();
   if(!p){say('ZURÜCKSETZEN','Keine freie Fahrbahn gefunden. Versuch es gleich noch mal.');return}
   car.x=p.x;car.y=p.y;angle=car.a=p.a;carSpeed=0;car.braking=false;car.signal=0;
@@ -7380,8 +7402,38 @@ const city=(()=>{
   // Walking clearance is separate from driving so the player car never hits itself.
   function walkBlocked(x,y,player=false,ignore=null){
     if(physics.touch(x,y,player,ignore))return true;
-    if(solid(x,y)||occupied(x,y,.34)||contains(car,x,y,.34))return true;
-    return actors.some(a=>!a.walk&&!a.gone&&Math.abs(a.x-x)<3&&Math.abs(a.y-y)<3&&!below(a)&&contains(a,x,y,.34))
+    if(solid(x,y))return true;
+    // A car can slide onto a pedestrian. Always allow steps back out of its footprint.
+    function blocks(o){
+      if(!contains(o,x,y,.34))return false;
+      if(!player||!contains(o,pos.x,pos.y,.34))return true;
+      const cs=Math.cos(o.a),sn=Math.sin(o.a);
+      const depth=(X,Y)=>Math.min(halfW(o)-Math.abs((X-o.x)*cs+(Y-o.y)*sn),
+        halfL(o)-Math.abs((Y-o.y)*cs-(X-o.x)*sn));
+      return depth(x,y)>=depth(pos.x,pos.y)
+    }
+    return blocks(car)||parked.some(o=>Math.abs(o.x-x)<4&&Math.abs(o.y-y)<4&&blocks(o))||
+      actors.some(a=>!a.walk&&!a.gone&&Math.abs(a.x-x)<4&&Math.abs(a.y-y)<4&&!below(a)&&blocks(a))
+  }
+  function footRecoverySpot(){
+    const choices=[];
+    nearby(spots,55,s=>{
+      if(!s.walk)return;
+      for(const side of [1,-1]){
+        const p=pavement(s.edge,s.t,side),d=dist(pos,p);
+        if(d>=2.5)choices.push({...p,d})
+      }
+    });
+    const safe=p=>!roadway(p.x,p.y)&&!walkBlocked(p.x,p.y)&&
+      !actors.some(a=>!a.gone&&(a.walk?dist(a,p)<1:!below(a)&&contains(a,p.x,p.y,1.1)))&&
+      [[.52,0],[-.52,0],[0,.52],[0,-.52]].every(([dx,dy])=>!walkBlocked(p.x+dx,p.y+dy));
+    const path=choices.sort((a,b)=>a.d-b.d).find(p=>p.d<14&&safe(p));
+    if(path)return path;
+    for(let r=3;r<=14;r++)for(let i=0;i<24;i++){
+      const p={x:pos.x+r*Math.cos(i*Math.PI/12),y:pos.y+r*Math.sin(i*Math.PI/12)};
+      if(safe(p))return p
+    }
+    return choices.find(safe)
   }
   function overlap(p,q){
     const dx=p.x-q.x,dy=p.y-q.y;
@@ -10308,7 +10360,7 @@ const director=(()=>{
     if(away&&!swapped&&!witnessed()){swapped=true;away+=grace*.3;disguise=time+7}
     select(0)
   }
-  return {punch:()=>brawl.punch(streetFight()),lootTarget:()=>brawl.lootTarget(streetFight()),physics,director,joinMeet,get meeting(){return meetId>=0},get canJoin(){return driving&&inMeet()&&!joined},recoverySpot,touchFire,bridgeRoof,restoreWeapons:data=>select(knarre24.restore(data)),draw,mini,tick,navigation,routeStop,restart,solid,occupied,walkBlocked,bumper,impact,input,unhold,updatePanel,actors,parked,closest,take,disarm:()=>select(0),
+  return {punch:()=>brawl.punch(streetFight()),lootTarget:()=>brawl.lootTarget(streetFight()),physics,director,joinMeet,footRecoverySpot,get meeting(){return meetId>=0},get canJoin(){return driving&&inMeet()&&!joined},recoverySpot,touchFire,bridgeRoof,restoreWeapons:data=>select(knarre24.restore(data)),draw,mini,tick,navigation,routeStop,restart,solid,occupied,walkBlocked,bumper,impact,input,unhold,updatePanel,actors,parked,closest,take,disarm:()=>select(0),
     get enabled(){return enabled},get people(){return people},get traffic(){return traffic},get lots(){return lots},
     hideTick,respray,air,get stars(){return level},get searching(){return away>0},get policeAudio(){return {level,radio,message,horn,away}},get wanted(){return wanted},get away(){return away},get contact(){return contact},
     get armed(){return !!weapon&&!driving},get weapon(){return weapon},get detained(){return arrestDelay>0},
@@ -11632,6 +11684,7 @@ const pubRoom=(()=>{
     audio?.suspend().catch(()=>{})
   }
   function enter(kind='pub'){
+    clearStuck();
     eiche=kind==='eiche';kebap=kind==='kebap';room=retail.stores.has(kind)?retail.room(kind):(kind==='home'||kind==='garage')?home:kind==='kiosk'?kiosk:kind==='hira'?hall:kind==='shell'?fuel:kind==='reise'?office:kebap?shop:eiche?oak:raven;
     keys.clear();city.disarm();$('comic').hidden=true;
     seated=null;if(localRoom()&&room!==home&&!room.retail)locals.reset();
@@ -17588,6 +17641,7 @@ const controls=(()=>{
   }
   const releases={
     '23.12.2026':[
+      ['Festgehangen?','Auch zu Fuß erscheint bei einer Blockade „Zurücksetzen“. Du landest auf einem freien Platz in der Nähe.'],
       ['Nahkampf & Karosserie','Bei vier Treffern in zwölf Sekunden muss eine Streife mit Sichtkontakt höchstens sieben Meter entfernt sein. K. o. gegangene Passanten kannst du einmal ausrauben. Autos halten bei Unfällen länger durch.'],
       ['Robustere Fahrzeuge & Nahkampf','Autos vertragen mehr Blechschäden. Bei Schlägen gegen Passanten kann die Polizei ab vier Treffern in zwölf Sekunden eingreifen. Angriffe auf Beamte zählen sofort.'],
       ['Blechschäden','Leichtes Anfahren und Streifkontakte mit Autos lösen keine Fahndung aus. Bei schwerem Rammen kann die Polizei weiterhin eingreifen.'],
@@ -18399,7 +18453,7 @@ function frame(t){let dt=Math.min(.05,(t-last)/1000||0);last=t;debugFrames++;if(
    c.setTransform(dpr,0,0,dpr,0,0);pubRoom.draw();adventure.hint();
    requestAnimationFrame(frame);return
  }
- if(active&&!mapOpen&&!adventure.panel){if(city.detained){keys.clear()}else if(driving){if(!city.physics.enabled)moveCar(dt)}else{let dx=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),dy=(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0);if(dx||dy){let l=Math.hypot(dx,dy),v=keys.has('shift')?10:4.8;dx=dx/l*v*dt;dy=dy/l*v*dt;angle=Math.atan2(dx,-dy);if(!city.walkBlocked(pos.x+dx,pos.y,true)){pos.x+=dx;moving=true}if(!city.walkBlocked(pos.x,pos.y+dy,true)){pos.y+=dy;moving=true}walk+=dt*14}}city.tick(dt);viewPan.follow(dt);if(t-nearTimer>220){nearest();updateTarget();nearTimer=t}}draw();requestAnimationFrame(frame)}
+ if(active&&!mapOpen&&!adventure.panel){if(city.detained){keys.clear()}else if(driving){if(!city.physics.enabled)moveCar(dt)}else{let dx=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),dy=(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0);if(dx||dy){let l=Math.hypot(dx,dy),v=keys.has('shift')?10:4.8;dx=dx/l*v*dt;dy=dy/l*v*dt;angle=Math.atan2(dx,-dy);if(!city.walkBlocked(pos.x+dx,pos.y,true)){pos.x+=dx;moving=true}if(!city.walkBlocked(pos.x,pos.y+dy,true)){pos.y+=dy;moving=true}walk+=dt*14}trackFootStuck(dt,!!(dx||dy))}city.tick(dt);viewPan.follow(dt);if(t-nearTimer>220){nearest();updateTarget();nearTimer=t}}draw();requestAnimationFrame(frame)}
 function changeZoom(f){zoom=Math.max(3,Math.min(19,zoom*f))}
 // Touch gestures are confined to the world canvas. Pedals and stick keep their own pointers.
 const viewPan=(()=>{
