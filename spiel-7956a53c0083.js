@@ -7048,27 +7048,199 @@ const city=(()=>{
       local++;all++
     }
   }
-  function promenade(a,dt){
-    if(a.pause>time)return;
-    if(!a.goal){
-      for(let i=0;i<5;i++){
-        const p=plazaPoint(a.u+Math.random()*22-11,a.v+Math.random()*9-4.5);
-        if(p&&dist(p,a)>2){a.goal=p;break}
+  // Schwalbach AI: plan on the existing foot graph, steer locally in metres.
+  const life=(()=>{
+    const crowd=new Map(),places=[],roles=[
+      {likes:/bahn|schule|bus/i,speed:1.16,stay:2},
+      {likes:/rewe|markt|aldi|lidl|penny|netto|post|laden/i,speed:1,stay:5},
+      {likes:/bank|park|eis|café|bad/i,speed:.82,stay:8},
+      {likes:/kiosk|eiche|raben|treff|pizza|back/i,speed:.96,stay:6}
+    ];
+    const square=[[-96,-4,'Pizzeria'],[-72,-3,'Eis'],[-58,-1,'Post'],[-42,-2,'Backhaus'],
+      [27,10,'S-Bahn'],[75,-2,'Bücherei'],[106,-18,'Jimmys Treff'],[125,-18,'Musikschule'],
+      ...[-12,3,14,42,55].map(u=>[u,7,'Bank']),...[93,101,109,117,125].map(u=>[u,-9,'Bank'])];
+    let plans=0,chatAt=0;
+    function frame(){
+      plans=2;crowd.clear();
+      for(const a of actors)if(a.walk&&!a.gone){
+        const k=key(a.x,a.y,4);
+        if(!crowd.has(k))crowd.set(k,[]);
+        crowd.get(k).push(a)
       }
-      if(!a.goal){a.pause=time+.6;return}
     }
-    const t=a.goal,d=dist(a,t),step=a.pace*dt;
-    if(d<=step+.04){
-      a.goal=null;a.pause=time+Math.random()*3;a.step=0;return
+    function neighbours(a){
+      const list=[],x=Math.floor(a.x/4),y=Math.floor(a.y/4);
+      for(let i=x-1;i<=x+1;i++)for(let j=y-1;j<=y+1;j++){
+        const cell=crowd.get(i+','+j);
+        if(cell)for(const b of cell)if(b!==a&&!b.gone&&dist(a,b)<3.3)list.push(b)
+      }
+      return list
     }
-    const p=plazaPoint(a.u+(t.u-a.u)*step/d,a.v+(t.v-a.v)*step/d);
-    if(!p||walkBlocked(p.x,p.y)||actors.some(o=>o!==a&&o.walk&&!o.gone&&dist(o,p)<.77)){
-      a.goal=null;a.pause=time+.28+Math.random()*.38;a.step=0;return
+    function choose(a){
+      if(!places.length){
+        for(const [name,,x,y,id] of D.p)if(name&&Number.isFinite(x+y))
+          places.push({x,y,name:id===24536238?'S-Bahn':name});
+        for(const [name,p] of placesArt.entries)if(p.xy)places.push({name,x:p.xy[0],y:p.xy[1]})
+      }
+      const role=roles[a.id%4];
+      let best=Infinity,goal;
+      for(const p of places){
+        const d=dist(a,p);
+        if(d<14||d>360||p===a.last)continue;
+        const score=d*(.65+Math.random())+(role.likes.test(p.name)?0:65);
+        if(score<best){best=score;goal=p}
+      }
+      return goal
     }
-    const diff=Math.atan2(t.x-a.x,a.y-t.y)-a.a;
-    a.a+=Math.atan2(Math.sin(diff),Math.cos(diff))*Math.min(1,dt*7);
-    a.step+=step*8;Object.assign(a,p)
-  }
+    // A* bounded per frame. Keep the pavement side in the search state.
+    function plan(a){
+      const target=a.fear||choose(a),open=[],cost=[new Map(),new Map()];
+      const start={edge:a.edge,side:a.side,g:0,f:0,end:pavement(a.edge,1,a.side)};
+      open.push(start);
+      let best=start,near=target?dist(start.end,target):Infinity;
+      for(let i=0;i<80&&open.length;i++){
+        let at=0;
+        for(let j=1;j<open.length;j++)if(open[j].f<open[at].f)at=j;
+        const n=open.splice(at,1)[0];
+        if(n!==start&&(!target||dist(n.end,target)<near)){
+          best=n;near=target?dist(n.end,target):0;
+          if(near<6)break
+        }
+        for(const edge of n.edge.b.out){
+          if(edge===n.edge.back&&n!==start||a.blocked===edge&&time<a.retryAt)continue;
+          for(const side of [n.side,-n.side]){
+            if(edge===n.edge.back&&side===n.side)continue;
+            const join=pavement(edge,0,side),gap=dist(n.end,join);
+            const crossing=gap>2&&roadway((join.x+n.end.x)/2,(join.y+n.end.y)/2);
+            const g=n.g+gap+edge.len+(crossing?17:0)+(edge===n.edge.back?9:0);
+            const seen=cost[side===1?0:1];
+            if(g>=(seen.get(edge)??Infinity))continue;
+            seen.set(edge,g);
+            const end=pavement(edge,1,side);
+            open.push({edge,side,end,g,f:g+(target?dist(end,target):0),parent:n})
+          }
+        }
+      }
+      a.route=[];
+      if(best===start){
+        a.last=target;
+        const options=a.edge.b.out.filter(e=>e!==a.edge.back&&e!==a.blocked);
+        const edge=options[Math.floor(Math.random()*options.length)]||a.edge.back;
+        a.route.push({edge,side:edge===a.edge.back?-a.side:a.side});a.visit=null
+      }else{
+        a.visit=near<18?target:null;
+        for(let n=best;n!==start;n=n.parent)a.route.push({edge:n.edge,side:n.side})
+      }
+    }
+    function plazaGoal(a){
+      let best=Infinity,goal;
+      for(const [u,v,name] of square){
+        const d=Math.hypot(u-a.u,v-a.v);
+        if(d<4||d>46||a.last===u)continue;
+        const score=a.fear?Math.hypot(...offset(u,v,a.fear)):d*(.45+Math.random())+(roles[a.id%4].likes.test(name)?0:13);
+        if(score>=best)continue;
+        const p=plazaPoint(u+Math.random()*1.8-.9,v);
+        if(p){goal={...p,name,spot:u};best=score}
+      }
+      return goal||plazaPoint(a.u+Math.random()*14-7,a.v+Math.random()*6-3)
+    }
+    function offset(u,v,p){const [x,y]=marketSquare.xy(u,v);return [x-p.x,y-p.y]}
+    function scare(origin,radius){
+      for(const a of actors)if(a.walk&&!a.gone&&dist(a,origin)<radius&&!(a.until>time)){
+        const d=dist(a,origin)||1;
+        a.fear={x:a.x+75*(a.x-origin.x)/d,y:a.y+75*(a.y-origin.y)/d};
+        a.until=time+4+Math.random()*3;a.pause=0;a.goal=null;a.route=null;a.visit=null;a.chat=null;
+        if(!a.plaza&&dist(a.edge.a,origin)>dist(a.edge.b,origin)&&!roadway(a.x,a.y)){
+          a.side=-(a.side||1);a.edge=a.edge.back;a.join=false
+        }
+      }
+    }
+    function rest(a,p){
+      a.step=0;a.pause=time+(a.fear ? .1:roles[a.id%4].stay+Math.random()*3);
+      if(p)a.a=Math.atan2(p.x-a.x,a.y-p.y)
+    }
+    function target(a){
+      if(a.plaza){
+        if(!a.goal)a.goal=plazaGoal(a);
+        if(!a.goal){a.pause=time+.6;return}
+        if(dist(a,a.goal)<.16){
+          a.last=a.goal.spot;rest(a);a.a=a.goal.name==='Bank'?3.84:.7;a.goal=null;return
+        }
+        return a.goal
+      }
+      a.side??=1;
+      let p=pavement(a.edge,a.join?0:1,a.side);
+      if(dist(p,a)>.12)return p;
+      if(a.join){a.join=false;return pavement(a.edge,1,a.side)}
+      if(!a.route?.length){
+        if(a.visit&&!a.fear){a.last=a.visit;rest(a,a.visit);a.visit=null;return}
+        if(!plans)return;
+        plans--;plan(a)
+      }
+      a.previous={edge:a.edge,side:a.side};const n=a.route.pop();a.edge=n.edge;a.side=n.side;a.join=true;a.avoid=0;
+      return pavement(a.edge,0,a.side)
+    }
+    function move(a,dt){
+      if(a.fear&&time>=a.until){a.fear=null;a.goal=null;a.route=null;a.visit=null}
+      if(a.pause>time){a.anchor=null;return;}
+      a.chat=null;
+      const t=target(a);if(!t)return;
+      const d=dist(a,t);if(d<.001)return;
+      const u=(t.x-a.x)/d,v=(t.y-a.y)/d;
+      if(!a.plaza&&waitAtKerb(a,u,v)){a.step=0;a.anchor=null;return}
+      const near=neighbours(a),street=roadway(a.x,a.y);
+      let speed=a.pace*roles[a.id%4].speed*(a.fear?2.45:1),side=0;
+      if(!driving&&dist(a,pos)<3)near.push(pos);
+      for(const b of near){
+        const dx=b.x-a.x,dy=b.y-a.y,fwd=dx*u+dy*v,lateral=dy*u-dx*v;
+        if(fwd<0||Math.abs(lateral)>1.05||fwd>2.4)continue;
+        if(a.plaza&&b.plaza&&time>chatAt&&!a.fear&&!b.fear&&a.id%4===3&&
+           !(b.pause>time)&&dist(a,b)>1&&dist(a,b)<1.65){
+          rest(a,b);rest(b,a);b.pause=a.pause;a.chat='Na, alles klar?';b.chat='Ei, sicher!';a.first=true;b.first=false;
+          chatAt=time+9;return
+        }
+        speed*=fwd<1.3 ? .64:.91;
+        side=a.avoid||((Math.abs(lateral)<.28||lateral<0)?1:-1)
+      }
+      const step=Math.min(d,speed*dt),k=a.avoid||side||1;
+      for(const turn of side?[side,0,-side,2*k,-2*k]:[0,k,-k,2*k,-2*k]){
+        const du=turn===0?1:Math.abs(turn)===1 ? .7071:0,dv=turn===0?0:Math.sign(turn)*(du||1);
+        const dx=(u*du-v*dv)*step,dy=(v*du+u*dv)*step,x=a.x+dx,y=a.y+dy;
+        if((a.plaza||turn&&!street)&&roadway(x,y)||a.plaza&&!marketSquare.pedestrian(x,y)||walkBlocked(x,y))continue;
+        if(near.some(b=>Math.hypot(x-b.x,y-b.y)<.76&&Math.hypot(x-b.x,y-b.y)<dist(a,b)))continue;
+        a.x=x;a.y=y;a.step+=step*7;a.avoid=Math.sign(turn);
+        if(a.plaza){a.u+=dx*.766044+dy*.642788;a.v+=dy*.766044-dx*.642788}
+        a.a+=delta(a.a,Math.atan2(dx,-dy))*Math.min(1,dt*9);
+        if(du>.1){
+          if(!a.check||time>a.check){
+            const progress=!a.anchor||dist(a,a.anchor)>.4;
+            a.anchor={x,y};a.check=time+1.35;
+            if(!progress&&!street)a.stall=2
+          }
+          if(a.stall<1.8){a.stall=0;return}
+        }
+        break
+      }
+      a.stall+=dt;
+      if(a.stall>1.8){
+        a.stall=0;a.goal=null;a.route=null;a.visit=null;a.avoid=0;
+        if(!a.plaza){
+          a.blocked=a.edge;a.retryAt=time+14;
+          if(a.join&&a.previous){a.edge=a.previous.edge.back;a.side=-a.previous.side}
+          else{a.edge=a.edge.back;a.side=-a.side}
+          a.join=false
+        }
+      }
+    }
+    function speech(a,x,y){
+      if(!a.chat||a.pause<=time||zoom<6||((a.pause-time)>3)!==a.first)return;
+      c.save();c.font='bold 12px system-ui';c.textAlign='center';c.textBaseline='middle';
+      const w=c.measureText(a.chat).width+16;
+      y-=zoom+17;c.fillStyle='#241538';c.fillRect(x-w/2,y-10,w,20);
+      c.fillStyle='#fff0cc';c.fillText(a.chat,x,y);c.restore()
+    }
+    return {frame,move,scare,speech}
+  })();
   function repopulate(start){
     const range=Math.min(520,Math.max(150,Math.hypot(W,H)/zoom*.55+51));
     const visibleNow=o=>!offscreen(o);
@@ -7507,20 +7679,6 @@ const city=(()=>{
     if(side===-1){p.x-=2*e.ox;p.y-=2*e.oy}
     return p
   }
-  function pedestrianLink(a,turn){
-    const e=a.edge,side=a.side||1;
-    let next=e.back,sign=-side,best=Infinity;
-    if(!turn)for(const f of e.b.out){
-      if(f===e.back)continue;
-      const straight=Math.cos(f.heading-e.heading);
-      for(const s of [side,-side]){
-        const gap=dist(a,pavement(f,0,s));
-        const score=gap+2*(1-straight)+(s!==side&&e.offset>1&&f.offset>1?5:0)+rnd(a.id*317+a.travel*7+f.heading*13)*2.8;
-        if(score<best){best=score;next=f;sign=s}
-      }
-    }
-    a.travel++;a.side=sign;a.edge=next;a.join=!turn;a.stall=0;a.avoid=0
-  }
   const crossings=new Map();
   function roadway(x,y){
     const k=key(x,y,12);
@@ -7536,17 +7694,16 @@ const city=(()=>{
     const x=a.x+u*1.25,y=a.y+v*1.25;
     if(roadway(a.x,a.y)||!roadway(x,y))return a.waiting=false;
     const approaching=o=>{
-      if(o.walk||o.gone||below(o)||dist(o,a)>40)return false;
+      if(o.walk||o.gone||below(o)||dist(o,a)>85)return false;
       const speed=o===car?(driving?carSpeed:0):o.speed;
       if(Math.abs(speed)<.6)return false;
       const dx=x+u*1.7-o.x,dy=y+v*1.7-o.y,s=Math.sin(o.a),c=Math.cos(o.a);
       const eta=(dx*s-dy*c)/speed;
-      return eta>-.25&&eta<3.2&&Math.abs(dx*c+dy*s)<4.4
+      return eta>-.25&&eta<Math.min(5.5,4.7/a.pace+.65)&&Math.abs(dx*c+dy*s)<4.4
     };
     return a.waiting=approaching(car)||actors.some(approaching)
   }
   function changeLink(a,turn=false){
-    if(a.walk)return pedestrianLink(a,turn);
     const e=a.edge,n=e.b;
     let out=n.out.filter(f=>f!==e.back);
     if(turn)a.edge=e.back;
@@ -7643,10 +7800,10 @@ const city=(()=>{
   }
   function advance(a,dt){
     if(a.gone||a.officer)return;
-    if(a.plaza)return promenade(a,dt);
+    if(a.walk)return life.move(a,dt);
     const alert=a.cop&&wanted;
     if(alert&&blockade(a))return;
-    let budget=dt*(civil(a)?civilianSpeed(a,dt):a.walk?a.pace*(wanted&&dist(a,pos)<25?2:1):approach(a,dt,alert));
+    let budget=dt*(civil(a)?civilianSpeed(a,dt):approach(a,dt,alert));
     if(!a.walk&&a.speed===0){
       a.stall+=dt;a.speed=0;if(alert&&a.stall>3.1)changeLink(a,true);else if(!civil(a))recover(a,alert);return
     }
@@ -7654,27 +7811,12 @@ const city=(()=>{
       const t=civil(a)?laneTarget(a):pavement(a.edge,a.join?0:1,a.side),d=dist(t,a);
       if(d<.02){if(civil(a)){reached(a);if(!a.speed||a.gone)return;continue}if(a.join)a.join=false;else changeLink(a);if(a.gone)return;continue}
       const u=(t.x-a.x)/d,v=(t.y-a.y)/d,step=Math.min(d,budget);
-      if(a.walk&&waitAtKerb(a,u,v))return;
       const x=a.x+u*step,y=a.y+v*step;
       const lastAngle=a.a,turnRate=editions.get(a.model)?.handling*.69||5.2;
       const da=(a.join&&!a.walk?a.edge.heading:Math.atan2(u,-v))-a.a;
       a.a+=Math.max(-dt*turnRate,Math.min(dt*turnRate,Math.atan2(Math.sin(da),Math.cos(da))));
       let stop=!below(a)&&((!a.walk&&marketSquare.pedestrian(x,y))||solid(x,y)||occupied(x,y,a.walk?.24:halfW(a)*.82));
-      if(a.walk){
-        stop=stop||contains(car,x,y,.28)||actors.some(o=>o!==a&&!o.gone&&!below(o)&&Math.abs(o.x-x)<3&&Math.abs(o.y-y)<3&&
-          (o.walk?o.id<a.id&&Math.hypot(x-o.x,y-o.y)<.64:contains(o,x,y,.25)));
-        if(stop){
-          // Keep the chosen side until clear, then rejoin the path.
-          const side=a.avoid||((a.id%2)*2-1);
-          for(const k of [side,-side]){
-            const X=a.x-v*step*k,Y=a.y+u*step*k;
-            if(!roadway(X,Y)&&!solid(X,Y)&&!occupied(X,Y,.26)&&!contains(car,X,Y,.29)&&
-              !actors.some(o=>!o.walk&&!o.gone&&contains(o,X,Y,.25))){
-              a.x=X;a.y=Y;a.avoid=k;a.step+=step*6;break
-            }
-          }
-        }else a.avoid=0
-      }else{
+      {
         if(!below(a)&&!driving&&Math.abs(x-pos.x)<3&&Math.abs(y-pos.y)<3&&contains({x,y,a:a.a,model:a.model},pos.x,pos.y,.35)){
           a.a=lastAngle;stop=true
         }
@@ -7698,7 +7840,7 @@ const city=(()=>{
       }
       if(stop){
         a.stall+=dt;a.speed=0;
-        if(a.walk&&a.stall>2.4||alert&&a.stall>3.1)changeLink(a,true);
+        if(alert&&a.stall>3.1)changeLink(a,true);
         else if(civil(a)){a.a=lastAngle;a.braking=true;a.targetSpeed=0}
         else if(!a.walk)recover(a,alert);
         break
@@ -7936,7 +8078,7 @@ const city=(()=>{
   }
   function hit(a,vehicle,shot=null){
     if(vehicle&&mission?.type==='uber'&&!mission.pickup)mission.rough=1;
-    if(a.walk){a.gone=true;fall(a,shot)}
+    if(a.walk){a.gone=true;fall(a,shot);life.scare(a,17)}
     else mark(a.x,a.y,'#ffc471');
     offence(vehicle?'Person angefahren':a.walk?'Person getroffen':a.cop?'Streife getroffen':'Sachschaden',shot);
   }
@@ -8071,7 +8213,7 @@ const city=(()=>{
         .sort((a,b)=>dist(pos,a)-dist(pos,b))[0];
       if(best)dir=Math.atan2(best.x-pos.x,pos.y-best.y)
     }
-    angle=dir;fireWait=reloadDuration=w.delay;const seen=offence('Schüsse');
+    angle=dir;fireWait=reloadDuration=w.delay;const seen=offence('Schüsse');life.scare(pos,36);
     for(const spread of w.spread)shots.push({seen,x:pos.x,y:pos.y,dx:Math.sin(dir+spread),dy:-Math.cos(dir+spread),w,tint:weapon===2?['#ff527f','#52eaff','#ffd344','#92f65d'][Math.floor(Math.random()*4)]:w.color,left:w.range});
   }
   function projectiles(dt){
@@ -8135,8 +8277,9 @@ const city=(()=>{
 
     if((spawnTimer-=dt)<=0){repopulate(!playing);playing=true;spawnTimer=.66}
     if(wanted&&(routeTimer-=dt)<=0){routes();routeTimer=.58}
+    life.frame();
     for(const a of actors){
-      if(civil(a)&&offscreen(a)&&dist(a,pos)>135){
+      if((civil(a)||a.walk)&&offscreen(a)&&dist(a,pos)>135){
         a.sleep=(a.sleep||0)+dt;if(a.sleep<.12)continue
       }
       if(!a.walk){a.prevX=a.x;a.prevY=a.y}
@@ -8148,7 +8291,8 @@ const city=(()=>{
   function person(a){
     const x=sx(a.x),y=sy(a.y);
     if(x<-18||y<-18||x>W+18||y>H+18)return;
-    drawCitizen(c,x,y,Math.max(11,zoom*1.41),a.a,a.stall?0:a.step,a.id,a.color,a.cop)
+    drawCitizen(c,x,y,Math.max(11,zoom*1.41),a.a,a.stall?0:a.step,a.id,a.color,a.cop);
+    if(a.chat)life.speech(a,x,y)
   }
   function ring(ctx,x,y,r){
     ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
@@ -15524,6 +15668,7 @@ const controls=(()=>{
   }
   const releases={
     '22.12.2026':[
+      ['Schwalbach AI','Fußgänger suchen sich Ziele, weichen einander aus und flüchten bei Gefahr. Auf dem Marktplatz legen sie Pausen ein und unterhalten sich.'],
       ['Paybach','Öffne Paybach in IFrops für deinen Kontostand und alle neuen Buchungen. Tippe auf Eingänge oder Ausgänge, um den Verlauf zu filtern.'],
       ['Grafikmodus','IFrops passt die Auflösung automatisch an. Unter Einstellungen kannst du auch Performance, Ausgewogen oder Qualität festlegen.'],
       ['Taunus GP 7','An der Feuerwehr wartet ein roter Formelwagen. Fahre ihn für deine Auto24-Sammlung.'],
